@@ -588,6 +588,7 @@ function render(){
   } catch(e){}
   // an invite link to a «نخ‌چین» room opens that mode once the player reaches home
   if(state.screen === 'home' && state.ncPending) state.screen = 'nakhchin';
+  if(state.screen === 'home' && state.wrPending){ state.screen = 'daily'; dl.choose = true; }
   if(window.__needsReload && state.screen === 'home'){ window.__needsReload = false; location.reload(); return; }
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
@@ -3393,6 +3394,8 @@ function handleAppBack(){
   if(state.screen === 'onboard'){ if(state.obStep === 'email'){ acc.err = ''; state.obStep = 'login'; render(); } return true; }
   if(state.homeSheet){ state.homeSheet = false; render(); return true; }
   if(state.screen === 'daily' && dl.help){ dl.help = false; render(); return true; }
+  if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
+  if(state.screen === 'daily' && !dl.choose){ dl.choose = true; render(); return true; }
   // inside «کدوم درسته؟», back steps out of a round or a duel to the choice first
   if(state.screen === 'nakhchin' && ncOn){ if(confirm('از اتاق بیرون بری؟')) ncLeaveRoom(); return true; }
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
@@ -5061,6 +5064,8 @@ const origRenderBoard = renderBoard;
 try {
   const nq = new URLSearchParams(location.search).get('nc');
   if(nq){ state.ncPending = nq.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); history.replaceState(null, '', location.pathname); }
+  const wq = new URLSearchParams(location.search).get('wg');
+  if(wq){ state.wrPending = wq.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); history.replaceState(null, '', location.pathname); }
 } catch(e){}
 try {
   const q = new URLSearchParams(location.search).get('room');

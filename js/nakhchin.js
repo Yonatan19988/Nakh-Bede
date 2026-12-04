@@ -239,7 +239,7 @@ function ncCreateRoom(){
   ncOn = { code, room: null, sel: [] };
   const data = { hostId: me, createdAt: srvNow(), phase: 'lobby', r: 0, rounds: 0, score: { a: 0, b: 0 },
     players: { [me]: { name: ncMyName(), team: 'a', av: myAvatarPayload() } } };
-  window.FB.set(ncRef(), data).then(ncSubscribe).catch(err => { ncOn = null; alert(fbErrorText(err)); });
+  window.FB.set(ncRef(), data).then(ncSubscribe).catch(err => { ncOn = null; wrFail(err); });
 }
 function ncJoinRoom(code){
   if(!fbReadyOrWarn()) return;
@@ -255,7 +255,7 @@ function ncJoinRoom(code){
     Object.values(r.players || {}).forEach(p => { if(p && cnt[p.team] !== undefined) cnt[p.team]++; });
     const team = cnt.b < cnt.a ? 'b' : 'a';
     return window.FB.set(ncRef('players/' + ncMe()), { name: ncMyName(), team, av: myAvatarPayload() }).then(ncSubscribe);
-  }).catch(err => { ncOn = null; alert(fbErrorText(err)); });
+  }).catch(err => { ncOn = null; wrFail(err); });
 }
 function ncSubscribe(){
   try{ window.FB.onDisconnect(ncRef('players/' + ncMe())).remove(); }catch(e){}
