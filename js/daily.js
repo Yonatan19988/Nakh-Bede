@@ -18,7 +18,7 @@ let wordsPool = null;
 function dailyPool(){
   if(wordsPool) return wordsPool;
   const seen = new Set(), out = [];
-  const add = (w) => { const n = nbNorm(w); if(!/^[آ-ی]+$/.test(n)) return; const L = Array.from(n).length; if(L < 4 || L > 6 || seen.has(n)) return; seen.add(n); out.push(w); };
+  const add = (w) => { const n = nbNorm(w); if(/\s/.test(w) || !/^[آ-ی]+$/.test(n)) return; const L = Array.from(n).length; if(L < 4 || L > 6 || seen.has(n)) return; seen.add(n); out.push(w); };
   DAILY_WORDS.forEach(add);
   if(typeof WORD_LIST !== 'undefined') WORD_LIST.forEach(add);
   return (wordsPool = out);
@@ -49,13 +49,14 @@ function dailyFeedback(guess, answer){
 
 // ---- what this phone remembers: the word being played and the run of words in a row ----
 function dailyLoad(){
+  if(typeof wr !== 'undefined' && wr && wr.local) return wr.local;     // a race with friends: the room's word
   const s = LS.get('words', null);
   if(s && typeof s.word === 'string' && Array.isArray(s.guesses)) return s;
   const fresh = { word: dailyNextWord(), guesses: [], done: false, won: false };
   LS.set('words', fresh);
   return fresh;
 }
-function dailySave(s){ LS.set('words', s); }
+function dailySave(s){ if(typeof wr !== 'undefined' && wr && wr.local){ wr.local = s; wrPushProgress(); return; } LS.set('words', s); }
 function dailyNewWord(){ LS.set('words', { word: dailyNextWord(), guesses: [], done: false, won: false }); }
 function dailyStats(){ return Object.assign({ n: 0, best: 0, won: 0, played: 0 }, LS.get('wordsStats', null) || {}); }
 // kept for the home screen: the run of words guessed in a row
@@ -183,8 +184,8 @@ function dailySubmitGuess(){
   const win = nbNorm(s.word) === s.guesses[s.guesses.length - 1];
   if(win || s.guesses.length >= DAILY_TRIES){
     s.done = true; s.won = win;
-    dailyBumpStreak(win);
-    if(win){
+    if(!(typeof wr !== 'undefined' && wr && wr.local)) dailyBumpStreak(win);
+    if(win && !(typeof wr !== 'undefined' && wr && wr.local)){
       const c = WORDS_WIN_COINS[s.guesses.length] || 5;
       try{ const p = loadProfile(); p.coins += c; saveProfile(p); }catch(e){}
       s.coins = c;
@@ -279,7 +280,10 @@ function wgTries(){
   const box = el(`<div class="wg-tries"><span class="wg-streak" aria-label="${faNum(st.n)} کلمه پشت‌هم">${wgIcon('flame')}<span></span></span><span class="wg-balls" role="img" aria-label="${faNum(left)} حدس مونده"></span></div>`);
   box.querySelector('.wg-streak span').textContent = faNum(st.n);
   for(let i = 0; i < DAILY_TRIES; i++) box.querySelector('.wg-balls').appendChild(el(`<i class="${i < left ? '' : 'is-used'}"></i>`));
-  if(s.done){
+  if(typeof wr !== 'undefined' && wr && wr.local){
+    box.querySelector('.wg-streak').remove();
+    box.appendChild(el(`<span class="wg-left">${faNum(left)} حدس مونده</span>`));
+  } else if(s.done){
     box.appendChild(el(`<span class="wg-left">رکورد ${faNum(st.best)}</span>`));
   } else {
     // «یه حرف» lives here, away from the letters, so coins are not spent by a stray tap
@@ -374,6 +378,7 @@ function dailyShareText(s){
 
 // ---- the end of a word: the result sits where the keyboard was ----
 function wgResult(){
+  if(typeof wr !== 'undefined' && wr && wr.local) return wrWaitPanel();
   const s = dailyLoad(), st = dailyStats();
   const box = el(`<div class="wg-res"><div class="wg-res__t"></div><div class="wg-res__sub"></div><div class="wg-res__btns"></div></div>`);
   box.querySelector('.wg-res__t').textContent = s.won ? `آفرین! با ${faNum(s.guesses.length)} حدس` : 'این بار نشد!';
@@ -438,17 +443,21 @@ function wgHelp(){
 }
 
 function renderDaily(){
+  if(typeof wr !== 'undefined' && wr && (!wr.room || wr.room.phase !== 'play' || !wr.local)) return renderWordRace();
+  if(dl.choose && !(typeof wr !== 'undefined' && wr)) return renderDailyChoose();
+  const race = typeof wr !== 'undefined' && wr && wr.local;
   const s = dailyLoad(), st = dailyStats();
   if(dl.k !== s.word){ dl.k = s.word; wgResetRow(); dl.say = ''; }
   const n = dailyLetters(s.word).length;
   const num = st.played + (s.done ? 0 : 1);
   const celebrate = dl.celebrate;
-  const wrap = el(`<div class="wg" style="--n:${n}"><div class="wg-bg" aria-hidden="true"></div></div>`);
+  const wrap = el(`<div class="wg${race ? ' wg--race' : ''}" style="--n:${n}"><div class="wg-bg" aria-hidden="true"></div></div>`);
   // top: coins, the banner, back
-  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${wgRibbon(Math.max(1, num))}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
+  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${race ? wgRibbonText(`کلمه‌ی ${faNum(wr.room.r + 1)} از ${faNum(wr.room.rounds)}`) : wgRibbon(Math.max(1, num))}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
   hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
-  hud.querySelector('.wg-back').addEventListener('click', goBack);
+  hud.querySelector('.wg-back').addEventListener('click', () => { if(race){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); } else { dl.choose = true; render(); } });
   wrap.appendChild(hud);
+  if(race) wrap.appendChild(wrStrip());
   // middle: Nakhi peeking over the board
   const stage = el(`<div class="wg-stage"><div class="wg-plate-w">
     <img class="wg-nk${celebrate && s.won ? ' is-hop' : ''}" src="assets/${s.done && s.won ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true" decoding="async">
@@ -470,7 +479,31 @@ function renderDaily(){
 }
 
 function openDaily(){
-  dl.say = ''; dl.help = false;
+  dl.say = ''; dl.help = false; dl.choose = true;
   state.screen = 'daily';
   render();
+}
+
+// ---- first: alone or a race with friends ----
+function renderDailyChoose(){
+  const wrap = el(`<div class="wg hm"><div class="wg-bg" aria-hidden="true"></div></div>`);
+  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${wgRibbonText('حدس کلمه')}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
+  hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
+  hud.querySelector('.wg-back').addEventListener('click', goBack);
+  wrap.appendChild(hud);
+  const st = dailyStats();
+  const box = el(`<div class="hm-choose">
+    <div class="hm-say"><img src="assets/mascot.webp" alt="" aria-hidden="true"><div class="wg-bub">کلمه‌ی پنهان رو در شش حدس پیدا کن!</div></div>
+    <button type="button" class="hm-pick hm-pick--solo"><b>تک‌نفره</b><small></small></button>
+    <button type="button" class="hm-pick hm-pick--duel"><b>مسابقه با دوستان</b><small>اتاق بساز و لینکش رو بفرست؛ همه یه کلمه رو همزمان حدس می‌زنن و هر کی زودتر و با حدس کمتر پیداش کنه امتیاز بیشتری می‌گیره.</small></button>
+    <form class="nc-join"><input class="nc-join__in" maxlength="5" placeholder="کد اتاق دوستت" autocomplete="off" dir="ltr"><button type="submit" class="nc-mini">ورود</button></form>
+  </div>`);
+  box.querySelector('.hm-pick--solo small').textContent = `هر چند تا کلمه که بخوای، پشت سر هم.${st.best ? ` رکوردت ${faNum(st.best)} کلمه پشت‌هم‌ه.` : ''}`;
+  box.querySelector('.hm-pick--solo').addEventListener('click', () => { dl.choose = false; render(); });
+  box.querySelector('.hm-pick--duel').addEventListener('click', wrCreateRoom);
+  const inp = box.querySelector('.nc-join__in');
+  if(state.wrPending){ inp.value = state.wrPending; state.wrPending = null; }
+  box.querySelector('.nc-join').addEventListener('submit', (e) => { e.preventDefault(); wrJoinRoom(inp.value); });
+  wrap.appendChild(box);
+  return wrap;
 }

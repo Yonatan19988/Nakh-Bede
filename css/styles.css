@@ -2933,6 +2933,33 @@ button.hm-prof{ border:none; cursor:pointer; font-family:inherit; text-align:rig
 .nc-wait .nc-teams{ width:100%; max-width:360px; margin-top:10px; }
 .nc-end-teams{ width:100%; }
 
+/* «حدس کلمه» race */
+.wg--race{ --fix:409px; }
+@media (max-height:700px){ .wg--race{ --fix:369px; } }
+.wr-strip{ flex:0 0 auto; width:100%; max-width:480px; margin:8px auto 0; padding:0 14px; display:flex; gap:6px; align-items:center; overflow-x:auto; scrollbar-width:none; direction:rtl; }
+.wr-time{ flex:0 0 auto; height:34px; padding:0 10px; border-radius:17px; display:flex; align-items:center; background:#05222f; border:2.5px solid var(--ink); color:#FFE27A; font-family:'Lalezar',sans-serif; font-size:16px; }
+.wr-chip{ flex:0 0 auto; height:34px; padding:0 6px 0 10px; border-radius:17px; display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.92); border:2.5px solid var(--ink); color:var(--ink); font-weight:900; font-size:13px; white-space:nowrap; }
+.wr-chip.is-won{ background:linear-gradient(#93EE84,#2DAA43); color:#fff; border-color:#1d5e22; }
+.wr-chip.is-lost{ opacity:.7; }
+.wr-mini{ display:inline-flex; flex-direction:column; gap:1px; }
+.wr-mini i{ display:flex; gap:1px; height:3px; min-width:14px; }
+.wr-mini b{ width:3px; height:3px; border-radius:1px; background:#6B7D89; }
+.wr-mini b.is-g{ background:#2DAA43; } .wr-mini b.is-y{ background:#F5A81A; }
+.wr-list{ display:flex; flex-direction:column; gap:8px; }
+.wr-table{ display:flex; flex-direction:column; gap:7px; }
+.wr-row{ display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:14px; background:rgba(255,255,255,.92); border:2.5px solid var(--ink); box-shadow:0 3px 0 var(--ink); color:var(--ink); font-weight:900; }
+.wr-row.is-me{ background:#FFF4C8; }
+.wr-row em{ font-style:normal; font-family:'Lalezar',sans-serif; font-size:18px; width:20px; text-align:center; }
+.wr-row .pav{ width:28px; height:28px; flex:0 0 28px; }
+.wr-row__n{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wr-row small{ font-size:14px; color:#2DAA43; min-width:30px; text-align:center; }
+.wr-row .wr-row__s{ font-family:'Lalezar',sans-serif; font-weight:400; font-size:20px; min-width:36px; text-align:left; }
+.wr-row .wr-mini b{ width:5px; height:5px; } .wr-row .wr-mini i{ height:5px; }
+.wr-word{ letter-spacing:0 !important; direction:rtl !important; }
+.wr-end{ padding-top:56px; position:relative; margin-top:96px; }
+.wr-end .hm-res__nk{ position:absolute; top:-118px; left:50%; transform:translateX(-50%); margin:0; width:100px; }
+.wr-wait .wg-res__sub{ font-size:15px; }
+
 /* ---------------- Google account card ---------------- */
 .acc__txt{ margin:0 0 10px; font-size:13px; line-height:1.9; color:var(--text-dim); text-align:center; }
 .acc__google{
