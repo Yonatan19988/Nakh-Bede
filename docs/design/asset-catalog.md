@@ -1,0 +1,91 @@
+# Asset catalog
+
+Every image, font and sound the game uses, and where new art goes.
+Sizes are file sizes. «Used in» lists the files that reference each asset.
+
+## Shipped art (keep these paths)
+
+The code and the service worker load these by path, so they stay where they are.
+
+### Mascot, logo, splash, cards
+
+| File | What | Size | Used in |
+|---|---|---|---|
+| `assets/mascot.webp` | Nakhi, arms open (455×688) | 91 KB | css/styles.css, js/app.js, js/daily.js, js/homophones.js, js/nakhchin.js, js/wordrace.js, sw.js |
+| `assets/mascot-laugh.webp` | Nakhi laughing, for wins | 88 KB | js/app.js, sw.js |
+| `assets/logo.webp` | The «نخ بده» logo | 76 KB | index.html, js/app.js, sw.js |
+| `assets/splash-full.webp` | Splash logo, complete | 139 KB | css/styles.css, js/app.js, sw.js |
+| `assets/splash-base.webp` | Splash logo without its three dots | 117 KB | js/app.js, sw.js |
+| `assets/splash-dot-1.webp` | Splash dot 1 (thrown by Nakhi) | 8 KB | js/app.js (built from `splash-dot-N`), sw.js |
+| `assets/splash-dot-2.webp` | Splash dot 2 | 8 KB | js/app.js, sw.js |
+| `assets/splash-dot-3.webp` | Splash dot 3 | 7 KB | js/app.js, sw.js |
+| `assets/card-word.webp` | Word card face | 12 KB | js/app.js, sw.js |
+| `assets/card-action.webp` | Action card face | 14 KB | js/app.js, sw.js |
+| `assets/card-back.webp` | Card back | 21 KB | js/app.js, sw.js |
+
+### City maps
+
+Each city has four versions: the full board (`map-X.webp`), a light version for slow phones (`-lite`), a preview for the map picker (`-prev`) and a hero image (`-hero`).
+
+| City | Files | Size (all four) |
+|---|---|---|
+| 60j (no preview) | `map-60j-hero.webp`, `map-60j-lite.webp`, `map-60j.webp` | 3279 KB |
+| ahvaz | `map-ahvaz-hero.webp`, `map-ahvaz-lite.webp`, `map-ahvaz-prev.webp`, `map-ahvaz.webp` | 3743 KB |
+| bushehr | `map-bushehr-hero.webp`, `map-bushehr-lite.webp`, `map-bushehr-prev.webp`, `map-bushehr.webp` | 3416 KB |
+| isfahan | `map-isfahan-hero.webp`, `map-isfahan-lite.webp`, `map-isfahan-prev.webp`, `map-isfahan.webp` | 2789 KB |
+| kerman | `map-kerman-hero.webp`, `map-kerman-lite.webp`, `map-kerman-prev.webp`, `map-kerman.webp` | 3676 KB |
+| kermanshah | `map-kermanshah-hero.webp`, `map-kermanshah-lite.webp`, `map-kermanshah-prev.webp`, `map-kermanshah.webp` | 2947 KB |
+| mashhad | `map-mashhad-hero.webp`, `map-mashhad-lite.webp`, `map-mashhad-prev.webp`, `map-mashhad.webp` | 3252 KB |
+| sanandaj | `map-sanandaj-hero.webp`, `map-sanandaj-lite.webp`, `map-sanandaj-prev.webp`, `map-sanandaj.webp` | 3104 KB |
+| shiraz | `map-shiraz-hero.webp`, `map-shiraz-lite.webp`, `map-shiraz-prev.webp`, `map-shiraz.webp` | 2551 KB |
+| tehran | `map-tehran-hero.webp`, `map-tehran-lite.webp`, `map-tehran-prev.webp`, `map-tehran.webp` | 3044 KB |
+| yazd | `map-yazd-hero.webp`, `map-yazd-lite.webp`, `map-yazd-prev.webp`, `map-yazd.webp` | 3442 KB |
+
+### Fonts
+
+| File | What | Size |
+|---|---|---|
+| `assets/fonts/kufam-arabic.woff2` | Kufam (Arabic subset) | 36 KB |
+| `assets/fonts/lalezar-arabic.woff2` | Lalezar (Arabic subset) | 51 KB |
+| `assets/fonts/lalezar-latin.woff2` | Lalezar (Latin subset) | 16 KB |
+| `assets/fonts/vazirmatn-arabic.woff2` | Vazirmatn (Arabic subset) | 45 KB |
+| `assets/fonts/vazirmatn-latin.woff2` | Vazirmatn (Latin subset) | 34 KB |
+
+### Music
+
+| File | What | Size |
+|---|---|---|
+| `assets/music/fun.mp3` | Background music (licence in `docs/music-license.md`) | 1056 KB |
+
+### Brand (not loaded by the game)
+
+| File | What |
+|---|---|
+| `brand/README.md` | Mascot master |
+| `brand/logo-full.svg` | Logo master |
+| `brand/logo-mono.svg` | Logo master |
+| `brand/logo-simple.svg` | Logo master |
+| `brand/mascot-nakhi.png` | Mascot master |
+
+## New Persian art: `assets/persian/`
+
+| Folder | For | Format |
+|---|---|---|
+| `backgrounds/` | Full-screen backgrounds | WebP, at least 1080×2340 |
+| `ornaments/` | Girih, eslimi, medallions, corners, dividers | SVG, or transparent WebP |
+| `frames/` | Arches, gold rims, stitched borders | SVG or 9-slice WebP |
+| `buttons/` | Button skins when CSS is not enough | Transparent WebP 1x/2x, `-pressed` variants |
+| `mode-cards/` | Home carousel illustrations, one per mode | WebP 600×800 |
+| `icons/` | UI icons | SVG, 24×24 viewBox, `currentColor` |
+| `textures/` | Seamless knit, felt, paper, glaze | WebP/SVG 64–256 px |
+| `effects/` | Confetti, sparkles, glows, strands | Transparent WebP/SVG or Lottie |
+
+Add a row below for every file you put there.
+
+| File | What | Size | Used in |
+|---|---|---|---|
+| — | (nothing yet) | | |
+
+## Drawn in code
+
+Some art is CSS or inline SVG, not files: the knit texture and the background rays (`.wg-bg`), the wool tray and its seam (`.wg-kb`), the ribbon (`wgRibbonText`), the icons (`wgIcon`), tiles, keys and patches. See `docs/design/design-system.md`.
