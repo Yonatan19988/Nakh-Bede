@@ -8,6 +8,14 @@ description: Design and build Persian (RTL) game screens for «نخ بده» in 
 The game is a vanilla-JS PWA (no framework, no build step for app code), right-to-left, in Persian.
 Every new screen should look like it belongs next to «حدس کلمه», «کدوم درسته؟» and «نخ‌چین».
 
+Read these first:
+- `docs/design/design-system.md`: colours, type, shapes, components, motion and voice (the source of truth).
+- `docs/design/asset-catalog.md`: every asset and where it is used.
+
+New art goes in `assets/persian/<backgrounds|ornaments|frames|buttons|mode-cards|icons|textures|effects>/`.
+Add a row to the catalog for each new file. The shipped art in `assets/*.webp` keeps its paths.
+Approved mockups can be saved to `docs/design/references/`.
+
 ## Workflow
 
 1. **Propose before building.** For a new screen, mode or redesign, draw mockups first and let the user choose.
