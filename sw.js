@@ -5,7 +5,7 @@ const CACHE = 'nakh-bede-' + self.NB_VERSION;
 // never competes with the first screen. (It is also cached the first time it is used.)
 // The board image is fetched by the page itself (it picks the full or the lite size)
 // and stored the first time it is used; nothing to prefetch here.
-const LAZY = [];
+const LAZY = ['./assets/persian/backgrounds/home/base-v2-c.webp', './assets/persian/mode-cards/card-local-saadi.webp', './assets/persian/mode-cards/card-online-hafez.webp'];
 const FONT_CACHE = 'nakh-bede-fonts-v1';
 const CORE = [
   './', './index.html',

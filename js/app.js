@@ -600,6 +600,7 @@ function render(){
   const keepSel = keepKey ? [ae.selectionStart, ae.selectionEnd] : null;
   document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
+  if(state.screen !== 'home') document.body.classList.remove('hm-bg-on');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
   // uses the older, taller layout and must stay reachable
@@ -619,6 +620,7 @@ function render(){
     app.appendChild(renderOnboard());
   } else if(state.screen === 'home'){
     app.appendChild(renderHome());
+    requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'settings'){
     app.appendChild(renderSettings());
   } else if(state.screen === 'profile'){
@@ -1525,6 +1527,68 @@ function renderOnboard(){
   return wrap;
 }
 
+// ---- home on portrait phones: the V2-C background and the framed poet mode cards ----
+const HM_PHONE = window.matchMedia('(max-width:600px) and (orientation:portrait)');
+const HMC_SIDE_FADE = .15;                             // side cards at 85% opacity (trial value; 65% was the old look)
+const HMC_ART = { local:'assets/persian/mode-cards/card-local-saadi.webp', online:'assets/persian/mode-cards/card-online-hafez.webp' };
+const HMC_STAR = 'M24 1L27.75 5.17 32.8 2.75 34.67 8.04 40.26 7.74 39.96 13.33 45.25 15.2 42.83 20.25 47 24 42.83 27.75 45.25 32.8 39.96 34.67 40.26 40.26 34.67 39.96 32.8 45.25 27.75 42.83 24 47 20.25 42.83 15.2 45.25 13.33 39.96 7.74 40.26 8.04 34.67 2.75 32.8 5.17 27.75 1 24 5.17 20.25 2.75 15.2 8.04 13.33 7.74 7.74 13.33 8.04 15.2 2.75 20.25 5.17z';
+// shared drawings: the 16-point shamseh medal (without its icon) and the flowered corner piece
+const HMC_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="hmcMedal"><path d="${HMC_STAR}" fill="#f1c552" stroke="#4a1a06" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="17.2" fill="#fbe39a" stroke="#a8690f" stroke-width="1"/><circle cx="24" cy="24" r="14.5" fill="#13808e" stroke="#4a1a06" stroke-width="1.5"/><circle cx="24" cy="24" r="12.3" fill="none" stroke="#f8dc80" stroke-width=".9" stroke-dasharray="1.4 1.6"/></g>
+<g id="hmcCorner"><path d="M1 1h21c-2 3-6 4-9 4-4 0-6 2-6 6 0 3-1 7-4 9H1z" fill="#17468f" stroke="#4a1a06" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.6 2.6h14.5c-1.6 1.4-3.4 1.6-5 1.6-4.4 0-8 3.6-8 8 0 1.6-.2 3.4-1.5 5z" fill="none" stroke="#f3c95a" stroke-width="1.1"/><g transform="translate(8.2 8.2)"><g fill="#e2546b" stroke="#4a1a06" stroke-width=".6"><circle cx="0" cy="-2.6" r="1.9"/><circle cx="2.5" cy="-.8" r="1.9"/><circle cx="1.5" cy="2.1" r="1.9"/><circle cx="-1.5" cy="2.1" r="1.9"/><circle cx="-2.5" cy="-.8" r="1.9"/></g><circle r="1.3" fill="#f3c95a" stroke="#4a1a06" stroke-width=".5"/></g><path d="M15 3.6c2.4-.6 3.8.3 4.4 1.4-1.6.6-3.2.4-4.4-1.4zM3.6 15c-.6 2.4.3 3.8 1.4 4.4.6-1.6.4-3.2-1.4-4.4z" fill="#2fa36b" stroke="#4a1a06" stroke-width=".5"/></g>
+</defs></svg>`;
+// one card: picture (the poet art, or the mode's colour and icon until its art is made), then the dark text panel
+function hmcMarkup(id, iconSvg){
+  const inner = iconSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
+  const medal = `<svg viewBox="0 0 48 48"><use href="#hmcMedal"/><g transform="translate(15 15) scale(.75)" fill="none" stroke="#FFF3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#FFF3D0">${inner}</g></svg>`;
+  const ill = HMC_ART[id] ? `<img src="${HMC_ART[id]}" alt="" decoding="async">` : `<span class="hmc__ph"><i>${iconSvg}</i></span>`;
+  const corners = [1, 2, 3, 4].map(n => `<svg class="hmc__c hmc__c--${n}" viewBox="0 0 24 24"><use href="#hmcCorner"/></svg>`).join('');
+  return `<span class="hmc" aria-hidden="true"><span class="hmc__band"><span class="hmc__in"><span class="hmc__ill">${ill}</span><span class="hmc__txt">`
+    + `<svg class="hmc__crest" viewBox="0 0 96 20" preserveAspectRatio="none"><path d="M0 20C18 20 26 14 34 8 40 3 44 1 48 1s8 2 14 7c8 6 16 12 34 12z" fill="#0f5a63" stroke="#f3c95a" stroke-width="2.5"/></svg>`
+    + `<span class="hmc__badge">${medal}</span><span class="hmc__row"><span class="hmc__mini">${medal}</span><span class="hmc__t"></span></span><span class="hmc__d"></span>`
+    + `<svg class="hmc__div" viewBox="0 0 110 10"><path d="M6 5h30M74 5h30" stroke="#c9963a" stroke-width="1" stroke-linecap="round"/><path d="M38 5c4-4 8-4 10 0-2 4-6 4-10 0zM72 5c-4-4-8-4-10 0 2 4 6 4 10 0z" fill="#2fa36b" stroke="#c9963a" stroke-width=".6"/><g transform="translate(55 5)"><circle r="1.6" fill="#f3c95a"/><g fill="#e2546b" stroke="#f3c95a" stroke-width=".5"><ellipse cx="0" cy="-2.6" rx="1.5" ry="2"/><ellipse cx="0" cy="2.6" rx="1.5" ry="2"/><ellipse cx="-2.6" cy="0" rx="2" ry="1.5"/><ellipse cx="2.6" cy="0" rx="2" ry="1.5"/></g><circle r="1.2" fill="#f3c95a"/></g><circle cx="6" cy="5" r="1.2" fill="#f3c95a"/><circle cx="104" cy="5" r="1.2" fill="#f3c95a"/></svg>`
+    + `</span></span>${corners}</span></span>`;
+}
+// the background layers live in <body> (outside #app, so a re-render does not reload the picture); CSS shows them only on the home screen of a portrait phone
+const HM_BG_PETALS = [['#f6a9c4', 9, 8, 15, 0], ['#ec7fa6', 11, 30, 17, 4], ['#fbd0de', 8, 55, 16, 9], ['#e86b95', 10, 74, 15.5, 2], ['#f8b8cf', 9, 92, 16.5, 12]];
+function hmBgMount(){
+  const on = state.screen === 'home' && HM_PHONE.matches;
+  document.body.classList.toggle('hm-bg-on', on);
+  if(!on) return;
+  let bg = document.querySelector('.hm-bg');
+  if(!bg){
+    bg = document.createElement('div');
+    bg.className = 'hm-bg'; bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = '<img class="hm-bg__base" alt="" decoding="async" src="assets/persian/backgrounds/home/base-v2-c.webp"><i class="hm-bg__shade hm-bg__shade--fr"></i><i class="hm-bg__shade hm-bg__shade--bt"></i><div class="hm-bg__scrim"></div><div class="hm-bg__water"></div>'
+      + HM_BG_PETALS.map(([c, s, l, t, dl]) => `<i class="hm-bg__petal" style="--c:${c};--s:${s}px;--l:${l}%;--t:${t}s;--dl:${dl}s"></i>`).join('')
+      + '<div class="hm-bg__birds"><svg viewBox="0 0 60 18" fill="none" stroke="#2a1a3a" stroke-width="1.6" stroke-linecap="round"><path d="M2 8q4-4 8 0q4-4 8 0"/><path d="M24 4q3-3 6 0q3-3 6 0"/><path d="M42 11q3.5-3.5 7 0q3.5-3.5 7 0"/></svg></div>';
+    document.body.prepend(bg);
+    const img = bg.querySelector('img');
+    const ready = () => bg.classList.add('is-ready');
+    if(img.decode) img.decode().then(ready, ready); else img.addEventListener('load', ready);
+  }
+  const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const set = (e, x, y, w, h) => Object.entries({ '--x':x, '--y':y, '--w':w, '--h':h }).forEach(([k, v]) => e.style.setProperty(k, v + 'px'));
+  const fr = r('.hm2-fr'), dots = r('.hm2 > .hm2-dots'), btns = document.querySelectorAll('.hm2-extra__b');
+  if(fr) set(bg.querySelector('.hm-bg__shade--fr'), fr.left - fr.width * .75, fr.top - 70, fr.width * 2.5, fr.height + 140);
+  if(btns.length && dots){
+    const jc = btns[btns.length - 1].getBoundingClientRect();
+    set(bg.querySelector('.hm-bg__shade--bt'), jc.left - jc.width * .75, dots.top - 100, jc.width * 2.5, jc.bottom + 100 - (dots.top - 100));
+  }
+  // birds fly only in the empty strip between the friends row and the cards, and hide when it is under 18px
+  const birds = bg.querySelector('.hm-bg__birds'), card = r('.hm2-mode.is-on .hmc') || r('.hm2-modes');
+  const gap = fr && card ? card.top - fr.bottom - 6 : 0;
+  birds.classList.toggle('is-on', gap >= 18);
+  if(gap >= 18){ birds.style.setProperty('--by', (fr.bottom + 3) + 'px'); birds.style.setProperty('--bh', Math.min(22, gap) + 'px'); }
+}
+if(typeof window !== 'undefined'){
+  let hmBgT = 0;
+  const again = () => { clearTimeout(hmBgT); hmBgT = setTimeout(hmBgMount, 120); };
+  window.addEventListener('resize', again);
+  window.addEventListener('orientationchange', again);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+}
+
 function renderHome(){
   const wrap = el(`<div class="hm hm2"></div>`);
 
@@ -1619,15 +1683,25 @@ function renderHome(){
     const c = el(`<button type="button" class="hm2-mode hm2-mode--${m.id}" role="option"><span class="hm2-mode__ill">${MODE_ICONS[m.id]}</span><span class="hm2-mode__t"></span><span class="hm2-mode__d"></span>${m.id === 'daily' && dst.n ? `<span class="hm2-mode__badge">🔥 ${faNum(dst.n)}</span>` : ''}</button>`);
     c.querySelector('.hm2-mode__t').textContent = m.title;
     c.querySelector('.hm2-mode__d').textContent = m.text;
+    // the framed poet card (portrait phones only; the CSS shows either this or the plain card above)
+    const hc = el(hmcMarkup(m.id, MODE_ICONS[m.id]));
+    hc.querySelector('.hmc__t').textContent = m.title;
+    hc.querySelector('.hmc__d').textContent = m.text;
+    c.appendChild(hc);
+    c.setAttribute('aria-label', `${m.title}. ${m.text}`);   // the visible text differs by screen size; screen readers get one name
     // a side card comes to the middle; the middle one starts its game
     c.addEventListener('click', () => { if(i === modeIdx) m.go(); else centre(i, true); });
     track.prepend(c);                                  // the track scrolls left-to-right: the first mode sits on the right
     return c;
   });
+  arena.appendChild(el(HMC_DEFS));
   wrap.appendChild(arena);
+  // short cards (under 220px) switch to the compact layout
+  if(window.ResizeObserver) new ResizeObserver(() => arena.classList.toggle('is-short', cards[0].offsetHeight > 0 && cards[0].offsetHeight < 220)).observe(track);
   const dots = el(`<div class="hm2-dots" aria-hidden="true">${MODES.map(() => '<i></i>').join('')}</div>`);
   wrap.appendChild(dots);
-  // the cards lean back and fade as they leave the middle
+  // the cards lean back and fade as they leave the middle (on portrait phones the side cards stay 85% opaque — a trial value)
+  const fade = HM_PHONE.matches ? HMC_SIDE_FADE : .35;
   const paint = () => {
     const r = track.getBoundingClientRect(), mid = r.left + r.width / 2;
     let best = 0, bestD = 1e9;
@@ -1635,7 +1709,7 @@ function renderHome(){
       const cr = c.getBoundingClientRect(), d = (cr.left + cr.width / 2 - mid) / cr.width;
       const k = Math.min(1, Math.abs(d));
       c.style.transform = `scale(${1 - .16 * k}) rotate(${Math.max(-1, Math.min(1, d)) * 6}deg)`;
-      c.style.opacity = String(1 - .35 * k);
+      c.style.opacity = String(1 - fade * k);
       if(Math.abs(d) < bestD){ bestD = Math.abs(d); best = i; }
     });
     if(best !== modeIdx){ modeIdx = best; LS.set('homeMode', MODES[best].id); }

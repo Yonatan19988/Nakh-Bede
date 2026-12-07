@@ -84,7 +84,9 @@ Add a row below for every file you put there.
 
 | File | What | Size | Used in |
 |---|---|---|---|
-| — | (nothing yet) | | |
+| `assets/persian/backgrounds/home/base-v2-c.webp` | Home background V2-C on portrait phones (852×1846; below the 1080×2340 guide, kept by the owner's decision) | 265 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-local-saadi.webp` | «روی همین گوشی» card art: Saadi, the children and Nakhi (760×608, landscape to fit the framed card) | 122 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-online-hafez.webp` | «آنلاین با دوستان» card art: Hafez, a far-away friend in a ring of yarn, Nakhi (760×608) | 130 KB | js/app.js, sw.js |
 
 ## Drawn in code
 
