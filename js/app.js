@@ -1321,9 +1321,10 @@ const LOAD_TIPS = [
   'تو بازی آنلاین، دوستاتو با یه لینک دعوت کن.',
   'از پروفایلت چهره‌ات رو بساز یا عکس خودت رو بذار.'
 ];
+const NAKHI_B = 'assets/persian/characters/nakhi-b-front.webp';   // Nakhi from sheet B, front view
 let loadT0 = 0, loadTimer = null, loadTip = 0, loadTipAt = 0, loadFailed = false;
 function loadingProgress(){
-  const t = (Date.now() - loadT0) / 1000;
+  const t = Math.max(0, (Date.now() - loadT0) / 1000);   // loadT0 can sit in the future while the intro plays: never below 0%
   const ready = accountReady();
   // creeps toward 90% while waiting, runs to 100% once Firebase is ready and the bar has been seen a moment
   return ready && t > 1.4 ? 1 : Math.min(.9, 1 - Math.exp(-t * 1.3));
@@ -1360,34 +1361,41 @@ function renderWelcome(){
   const again = welcomeShown && !intro; welcomeShown = true;
   if(!loadT0){ loadT0 = Date.now() + (intro ? 900 : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
   if(!loadTimer) loadTimer = setInterval(loadingTick, 60);
-  const wrap = el(`<div class="wl wl--load${intro ? ' wl--intro wl--hold' : ''}${again ? ' wl--static' : ''}"></div>`);
+  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${intro ? ' wl--intro wl--hold' : ''}${again ? ' wl--static' : ''}"></div>`);
   // the logo on top; under it a thick ring of yarn fills around Nakhi while the logo's three dots circle him
   wrap.appendChild(el(`<div class="wl__brand"><div class="wl__logo"><img src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async"></div></div>`));
+  if(loadFailed){
+    // the connection did not come up: Nakhi says so above his head, the two real ways on sit in the wool tray below
+    const mid = el(`<div class="ld-fail" role="alert">
+      <p class="ld-bub"><b>نخم گره خورد!</b><small>اتصال برقرار نشد.</small></p>
+      <img class="ld__nk ld__nk--sad" src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true" decoding="async">
+    </div>`);
+    const tray = el(`<div class="ld__tray"></div>`);
+    const retry = el(`<button type="button" class="ld__btn">دوباره امتحان کن</button>`);
+    retry.addEventListener('click', () => location.reload());
+    const off = el(`<button type="button" class="ld__btn ld__btn--ghost">بازی بدون اینترنت</button>`);
+    off.addEventListener('click', () => { clearInterval(loadTimer); loadTimer = null; state.screen = 'home'; render(); });
+    tray.append(retry, off, el(`<p class="ld__note">بازی‌های روی همین گوشی بدون اینترنت هم در دسترس‌اند.</p>`));
+    wrap.append(mid, tray);
+    return wrap;
+  }
   const k = loadingProgress();
   const box = el(`<div class="ld" role="status" aria-live="polite" style="--k:${k.toFixed(3)}">
     <div class="ld__ring">
       <svg viewBox="0 0 220 220" aria-hidden="true">
+        <defs><linearGradient id="ldYarn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB12B"/><stop offset=".35" stop-color="#2bb3a3"/><stop offset=".68" stop-color="#C8325B"/><stop offset="1" stop-color="#FFB12B"/></linearGradient></defs>
         <circle class="ld__track" cx="110" cy="110" r="92"/>
         <circle class="ld__arc ld__arc--edge" cx="110" cy="110" r="92" pathLength="100"/>
         <circle class="ld__arc ld__arc--yarn" cx="110" cy="110" r="92" pathLength="100"/>
       </svg>
       <div class="ld__orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="wl__mascot nk" aria-hidden="true"><div class="nk__in"><img src="assets/mascot.webp" width="455" height="688" alt="" decoding="async"><i class="nk__lid"></i><i class="nk__lid nk__lid--r"></i></div></div>
+      <div class="wl__mascot ld__nk" aria-hidden="true"><img src="${NAKHI_B}" width="350" height="412" alt="" decoding="async"></div>
     </div>
     <b class="ld__pct">${faNum(Math.round(k * 100))}٪</b>
-    <span class="ld__msg">${loadFailed ? 'اتصال به اینترنت برقرار نشد' : 'نخی داره بازی رو آماده می‌کنه…'}</span>
+    <span class="ld__msg">نخی داره بازی رو آماده می‌کنه…</span>
     <p class="ld-tip"><span></span></p>
   </div>`);
   box.querySelector('.ld-tip span').textContent = '💡 ' + LOAD_TIPS[loadTip];
-  if(loadFailed){
-    const acts = el(`<div class="ld__acts"></div>`);
-    const retry = el(`<button type="button" class="ld__btn">دوباره امتحان کن</button>`);
-    retry.addEventListener('click', () => location.reload());
-    const off = el(`<button type="button" class="ld__btn ld__btn--ghost">بازی بدون اینترنت</button>`);
-    off.addEventListener('click', () => { clearInterval(loadTimer); loadTimer = null; state.screen = 'home'; render(); });
-    acts.append(retry, off);
-    box.appendChild(acts);
-  }
   wrap.appendChild(box);
   return wrap;
 }
@@ -1530,7 +1538,11 @@ function renderOnboard(){
 // ---- home on portrait phones: the V2-C background and the framed poet mode cards ----
 const HM_PHONE = window.matchMedia('(max-width:600px) and (orientation:portrait)');
 const HMC_SIDE_FADE = .15;                             // side cards at 85% opacity (trial value; 65% was the old look)
-const HMC_ART = { local:'assets/persian/mode-cards/card-local-saadi.webp', online:'assets/persian/mode-cards/card-online-hafez.webp' };
+const HMC_ART = {
+  local:'assets/persian/mode-cards/card-local-saadi.webp', online:'assets/persian/mode-cards/card-online-hafez.webp',
+  quick:'assets/persian/mode-cards/card-quick-khayyam.webp', nakhchin:'assets/persian/mode-cards/card-nakhchin-rumi.webp',
+  homo:'assets/persian/mode-cards/card-homo-parvin.webp', daily:'assets/persian/mode-cards/card-daily-ferdowsi.webp'
+};
 const HMC_STAR = 'M24 1L27.75 5.17 32.8 2.75 34.67 8.04 40.26 7.74 39.96 13.33 45.25 15.2 42.83 20.25 47 24 42.83 27.75 45.25 32.8 39.96 34.67 40.26 40.26 34.67 39.96 32.8 45.25 27.75 42.83 24 47 20.25 42.83 15.2 45.25 13.33 39.96 7.74 40.26 8.04 34.67 2.75 32.8 5.17 27.75 1 24 5.17 20.25 2.75 15.2 8.04 13.33 7.74 7.74 13.33 8.04 15.2 2.75 20.25 5.17z';
 // shared drawings: the 16-point shamseh medal (without its icon) and the flowered corner piece
 const HMC_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>

@@ -5,13 +5,14 @@ const CACHE = 'nakh-bede-' + self.NB_VERSION;
 // never competes with the first screen. (It is also cached the first time it is used.)
 // The board image is fetched by the page itself (it picks the full or the lite size)
 // and stored the first time it is used; nothing to prefetch here.
-const LAZY = ['./assets/persian/backgrounds/home/base-v2-c.webp', './assets/persian/mode-cards/card-local-saadi.webp', './assets/persian/mode-cards/card-online-hafez.webp'];
+const LAZY = ['./assets/persian/backgrounds/home/base-v2-c.webp', './assets/persian/mode-cards/card-local-saadi.webp', './assets/persian/mode-cards/card-online-hafez.webp',
+  './assets/persian/mode-cards/card-quick-khayyam.webp', './assets/persian/mode-cards/card-nakhchin-rumi.webp', './assets/persian/mode-cards/card-homo-parvin.webp', './assets/persian/mode-cards/card-daily-ferdowsi.webp'];
 const FONT_CACHE = 'nakh-bede-fonts-v1';
 const CORE = [
   './', './index.html',
   './css/styles.css',
   './js/version.js', './js/data.js', './js/packs.js', './js/maps.js', './js/avatar.js', './js/wheel.js', './js/mapfx.js', './js/safety.js', './js/dailywords.js', './js/daily.js', './js/homodata.js', './js/homophones.js', './js/nakhchindata.js', './js/nakhchin.js', './js/wordrace.js', './js/account.js', './js/app.js', './js/firebase.js', './js/firebase-sdk.js',
-  './assets/logo.webp', './assets/mascot.webp', './assets/mascot-laugh.webp', './assets/splash-base.webp', './assets/splash-full.webp', './assets/splash-dot-1.webp', './assets/splash-dot-2.webp', './assets/splash-dot-3.webp',
+  './assets/logo.webp', './assets/mascot.webp', './assets/mascot-laugh.webp', './assets/splash-base.webp', './assets/splash-full.webp', './assets/splash-dot-1.webp', './assets/splash-dot-2.webp', './assets/splash-dot-3.webp', './assets/persian/characters/nakhi-b-front.webp',
   './assets/fonts/vazirmatn-arabic.woff2', './assets/fonts/vazirmatn-latin.woff2',
   './assets/fonts/lalezar-arabic.woff2', './assets/fonts/kufam-arabic.woff2', './assets/fonts/lalezar-latin.woff2',
   './assets/music/fun.mp3', './assets/card-back.webp', './assets/card-word.webp', './assets/card-action.webp',
