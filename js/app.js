@@ -3304,8 +3304,10 @@ function buildProfileCard(){
 }
 
 // the avatar editor in its own window; changes (and anything bought in it) apply on «ثبت تغییرات»
-function openAvatarModal(){
-  const work = { p: loadProfile() };
+// base/onSave: edit a copy held by the profile sheet; the sheet saves it together with the name
+function openAvatarModal(base, onSave){
+  if(typeof onSave !== 'function') onSave = null;
+  const work = { p: onSave ? JSON.parse(JSON.stringify(base)) : loadProfile() };
   const before = JSON.stringify(work.p);
   const back = el(`<div class="pm-back" role="dialog" aria-modal="true" aria-label="شخصی‌سازی آواتار"></div>`);
   const sheet = el(`<div class="pm">
@@ -3323,6 +3325,7 @@ function openAvatarModal(){
   sheet.querySelector('.pm-btn--ghost').addEventListener('click', cancel);
   back.addEventListener('click', (e) => { if(e.target === back) cancel(); });
   sheet.querySelector('.pm-btn--save').addEventListener('click', () => {
+    if(onSave){ if(JSON.stringify(work.p) !== before) onSave(work.p); close(); return; }
     if(JSON.stringify(work.p) !== before){ saveProfile(work.p); sfxWin(); }
     close();
     if(state.screen === 'profile' || state.screen === 'onboard') render();
@@ -3332,49 +3335,185 @@ function openAvatarModal(){
   document.body.classList.add('pm-open');
 }
 
-// ---------------- PROFILE SCREEN ----------------
+// ---------------- PROFILE SCREEN (CL-0068) ----------------
+const MAP_STATS_ZERO = { games:0, rounds:0, correct:0, skip:0, best:0, cells:0 };
 function renderProfile(){
   const p = loadProfile(), s = p.stats;
-  const wrap = el(`<div class="setup-page prof"></div>`);
-  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand">پروفایل</div></div>`));
+  const signed = accountIsGoogle(), mail = signed ? (window.FB.account.email_() || window.FB.account.displayName() || '') : '';
+  const wrap = el(`<div class="st2-pg pf2"></div>`);
+  wrap.appendChild(st2Hud('پروفایل', `<div class="pf2-coin" aria-label="سکه‌ها: ${faNum(p.coins)}">🪙 ${faNum(p.coins)}</div>`));
 
-  wrap.appendChild(buildAccountCard());
-  wrap.appendChild(buildProfileCard());
+  // ---- who: cover, picture, name, account ----
+  const hero = el(`<section class="st2-card pf2-hero"><div class="pf2-ban"></div><div class="pf2-av"></div><div class="pf2-nm"></div><div class="pf2-st"></div><div class="pf2-acts"></div></section>`);
+  hero.querySelector('.pf2-ban').innerHTML = NBAvatar.cover(p.cover);
+  const av = hero.querySelector('.pf2-av'); av.innerHTML = avatarMarkup(p); av.style.cssText = frameStyle(p);
+  hero.querySelector('.pf2-nm').textContent = p.name || 'بازیکن';
+  const st = hero.querySelector('.pf2-st');
+  if(signed){ st.classList.add('ok'); st.innerHTML = '✓ حسابت وصله<span class="pf2-mail" dir="ltr"></span>'; st.querySelector('.pf2-mail').textContent = mail; }
+  else { st.classList.add('no'); st.textContent = accountReady() ? 'هنوز وارد حساب نشدی' : 'هنوز وارد حساب نشدی · برای ورود، اتصال به اینترنت لازم است.'; }
+  const acts = hero.querySelector('.pf2-acts');
+  const edit = el(`<button class="pf2-btn pf2-btn--gr" type="button">✏️ ویرایش پروفایل</button>`);
+  edit.addEventListener('click', () => openProfileSheet(edit));
+  acts.appendChild(edit);
+  if(!signed && accountReady()){
+    // email works everywhere, also inside the installed app; Google and Apple only on the web
+    const login = el(`<button class="pf2-btn" type="button">🔑 ورود به حساب</button>`);
+    login.addEventListener('click', () => { acc.err = ''; state.obReturn = 'profile'; state.obStep = IS_NATIVE ? 'email' : 'login'; state.screen = 'onboard'; render(); });
+    acts.appendChild(login);
+  }
+  wrap.appendChild(hero);
 
-  const shopBtn = el(`<button class="team-card__add set-learn prof-shopbtn">🛍️ رفتن به فروشگاه</button>`);
-  shopBtn.addEventListener('click', () => { state.screen = 'shop'; render(); });
-  wrap.appendChild(shopBtn);
+  // ---- best results in each mode ----
+  const ws = dailyStats(), hs = homoStats(), ns = ncStats();
+  const rec = [['🗺️', s.best, 'نقشه', 'بهترین راند'], ['🔤', ws.won, 'حدس کلمه', 'بردها'], ['🤔', hs.best, 'کدوم درسته', 'بهترین رکورد'], ['🧵', ns.best, 'نخ‌چین', 'بهترین رکورد']];
+  const recCard = el(`<section class="st2-card"><h2>🏆 رکوردهای من</h2></section>`);
+  if(rec.some(r => r[1] > 0)){
+    recCard.appendChild(el(`<div class="pf2-modes">${rec.map(([i, n, m, l]) => `<div class="pf2-m"><i aria-hidden="true">${i}</i><div><b>${faNum(n || 0)}</b><span>${m}</span><small>${l}</small></div></div>`).join('')}</div>`));
+  } else {
+    const em = el(`<div class="pf2-empty"><img src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true"><div><p>هنوز رکوردی نداری! اولین بازی رو شروع کن.</p><button class="pf2-btn pf2-btn--gr" type="button">بزن بریم</button></div></div>`);
+    em.querySelector('button').addEventListener('click', () => { state.screen = 'home'; render(); });
+    recCard.appendChild(em);
+  }
+  wrap.appendChild(recCard);
 
-  const total = s.correct + s.skip;
-  const acc = total ? Math.round(s.correct * 100 / total) : 0;
-  const stat = (n, l) => `<div class="set-stat"><b>${faNum(n)}</b><span>${l}</span></div>`;
-  const statsCard = el(`<div class="team-card set-card"></div>`);
-  statsCard.appendChild(el(`<h2 class="set-card__title">آمار من</h2>`));
-  statsCard.appendChild(el(`<div class="set-stats prof-stats">
-    ${stat(s.games, 'بازی کامل')}${stat(s.rounds, 'راند')}${stat(s.correct, 'کلمه‌ی درست')}
-    ${stat(s.best, 'بهترین راند')}${stat(acc, 'دقت (٪)')}${stat(s.cells, 'خانه جلو رفتی')}
-  </div>`));
-  if(!s.rounds) statsCard.appendChild(el(`<p class="prof-empty">هنوز راندی نبازی کرده‌ای. بعد از اولین راند، آمار اینجا ساخته می‌شود.</p>`));
-  wrap.appendChild(statsCard);
+  // ---- the map game: stats and badges ----
+  const total = s.correct + s.skip, accu = total ? Math.round(s.correct * 100 / total) : 0;
+  const got = PROFILE_BADGES.filter(b => b[2](p)).length;
+  const stat = (n, l) => `<div><b>${faNum(n)}</b><span>${l}</span></div>`;
+  wrap.appendChild(el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="pf2-sec">مخصوص بازی روی نقشه</div>
+    <div class="pf2-st6">${stat(s.games, 'بازی کامل')}${stat(s.rounds, 'راند')}${stat(s.correct, 'کلمه‌ی درست')}${stat(s.best, 'بهترین راند')}${stat(accu, 'دقت (٪)')}${stat(s.cells, 'خانه جلو رفتی')}</div>
+    <div class="pf2-bdh">نشان‌ها <small>${faNum(got)} از ${faNum(PROFILE_BADGES.length)}</small></div>
+    <div class="pf2-bd">${PROFILE_BADGES.map(([i, l, t]) => `<div class="${t(p) ? '' : 'no'}"><i aria-hidden="true">${i}</i>${l}</div>`).join('')}</div></section>`));
 
-  const badgeCard = el(`<div class="team-card set-card"></div>`);
-  badgeCard.appendChild(el(`<h2 class="set-card__title">نشان‌ها</h2>`));
-  const bg = el(`<div class="prof-badges"></div>`);
-  PROFILE_BADGES.forEach(([ico, label, test]) => {
-    const got = test(p);
-    bg.appendChild(el(`<div class="prof-badge ${got ? 'is-got' : ''}"><span>${ico}</span><b>${label}</b></div>`));
-  });
-  badgeCard.appendChild(bg);
-  wrap.appendChild(badgeCard);
-
-  wrap.appendChild(el(`<p class="prof-note">آمار فقط روی همین گوشی ذخیره می‌شود و از بازی‌های محلی ساخته می‌شود.</p>`));
-  const reset = el(`<button class="team-card__add set-learn prof-reset">پاک کردن آمار</button>`);
-  reset.addEventListener('click', () => {
-    if(!confirm('آمار و نشان‌ها پاک شود؟ نام و آواتار می‌ماند.')) return;
-    const q = loadProfile(); q.stats = { games:0, rounds:0, correct:0, skip:0, best:0, cells:0 }; saveProfile(q); render();
-  });
-  wrap.appendChild(reset);
+  const shop = el(`<button class="pf2-btn pf2-btn--cy pf2-mt" type="button">🛍️ رفتن به فروشگاه</button>`);
+  shop.addEventListener('click', () => { state.screen = 'shop'; render(); });
+  wrap.appendChild(shop);
+  wrap.appendChild(el(`<p class="pf2-note">اگه وارد حسابت باشی، آمار روی حسابت هم ذخیره می‌شه.</p>`));
+  const dz = el(`<button class="pf2-dz" type="button">🗑️ پاک کردن آمار بازی روی نقشه</button>`);
+  dz.addEventListener('click', () => openResetMapStats(dz));
+  wrap.appendChild(dz);
   return wrap;
+}
+
+// a modal layer that keeps focus inside and gives it back to the opener when it closes
+function pf2Layer(opener, onEsc){
+  const layer = el(`<div class="pf2-layer"><div class="pf2-dim"></div></div>`);
+  const prevOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  const keys = (e) => {
+    if(e.key === 'Escape'){ e.preventDefault(); onEsc(); return; }
+    if(e.key !== 'Tab') return;
+    const f = [...layer.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])')].filter(n => !n.disabled && n.offsetParent !== null);
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  };
+  layer.addEventListener('keydown', keys);
+  layer.querySelector('.pf2-dim').addEventListener('click', onEsc);
+  document.body.appendChild(layer);
+  return {
+    layer,
+    close(){
+      layer.remove();
+      document.documentElement.style.overflow = prevOverflow;
+      if(opener && opener.isConnected) opener.focus({ preventScroll: true });
+    }
+  };
+}
+
+// edit name and picture together; nothing is saved until «ثبت تغییرات»
+function openProfileSheet(opener){
+  let work = JSON.parse(JSON.stringify(loadProfile()));
+  const signed = accountIsGoogle(), mail = signed ? (window.FB.account.email_() || '') : '';
+  let L;
+  const cancel = () => L.close();
+  L = pf2Layer(opener, cancel);
+  const sheet = el(`<div class="pf2-sheet" role="dialog" aria-modal="true" aria-labelledby="pf2SheetT">
+    <div class="pf2-sh-h"><h3 id="pf2SheetT">ویرایش پروفایل</h3><button class="pf2-x" type="button" aria-label="بستن">✕</button></div>
+    <div class="pf2-sh-b">
+      <label class="pf2-lbl" for="pf2Name">اسمی که بقیه می‌بینن</label>
+      <input class="pf2-inp" id="pf2Name" type="text" maxlength="14" autocomplete="nickname" placeholder="مثلاً سارا" />
+      <div class="pf2-hint">این اسم بالای صفحه‌ی اول و برای بازیکن‌های آنلاین نشون داده می‌شه.</div>
+      <div class="pf2-err" role="alert" hidden></div>
+      <div class="pf2-opts"></div>
+      <button class="pf2-btn pf2-full" type="button" data-a="face">🎨 شخصی‌سازی کامل چهره</button>
+    </div>
+    <div class="pf2-sh-f"><button class="pf2-btn" type="button" data-a="cancel">انصراف</button><button class="pf2-btn pf2-btn--gr" type="button" data-a="save">ثبت تغییرات</button></div>
+  </div>`);
+  const nm = sheet.querySelector('#pf2Name'), err = sheet.querySelector('.pf2-err'), opts = sheet.querySelector('.pf2-opts');
+  nm.value = work.name || '';
+  nm.addEventListener('input', () => { err.hidden = true; });
+  const zoom = svg => svg.replace('viewBox="0 0 100 100"', 'viewBox="12 6 76 76"');
+  const paintOpts = () => {
+    opts.textContent = '';
+    const opt = (on, inner, label, fn) => {
+      const b = el(`<button class="pf2-opt ${on ? 'on' : ''}" type="button" aria-pressed="${on}">${inner}<span class="pf2-opt-l"></span></button>`);
+      b.querySelector('.pf2-opt-l').textContent = label;
+      b.addEventListener('click', () => { const i = [...opts.children].indexOf(b); fn(); sfxSelect(); paintOpts(); const n = opts.children[i]; if(n) n.focus({ preventScroll: true }); });
+      opts.appendChild(b);
+    };
+    opt(!work.photo && !work.avatar, `<span class="pf2-mini">${zoom(NBAvatar.svg(work.look))}</span>`, 'آواتار من', () => { work.photo = ''; work.avatar = ''; });
+    opt(false, '<b aria-hidden="true">🎲</b>', 'تصادفی', () => {
+      const Ls = NBAvatar.LISTS, r = n => Math.floor(Math.random() * n);
+      Object.keys(NBAvatar.DEFAULT_LOOK).forEach(k => { let v = 0; for(let t = 0; t < 12; t++){ v = r(Ls[k].length); if(!partPrice(k, v) || work.parts.includes(k + ':' + v)) break; v = 0; } work.look[k] = v; });
+      work.photo = ''; work.avatar = '';
+    });
+    const isUpload = work.photo && work.photo.startsWith('data:');
+    opt(isUpload, isUpload ? `<span class="pf2-mini"><img src="${work.photo}" alt=""></span>` : '<b aria-hidden="true">📷</b>', 'عکس خودم', () => {
+      const f = el(`<input type="file" accept="image/*" hidden>`);
+      f.addEventListener('change', () => {
+        const file = f.files && f.files[0]; if(!file) return;
+        photoFromFile(file).then(ph => { work.photo = ph; work.avatar = ''; paintOpts(); })
+          .catch(() => { err.textContent = 'این عکس باز نشد؛ یکی دیگه امتحان کن.'; err.hidden = false; });
+      });
+      document.body.appendChild(f); f.click(); setTimeout(() => f.remove(), 60000);
+    });
+    const ph = signed ? window.FB.account.photoURL() : '';
+    if(validPhoto(ph)) opt(work.photo === ph, `<span class="pf2-mini"><img src="${ph}" alt="" referrerpolicy="no-referrer"></span>`, 'عکس حسابم', () => { work.photo = ph; work.avatar = ''; });
+  };
+  paintOpts();
+  sheet.querySelector('[data-a="face"]').addEventListener('click', () => openAvatarModal(work, q => { work = q; paintOpts(); }));
+  if(signed){
+    const out = el(`<div class="pf2-out"><button class="pf2-outr" type="button"><span>خروج از حساب</span><small dir="ltr"></small></button></div>`);
+    out.querySelector('small').textContent = mail;
+    out.querySelector('button').addEventListener('click', accountSignOut);
+    sheet.querySelector('.pf2-sh-b').appendChild(out);
+  }
+  sheet.querySelector('.pf2-x').addEventListener('click', cancel);
+  sheet.querySelector('[data-a="cancel"]').addEventListener('click', cancel);
+  sheet.querySelector('[data-a="save"]').addEventListener('click', () => {
+    const name = nm.value.trim().slice(0, 14);
+    if(!name){ err.textContent = 'یه اسم بنویس تا بقیه بشناسنت.'; err.hidden = false; nm.focus(); return; }
+    if(NBSafety.bad(name)){ err.textContent = 'این اسم مناسب نیست. یه اسم دیگه بنویس.'; err.hidden = false; nm.focus(); return; }
+    work.name = name;
+    // anything that changed elsewhere meanwhile (coins earned online) is kept; only what this sheet edits is written
+    const q = loadProfile();
+    ['name', 'look', 'photo', 'avatar', 'cover', 'ring', 'parts', 'coins'].forEach(k => { if(work[k] !== undefined) q[k] = work[k]; });
+    saveProfile(q); LS.set('name', name); sfxWin();
+    L.close(); render();
+  });
+  L.layer.appendChild(sheet);
+  nm.focus({ preventScroll: true });
+}
+
+// the map stats only; everything else stays
+function openResetMapStats(opener){
+  let L;
+  const close = () => L.close();
+  L = pf2Layer(opener, close);
+  const dlg = el(`<div class="pf2-dlg" role="alertdialog" aria-modal="true" aria-labelledby="pf2DlgT" aria-describedby="pf2DlgD">
+    <h3 id="pf2DlgT">آمار نقشه پاک بشه؟</h3>
+    <div id="pf2DlgD"><p>این‌ها صفر می‌شن:</p><ul><li>آمار بازی روی نقشه (بازی، راند، کلمه‌ها، بهترین راند، دقت، خانه‌ها)</li><li>نشان‌های نقشه</li></ul>
+    <p>این‌ها می‌مونن: اسم، آواتار، سکه‌ها، خریدها و رکورد مودهای دیگه.</p><p class="pf2-small">اگه وارد حسابت هستی، از حسابت هم پاک می‌شه.</p></div>
+    <div class="pf2-row2"><button class="pf2-btn" type="button" data-a="no">نه، بی‌خیال</button><button class="pf2-btn pf2-btn--rd" type="button" data-a="yes">آره، پاک کن</button></div>
+  </div>`);
+  dlg.querySelector('[data-a="no"]').addEventListener('click', close);
+  dlg.querySelector('[data-a="yes"]').addEventListener('click', () => {
+    const q = loadProfile(); q.stats = Object.assign({}, MAP_STATS_ZERO); saveProfile(q);
+    L.close(); render();
+  });
+  L.layer.appendChild(dlg);
+  dlg.querySelector('[data-a="no"]').focus({ preventScroll: true });
 }
 
 // ---------------- TUTORIAL SCREEN ----------------
@@ -3469,7 +3608,7 @@ function renderTutorial(){
 
 // Screens you may leave with a visible control. The board is deliberately
 // excluded: a round in progress should not be abandoned by a stray tap.
-const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
+const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen)) return;
