@@ -602,6 +602,7 @@ function render(){
   document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   if(state.screen !== 'home') document.body.classList.remove('hm-bg-on');
+  document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
   // uses the older, taller layout and must stay reachable
@@ -2900,98 +2901,132 @@ function renderOnlineBoard(){
   return wrap;
 }
 
-function renderSettings(){
-  const wrap = el(`<div class="setup-page settings"></div>`);
-  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand">تنظیمات</div></div>`));
+// The map preferences as they are saved now. LITE_MAP and MAP_FX were read once at
+// start-up, so the two can differ until the game is closed and opened again.
+function savedLiteMap(){ const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; }
+function savedMapFx(){ const v = LS.get('mapFx', null); return v === null || v === undefined ? !savedLiteMap() : v === true; }
+const BOOT_MAP_FX_PREF = savedMapFx();
+const ST2_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4a1a06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+function st2Hud(title, left){
+  const hud = el(`<div class="st2-hud">${left || '<div class="st2-sp"></div>'}<div class="st2-rib"></div><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK}</button></div>`);
+  hud.querySelector('.st2-rib').textContent = title;
+  hud.querySelector('.st2-bk').addEventListener('click', goBack);
+  return hud;
+}
+function st2Reduced(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 
-  // ---- round length ----
-  const MIN = 10, MAX = 180, STEP = 5, OFFICIAL = 90;
-  const setDuration = v => { state.roundDuration = Math.max(MIN, Math.min(MAX, v)); render(); };
-  const durCard = el(`<div class="team-card set-card"></div>`);
-  durCard.appendChild(el(`<h2 class="set-card__title">مدت زمان هر راند</h2>`));
-  const stepper = el(`<div class="set-stepper"></div>`);
-  const minus = el(`<button class="set-step" aria-label="کمتر"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></button>`);
-  const plus = el(`<button class="set-step" aria-label="بیشتر"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`);
-  minus.disabled = state.roundDuration <= MIN;
-  plus.disabled = state.roundDuration >= MAX;
-  minus.addEventListener('click', () => setDuration(state.roundDuration - STEP));
-  plus.addEventListener('click', () => setDuration(state.roundDuration + STEP));
-  stepper.appendChild(plus);
-  stepper.appendChild(el(`<div class="set-value"><b>${faNum(state.roundDuration)}</b><span>ثانیه</span></div>`));
-  stepper.appendChild(minus);
-  durCard.appendChild(stepper);
-  const presets = el(`<div class="set-presets"></div>`);
-  [60, 90, 120].forEach(v => {
-    const chip = el(`<button class="set-chip ${state.roundDuration === v ? 'is-on' : ''}">${faNum(v)}${v === OFFICIAL ? ' · رسمی' : ''}</button>`);
-    chip.addEventListener('click', () => setDuration(v));
-    presets.appendChild(chip);
-  });
-  durCard.appendChild(presets);
-  durCard.appendChild(el(`<small class="set-hint">مقدار رسمی بازی ${faNum(OFFICIAL)} ثانیه‌ست. این تنظیم فقط روی همین گوشی اثر داره.</small>`));
-  wrap.appendChild(durCard);
+function renderSettings(){
+  const wrap = el(`<div class="st2-pg"></div>`);
+  wrap.appendChild(st2Hud('تنظیمات'));
+  const swHtml = (on) => `<span class="st2-sw ${on ? 'on' : 'off'}" aria-hidden="true"><b>${on ? 'روشن' : 'خاموش'}</b><i></i></span>`;
+  const swRow = (icon, label, small, on) => {
+    const r = el(`<button class="st2-row" type="button" role="switch" aria-checked="${on}"><span class="st2-ic" aria-hidden="true">${icon}</span><span class="st2-t"></span>${swHtml(on)}</button>`);
+    const t = r.querySelector('.st2-t'); t.textContent = label;
+    if(small){ const sm = document.createElement('small'); sm.textContent = small; t.appendChild(sm); }
+    return r;
+  };
+  const setSw = (r, on) => { r.setAttribute('aria-checked', String(on)); r.querySelector('.st2-sw').outerHTML = swHtml(on); };
 
   // ---- sound & vibration ----
-  const fbCard = el(`<div class="team-card set-card"></div>`);
-  fbCard.appendChild(el(`<h2 class="set-card__title">صدا و لرزش</h2>`));
-  [['sound', 'صدای بازی'], ['music', 'موسیقی پس‌زمینه'], ['haptic', 'لرزش']].forEach(([key, label]) => {
-    const row = el(`<button class="set-switch" role="switch" aria-checked="${prefs[key]}"><span class="set-switch__lbl">${label}</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
+  const snd = el(`<section class="st2-card"><h2>🔊 صدا و لرزش</h2></section>`);
+  [['sound', '🔔', 'صدای بازی'], ['music', '🎵', 'موسیقی پس‌زمینه'], ['haptic', '📳', 'لرزش']].forEach(([key, ic, label]) => {
+    const row = swRow(ic, label, '', !!prefs[key]);
     row.addEventListener('click', () => {
       prefs[key] = !prefs[key];
       LS.set(key, prefs[key]);
       if(key === 'music') musicSync();
       if(prefs[key]) sfxTap();
-      render();
+      setSw(row, prefs[key]);
     });
-    fbCard.appendChild(row);
+    snd.appendChild(row);
   });
-  wrap.appendChild(fbCard);
+  wrap.appendChild(snd);
 
-  // ---- about ----
-  const aboutCard = el(`<div class="team-card set-card"><h2 class="set-card__title">درباره</h2></div>`);
-  const privacyLink = el(`<a class="set-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><span aria-hidden="true">←</span></a>`);
-  aboutCard.appendChild(privacyLink);
-  aboutCard.appendChild(el(`<small class="set-hint" dir="ltr" style="text-align:left;">Music: “Fun - Fun Music” by andriih (Pixabay Content License).</small>`));
-  wrap.appendChild(aboutCard);
+  // ---- the map game: round length and board quality ----
+  const MIN = 10, MAX = 180, STEP = 5, OFFICIAL = 90;
+  const map = el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="st2-sub">⏱️ مدت هر راند</div>
+    <div class="st2-step">
+      <button class="st2-sb" type="button" aria-label="بیشتر" data-d="1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="st2-val" aria-live="polite"><b></b><span>ثانیه</span></div>
+      <button class="st2-sb" type="button" aria-label="کمتر" data-d="-1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    </div><div class="st2-chips"></div>
+    <p class="st2-hint">برای بازی روی نقشه و اتاق‌های خصوصی‌ای که خودت می‌سازی. با بستن بازی به ${faNum(OFFICIAL)} برمی‌گرده.<small>مدت بازی ذخیره‌شده با «ادامه بازی» برمی‌گرده. از ${faNum(MIN)} تا ${faNum(MAX)} ثانیه.</small></p></section>`);
+  const chips = map.querySelector('.st2-chips');
+  [60, 90, 120].forEach(v => {
+    const c = el(`<button class="st2-chip" type="button" data-v="${v}">${faNum(v)}${v === OFFICIAL ? ' · رسمی' : ''}</button>`);
+    c.addEventListener('click', () => setDur(v));
+    chips.appendChild(c);
+  });
+  // repaint in place: the tapped button keeps its focus (a disabled button would drop it)
+  const paintDur = () => {
+    const d = state.roundDuration;
+    map.querySelector('.st2-val b').textContent = faNum(d);
+    map.querySelectorAll('.st2-sb').forEach(b => b.setAttribute('aria-disabled', String(b.dataset.d === '1' ? d >= MAX : d <= MIN)));
+    chips.querySelectorAll('.st2-chip').forEach(c => { const on = +c.dataset.v === d; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
+  };
+  const setDur = v => { state.roundDuration = Math.max(MIN, Math.min(MAX, v)); sfxTap(); paintDur(); };
+  map.querySelectorAll('.st2-sb').forEach(b => b.addEventListener('click', () => {
+    if(b.getAttribute('aria-disabled') === 'true') return;
+    setDur(state.roundDuration + (+b.dataset.d) * STEP);
+  }));
+  paintDur();
 
-  // ---- board quality ----
-  const mapCard = el(`<div class="team-card set-card"></div>`);
-  mapCard.appendChild(el(`<h2 class="set-card__title">نقشه‌ی بازی</h2>`));
-  const liteRow = el(`<button class="set-switch" role="switch" aria-checked="${LITE_MAP}"><span class="set-switch__lbl">نقشه‌ی سبک (برای گوشی‌های ضعیف)</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
-  liteRow.addEventListener('click', () => {
-    LS.set('liteMap', !LITE_MAP);
+  const liteRow = swRow('🪶', 'نقشه‌ی سبک', 'برای گوشی‌های ضعیف‌تر', savedLiteMap());
+  const fxRow = swRow('⛲', 'انیمیشن‌های نقشه', 'فواره، آب، دود', savedMapFx());
+  map.appendChild(liteRow);
+  map.appendChild(fxRow);
+  map.appendChild(el(`<div class="st2-note"><span aria-hidden="true">ℹ️</span><span>تغییرهای نقشه بعد از بستن و باز کردن دوباره‌ی بازی دیده می‌شن.</span></div>`));
+  wrap.appendChild(map);
+
+  // ---- guide, read-only facts, account, about ----
+  const guide = el(`<section class="st2-card"><h2>📘 راهنما و اطلاعات</h2><button class="st2-link" type="button"><span>قوانین و آموزش بازی</span><i aria-hidden="true">←</i></button></section>`);
+  guide.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'tutorial'; render(); });
+  wrap.appendChild(guide);
+  wrap.appendChild(el(`<section class="st2-card st2-info" aria-label="اطلاعات نقشه، فقط برای دیدن"><div class="st2-ro">اطلاعات نقشه · فقط برای دیدن</div>
+    <div class="st2-kv"><span>خانه‌ها</span><b>${faNum(state.trackLength)}</b></div>
+    <div class="st2-kv"><span>خانه‌های ویژه</span><b>${faNum(state.obstacles.length)}</b></div>
+    <div class="st2-kv"><span>کلمه‌ها</span><b>${faNum(state.wordSource.length)}</b></div></section>`));
+  const accCard = el(`<section class="st2-card"><h2>👤 حساب</h2><button class="st2-link" type="button"><span>حساب و پروفایل من</span><i aria-hidden="true">←</i></button></section>`);
+  accCard.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'profile'; render(); });
+  wrap.appendChild(accCard);
+  wrap.appendChild(el(`<section class="st2-card"><h2>ℹ️ درباره</h2><a class="st2-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><i aria-hidden="true">←</i></a>
+    <div class="st2-credit" dir="ltr">Music: “Fun - Fun Music” by andriih (Pixabay Content License)</div></section>`));
+  wrap.appendChild(el(`<div class="st2-ver">نخ بده · نسخه‌ی ${faNum(String(self.NB_VERSION || '').replace(/^v/, ''))}</div>`));
+
+  // ---- restart notice: lists every map change that waits for a restart ----
+  const toast = el(`<div class="st2-toast" role="status" aria-live="polite" hidden><img src="assets/persian/characters/nakhi-b-front.webp" alt="" width="50" height="59"><span></span></div>`);
+  wrap.appendChild(toast);
+  const fit = () => {
+    wrap.style.paddingBottom = toast.hidden ? '' : `calc(${toast.offsetHeight + 30}px + env(safe-area-inset-bottom, 0px))`;
+  };
+  const paintNotice = () => {
+    const lite = savedLiteMap(), fx = savedMapFx(), items = [];
+    if(lite !== LITE_MAP) items.push(`نقشه‌ی سبک ${lite ? 'روشن' : 'خاموش'}`);
+    if(fx !== BOOT_MAP_FX_PREF) items.push(`انیمیشن‌های نقشه ${fx ? 'روشن' : 'خاموش'}`);
+    toast.hidden = !items.length;
+    if(items.length) toast.querySelector('span').textContent = `${items.join(' و ')} ذخیره شد. ${items.length > 1 ? 'این تغییرها' : 'این تغییر'} بعد از بستن و باز کردن دوباره‌ی بازی اعمال می‌شه.`;
+    fit();
+  };
+  // only right after a tap, and only if the notice now covers the row that was tapped
+  const keepVisible = (row) => {
+    if(toast.hidden) return;
+    const a = row.getBoundingClientRect(), t = toast.getBoundingClientRect();
+    const over = a.bottom - (t.top - 12);
+    if(over > 0) window.scrollBy({ top: over, behavior: st2Reduced() ? 'auto' : 'smooth' });
+  };
+  const onMapTap = (row, key, next) => {
+    LS.set(key, next);
     sfxTap();
-    toastHome('با بستن و باز کردن دوباره‌ی بازی اعمال می‌شود');
-    liteRow.setAttribute('aria-checked', String(!LITE_MAP));
-  });
-  mapCard.appendChild(liteRow);
-  const fxOn = LS.get('mapFx', null) === null ? !LITE_MAP : LS.get('mapFx', null) === true;
-  const fxRow = el(`<button class="set-switch" role="switch" aria-checked="${fxOn}"><span class="set-switch__lbl">انیمیشن‌های نقشه (فواره، آب، دود...)</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
-  fxRow.addEventListener('click', () => {
-    const next = fxRow.getAttribute('aria-checked') !== 'true';
-    LS.set('mapFx', next);
-    sfxTap();
-    toastHome('با بستن و باز کردن دوباره‌ی بازی اعمال می‌شود');
-    fxRow.setAttribute('aria-checked', String(next));
-  });
-  mapCard.appendChild(fxRow);
-  mapCard.appendChild(el(`<small class="set-hint">نقشه‌ی سبک حافظه‌ی کمتری می‌گیرد و روی گوشی‌های قدیمی روان‌تر است. جزئیات نقشه کمی کم‌تر دیده می‌شود. اگر بازی کند است یا بسته می‌شود، آن را روشن کن.</small>`));
-  wrap.appendChild(mapCard);
-
-  // ---- board facts ----
-  const infoCard = el(`<div class="team-card set-card"></div>`);
-  infoCard.appendChild(el(`<h2 class="set-card__title">اطلاعات نقشه</h2>`));
-  infoCard.appendChild(el(`<div class="set-stats">
-    <div class="set-stat"><b>${faNum(state.trackLength)}</b><span>خانه</span></div>
-    <div class="set-stat"><b>${faNum(state.obstacles.length)}</b><span>خانه‌ی ویژه</span></div>
-    <div class="set-stat"><b>${faNum(state.wordSource.length)}</b><span>کلمه</span></div>
-  </div>`));
-  wrap.appendChild(infoCard);
-
-  // the rules live on the tutorial screen; no second copy here
-  const learn = el(`<button class="team-card__add set-learn">قوانین و آموزش بازی</button>`);
-  learn.addEventListener('click', () => { state.screen = 'tutorial'; render(); });
-  wrap.appendChild(learn);
-
+    setSw(liteRow, savedLiteMap());
+    setSw(fxRow, savedMapFx());
+    paintNotice();
+    keepVisible(row);
+  };
+  liteRow.addEventListener('click', () => onMapTap(liteRow, 'liteMap', !savedLiteMap()));
+  fxRow.addEventListener('click', () => onMapTap(fxRow, 'mapFx', !savedMapFx()));
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(toast);
+  requestAnimationFrame(paintNotice);
+  paintNotice();
   return wrap;
 }
 
@@ -3415,7 +3450,7 @@ function renderTutorial(){
 
 // Screens you may leave with a visible control. The board is deliberately
 // excluded: a round in progress should not be abandoned by a stray tap.
-const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
+const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen)) return;
