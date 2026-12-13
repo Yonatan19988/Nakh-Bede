@@ -1353,87 +1353,106 @@ function renderWelcome(){
 // ---------------- SIGN-IN AND PROFILE (first time on this phone) ----------------
 const GOOGLE_SVG = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 const APPLE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.8zM14.2 5.9c.6-.8 1.1-1.9.9-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>';
-function obAsk(q, sub, laugh){
-  const b = el(`<div class="ob-ask"><img src="assets/${laugh ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true" decoding="async"><div class="ob-ask__bub"><span></span>${sub ? '<small></small>' : ''}</div></div>`);
-  b.querySelector('.ob-ask__bub span').textContent = q;
+function obAsk(q, sub, laugh, big){
+  const b = el(`<div class="ob-ask ob2-ask${big ? ' ob2-ask--big' : ''}"><img src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true" decoding="async"><div class="ob-ask__bub ob2-bub" role="status"><b></b>${sub ? '<small></small>' : ''}</div></div>`);
+  b.querySelector('.ob2-bub b').textContent = q;
   if(sub) b.querySelector('small').textContent = sub;
   return b;
 }
-function obErr(box){ if(acc.err){ const e = el(`<div class="ob-err" role="alert"></div>`); e.textContent = acc.err; box.appendChild(e); } }
+function obErr(box){ if(acc.err){ const e = el(`<div class="ob-err ob2-err" role="alert"><span aria-hidden="true">⚠️</span><span></span></div>`); e.lastChild.textContent = acc.err; box.appendChild(e); } }
+// back to the profile when the sign-in was opened from there
+function obLeave(){ acc.err = ''; state.obInfo = ''; state.screen = state.obReturn || 'home'; state.obReturn = null; state.obStep = 'login'; render(); }
 function obAfterSignIn(){
   if(!accountIsGoogle()) return;
-  acc.err = '';
-  if(profileNeedsSetup()){ state.obStep = 'profile'; render(); }
-  else { state.screen = 'home'; render(); }
+  acc.err = ''; state.obInfo = '';
+  if(profileNeedsSetup()){ state.obReturn = null; state.obStep = 'profile'; render(); }
+  else { state.screen = state.obReturn || 'home'; state.obReturn = null; render(); }
 }
 function renderOnboard(){
   const step = state.obStep || 'login';
   if(step !== 'login' && step !== 'email' && accountIsGoogle() === false){ state.obStep = 'login'; return renderOnboard(); }
-  const wrap = el(`<div class="ob ob--${step}"></div>`);
+  const wrap = el(`<div class="ob ob2 ob--${step}"><div class="ob2-bg" aria-hidden="true"></div></div>`);
+  const backBtn = (fn) => { const b = el(`<button type="button" class="ob2-back" aria-label="برگشت">${ST2_BACK}</button>`); b.addEventListener('click', fn); return b; };
+  const privacy = () => el(`<small class="ob2-note">با ادامه دادن، <a href="privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> را می‌پذیری · Yomor Games</small>`);
   if(step === 'login'){
-    wrap.appendChild(el(`<img class="ob-logo" src="assets/splash-full.webp" alt="نخ بده" decoding="async">`));
-    wrap.appendChild(el(`<img class="ob-nk" src="assets/mascot.webp" alt="" aria-hidden="true" decoding="async">`));
+    // opened from the profile: a way back to it
+    if(state.obReturn) wrap.appendChild(el(`<div class="ob2-top"></div>`)).appendChild(backBtn(obLeave));
+    wrap.appendChild(el(`<img class="ob2-logo" src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async">`));
     const hasData = !!LS.get('profile', null);
-    wrap.appendChild(el(`<p class="ob-txt">${hasData ? 'حسابت رو وصل کن تا پروفایل و سکه‌هایی که داری روی حسابت ذخیره بشه و هیچ‌وقت گم نشه.' : 'برای شروع، حسابت رو وصل کن تا سکه‌ها و پروفایلت همیشه بمونه.'}</p>`));
-    const st = el(`<div class="ob-stack"></div>`);
+    wrap.appendChild(obAsk(hasData ? 'حسابت رو وصل کن' : 'سلام! من نخی‌ام',
+      hasData ? 'تا پروفایل و سکه‌هایی که داری روی حسابت ذخیره بشه و هیچ‌وقت گم نشه.' : 'برای شروع، حسابت رو وصل کن تا سکه‌ها و پروفایلت همیشه بمونه.', false, true));
+    const st = el(`<div class="ob2-stack"></div>`);
     if(!IS_NATIVE){
-      const g = el(`<button type="button" class="ob-btn ob-btn--g">${GOOGLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با گوگل'}</span></button>`);
+      const g = el(`<button type="button" class="ob2-b ob2-b--g">${GOOGLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با گوگل'}</span></button>`);
       g.disabled = acc.busy || !accountReady();
       g.addEventListener('click', async () => { await accountSignIn(); obAfterSignIn(); });
       st.appendChild(g);
       if(APPLE_LOGIN){
-        const ap = el(`<button type="button" class="ob-btn ob-btn--a">${APPLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با اپل'}</span></button>`);
+        const ap = el(`<button type="button" class="ob2-b ob2-b--a">${APPLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با اپل'}</span></button>`);
         ap.disabled = acc.busy || !accountReady();
         ap.addEventListener('click', async () => { await accountSignIn('apple'); obAfterSignIn(); });
         st.appendChild(ap);
       }
-      st.appendChild(el(`<div class="ob-or">یا</div>`));
+      st.appendChild(el(`<div class="ob2-or">یا</div>`));
     }
-    const em = el(`<button type="button" class="ob-btn ob-btn--e">✉️ <span>ادامه با ایمیل</span></button>`);
+    const em = el(`<button type="button" class="ob2-b ob2-b--e"><span>✉️ ادامه با ایمیل</span></button>`);
     em.disabled = acc.busy;
-    em.addEventListener('click', () => { acc.err = ''; state.obStep = 'email'; render(); });
+    em.addEventListener('click', () => { acc.err = ''; state.obInfo = ''; state.obStep = 'email'; render(); });
     st.appendChild(em);
     obErr(st);
-    st.appendChild(el(`<small class="ob-note">با ادامه دادن، <a href="privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> را می‌پذیری · Yomor Games</small>`));
+    st.appendChild(privacy());
     wrap.appendChild(st);
   } else if(step === 'email'){
-    const back = el(`<button type="button" class="ob-back">‹ برگشت</button>`);
-    back.addEventListener('click', () => { acc.err = ''; state.obStep = 'login'; render(); });
-    wrap.appendChild(back);
-    wrap.appendChild(obAsk('با ایمیل وارد شو', 'اگه حساب نداری، همین‌جا ساخته می‌شه.'));
-    const form = el(`<form class="ob-form" novalidate>
-      <label class="ob-lbl" for="obMail">ایمیل</label>
-      <input class="ob-inp" id="obMail" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="you@example.com" />
-      <label class="ob-lbl" for="obPass">رمز عبور</label>
-      <input class="ob-inp" id="obPass" type="password" dir="ltr" autocomplete="current-password" placeholder="حداقل ۶ حرف" />
-      <button type="button" class="ob-link">رمز رو فراموش کردی؟</button>
-      <div class="ob-stack"><button type="submit" class="ob-btn ob-btn--s">${acc.busy ? 'لطفاً صبر کن…' : 'ورود / ساخت حساب'}</button></div>
+    const top = el(`<div class="ob2-top"><div class="ob2-ttl">با ایمیل وارد شو</div></div>`);
+    top.appendChild(backBtn(() => { acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }));
+    wrap.appendChild(top);
+    wrap.appendChild(obAsk('با ایمیل وارد شو', 'ایمیل و رمزت رو بنویس.'));
+    const form = el(`<form class="ob2-form" novalidate>
+      <label class="ob2-lbl" for="obMail">ایمیل</label>
+      <input class="ob2-inp" id="obMail" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="you@example.com" />
+      <label class="ob2-lbl" for="obPass">رمز عبور</label>
+      <input class="ob2-inp" id="obPass" type="password" dir="ltr" autocomplete="current-password" placeholder="حداقل ۶ حرف" />
+      <button type="button" class="ob2-link">رمز رو فراموش کردی؟</button>
+      <div class="ob2-hint"><i aria-hidden="true">💡</i><span>اگه با این ایمیل حساب نداشته باشی، با همین رمز ساخته می‌شه.</span></div>
+      <div class="ob2-msgs"></div>
+      <div class="ob2-stack"><button type="submit" class="ob2-b ob2-b--s"></button></div>
     </form>`);
-    const mail = form.querySelector('#obMail'), pass = form.querySelector('#obPass');
+    const mail = form.querySelector('#obMail'), pass = form.querySelector('#obPass'), sub = form.querySelector('button[type=submit]');
     mail.value = state.obMail || '';
     mail.addEventListener('input', () => { state.obMail = mail.value.trim(); });
-    form.querySelector('.ob-link').addEventListener('click', () => {
+    if(acc.busy){
+      sub.setAttribute('aria-disabled', 'true'); form.setAttribute('aria-busy', 'true');
+      sub.innerHTML = '<i class="ob2-spin" aria-hidden="true"></i><span>لطفاً صبر کن…</span>';
+    } else sub.innerHTML = '<span>ورود / ساخت حساب</span>';
+    sub.disabled = !acc.busy && !accountReady();
+    form.querySelector('.ob2-link').addEventListener('click', () => {
       const a = mail.value.trim();
+      state.obInfo = '';
       if(!a){ acc.err = 'اول ایمیلت رو بنویس.'; render(); return; }
-      window.FB.account.resetPassword(a).then(() => { acc.err = ''; toastHome('لینک تغییر رمز به ایمیلت فرستاده شد'); render(); })
+      if(!accountReady()){ acc.err = 'برای ورود، اتصال به اینترنت لازم است.'; render(); return; }
+      window.FB.account.resetPassword(a).then(() => { acc.err = ''; state.obInfo = 'لینک تغییر رمز به ایمیلت فرستاده شد.'; render(); })
         .catch((e) => { acc.err = accountErrorText(e); render(); });
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if(acc.busy) return;
       const a = mail.value.trim(), pw = pass.value;
+      state.obInfo = '';
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)){ acc.err = 'ایمیل درست نیست.'; render(); return; }
       if(pw.length < 6){ acc.err = 'رمز باید حداقل ۶ حرف باشد.'; render(); return; }
       state.obMail = a;
       if(await accountEmailSignIn(a, pw)) obAfterSignIn();
     });
-    form.querySelector('button[type=submit]').disabled = acc.busy || !accountReady();
-    obErr(form.querySelector('.ob-stack'));
+    const msgs = form.querySelector('.ob2-msgs');
+    if(state.obInfo){ const ok = el(`<div class="ob2-ok" role="status"><span aria-hidden="true">✉️</span><span></span></div>`); ok.lastChild.textContent = state.obInfo; msgs.appendChild(ok); }
+    obErr(msgs);
+    form.querySelector('.ob2-stack').appendChild(privacy());
     wrap.appendChild(form);
   } else {
     // ---- the profile: picture and the name the others see ----
     const p = loadProfile();
     const who = window.FB.account.email_() || (window.FB.account.displayName() || '');
-    if(who){ const c = el(`<div class="ob-chip">✓ حسابت وصل شد · <span dir="ltr"></span></div>`); c.querySelector('span').textContent = who; wrap.appendChild(c); }
+    if(who){ const c = el(`<div class="ob2-chip" role="status"><small>✓ حسابت وصل شد</small><b dir="ltr"></b></div>`); c.querySelector('b').textContent = who; wrap.appendChild(c); }
     wrap.appendChild(obAsk(p.name ? `سلام ${p.name}! پروفایلت آماده‌ست؟` : 'حالا بیا پروفایلت رو بسازیم!', '', false));
     const big = el(`<div class="ob-big"></div>`);
     big.innerHTML = avatarMarkup(p); big.style.cssText = frameStyle(p);
@@ -3461,7 +3480,11 @@ function attachBackButton(app){
 }
 function handleAppBack(){
   if(state.screen === 'splash' || state.screen === 'welcome') return true;
-  if(state.screen === 'onboard'){ if(state.obStep === 'email'){ acc.err = ''; state.obStep = 'login'; render(); } return true; }
+  if(state.screen === 'onboard'){
+    if(state.obStep === 'email'){ acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }
+    else if(state.obStep === 'login' && state.obReturn) obLeave();
+    return true;
+  }
   if(state.homeSheet){ state.homeSheet = false; render(); return true; }
   if(state.screen === 'daily' && dl.help){ dl.help = false; render(); return true; }
   if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
