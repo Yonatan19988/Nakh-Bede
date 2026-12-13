@@ -582,6 +582,7 @@ function el(html){
 }
 
 function render(){
+  if(state.screen === 'splash'){ state.screen = 'welcome'; welcomeIntro = true; }
   try {
     if(state.screen === 'home') sessionStorage.setItem('nbIntro', 'home');
     else if(state.screen === 'welcome' && sessionStorage.getItem('nbIntro') !== 'home') sessionStorage.setItem('nbIntro', 'welcome');
@@ -612,9 +613,7 @@ function render(){
   document.documentElement.classList.toggle('play-mode', playScreen);
   app.innerHTML = '';
   app.appendChild(renderBrand());
-  if(state.screen === 'splash'){
-    app.appendChild(renderSplash());
-  } else if(state.screen === 'welcome'){
+  if(state.screen === 'welcome'){
     app.appendChild(renderWelcome());
   } else if(state.screen === 'onboard'){
     app.appendChild(renderOnboard());
@@ -1173,143 +1172,87 @@ function stepHomeMap(dir){
   sfxTap(); render();
 }
 
-// ---------------- SPLASH: Nakhi pops in next to the logo and throws its three dots into place, then laughs ----------------
-let splashEl = null, splashTimer = null, splashSfx = [], splashRaf = 0;
-const SPLASH_END = 3.6;                       // seconds of the scene
-const SPLASH_MS = 4000;
-function splashStop(){ clearTimeout(splashTimer); splashSfx.forEach(clearTimeout); splashSfx = []; cancelAnimationFrame(splashRaf); }
-function splashDone(){
-  splashStop();
-  if(state.screen !== 'splash') return;
-  splashEl = null;
-  state.screen = 'welcome';
-  render();
-}
-let welcomeIntro = false;
-function splashHandoff(){
-  const ov = splashEl;
-  if(state.screen !== 'splash' || !ov || !ov.parentNode){ splashDone(); return; }
-  splashStop();
-  if(ov._frame) ov._frame(SPLASH_END);
-  const r = ov.getBoundingClientRect();
-  Object.assign(ov.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 60 });
-  ov.classList.add('sp--over');
-  document.body.appendChild(ov);            // survives the rebuild of #app
-  splashEl = null;
-  state.screen = 'welcome';
-  welcomeIntro = true;
-  lastRenderedScreen = 'welcome';           // no page-entrance animation: it would move the logo while it is measured
-  render();
-  const lg = ov.querySelector('.sp__lg'), nk = ov.querySelector('.sp__nk');
-  const dst = document.querySelector('.wl__logo img'), nkDst = document.querySelector('.wl__mascot img');
-  // Nakhi goes back to his open-eyed drawing, the one on the welcome screen
-  ov.querySelectorAll('.sp__nk > img').forEach(i => { i.style.transition = 'opacity .5s ease'; });
-  const n1 = ov.querySelector('.sp__nk1'), n2 = ov.querySelector('.sp__nk2');
-  if(n1 && n2){ n1.style.opacity = 1; n2.style.opacity = 0; }
-  requestAnimationFrame(() => {
-    const a = lg.getBoundingClientRect(), b = dst ? dst.getBoundingClientRect() : null;
-    const k = a.width / 230;                  // the stage is scaled, the moves are in its units
-    if(b && a.width){
-      const dx = ((b.left + b.width / 2) - (a.left + a.width / 2)) / k;
-      const dy = ((b.top + b.height / 2) - (a.top + a.height / 2)) / k;
-      lg.style.transform = `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`;
-    }
-    const c = nk ? nk.getBoundingClientRect() : null, d = nkDst ? nkDst.getBoundingClientRect() : null;
-    if(c && d && c.height && a.width){
-      // Nakhi scales about his feet: move the middle of his feet onto the welcome Nakhi's feet
-      const dx = ((d.left + d.width / 2) - (c.left + c.width / 2)) / k, dy = (d.bottom - c.bottom) / k;
-      const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(nk.style.transform || '') || [0, 0, 0];
-      nk.style.transition = 'transform .9s cubic-bezier(.4,0,.2,1)';
-      nk.style.transform = `translate(${(+m[1]) + dx}px,${(+m[2]) + dy}px) scale(${d.height / c.height})`;
-    }
-    ov.classList.add('out');
-  });
-  // the welcome logo and Nakhi take over under the overlay, which then fades away
-  setTimeout(() => { ov.style.transition = 'opacity .35s ease'; ov.style.opacity = '0'; const w = document.querySelector('.wl'); if(w){ w.classList.remove('wl--hold'); w.classList.add('wl--logo-in'); } }, 950);
-  setTimeout(() => { ov.remove(); if(accountIsGoogle()) render(); }, 1350);
-}
-function renderSplash(){
-  if(splashEl) return splashEl;
+// ---------------- OPENING MOTION (1.2 s, silent): Nakhi B stands in his place on the loading screen from the first frame;
+// a yarn thread runs from his loose end, writes the original logo in from right to left, the logo's three original dots pop in,
+// then the thread winds once around him and becomes the loading ring. Nothing moves to a new place and the logo is the unchanged one.
+const INTRO_MS = 1200;
+const INTRO_DOTS = [[392, 427, 124, 130, 'splash-dot-3'], [691, 14, 136, 130, 'splash-dot-2'], [928, 47, 137, 131, 'splash-dot-1']];
+function introPlay(wrap, onEnd, manual){
+  const q = (s) => wrap.querySelector(s);
+  const box = q('.wl__logo'), img = box && box.querySelector('img'), nk = q('.wl__mascot img'), ring = q('.ld__ring');
+  const fades = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip')];
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the logo's dots, by their places inside the 1138 x 590 splash logo
-  const DOTS = [[392, 427, 124, 130, 'splash-dot-3'], [691, 14, 136, 130, 'splash-dot-2'], [928, 47, 137, 131, 'splash-dot-1']];
-  const pc = (x, y, w, h) => `left:${x / 11.38}%;top:${y / 5.9}%;width:${w / 11.38}%;height:${h / 5.9}%`;
-  const wrap = el(`<div class="sp sp--scene${reduce ? ' sp--still' : ''}" aria-label="نخ بده">
-    <div class="sp__stage">
-      <div class="sp__sw"><div class="sp__lg">
-        <img class="sp__base" src="assets/splash-base.webp" alt="" decoding="async">
-        ${DOTS.map(([x, y, w, h, src]) => `<div class="sp__nd" style="${pc(x, y, w, h)}"><img src="assets/${src}.webp" alt=""></div>`).join('')}
-      </div></div>
-      <div class="sp__nk"><img class="sp__nk1" src="assets/mascot.webp" alt="" decoding="async"><img class="sp__nk2" src="assets/mascot-laugh.webp" alt="" decoding="async"></div>
-    </div></div>`);
-  const q = (c) => wrap.querySelector(c);
-  const lgEl = q('.sp__lg'), nk = q('.sp__nk'), nk1 = q('.sp__nk1'), nk2 = q('.sp__nk2');
-  const dotEls = [...wrap.querySelectorAll('.sp__nd')];
-  // the laughing drawing is swapped in only once it is decoded, so Nakhi never blinks out
-  let laughReady = false;
-  (nk2.decode ? nk2.decode() : Promise.resolve()).then(() => { laughReady = true; }, () => { laughReady = true; });
-  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-  const back = (x) => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };   // ease-out with a small overshoot
-  const inout = (x) => { x = clamp(x); return .5 - .5 * Math.cos(x * Math.PI); };
-  // the stage is 390 x 780: Nakhi on the left, the logo on the right, standing on one floor
-  const NX = 26, NW = 99, NH = 150, FLOOR = 470, LX = 133, LT = 347, LW = 230, LH = 119.2;
-  const HAND = { x: NX + .875 * NW, y: FLOOR - NH + .64 * NH };   // the ball of his right hand
-  const THROWS = [1.1, 1.5, 1.9], FLY = .25, LAUGH = 2.6;
-  const frame = (t) => {
-    nk.style.transform = '';
-    // Nakhi and the logo pop in
-    let ns = back(t / .8), ny = 0, rot = 0;
-    lgEl.style.transform = `scale(${back((t - .35) / .8)})`;
-    // a little wind-up and swing of the body with every throw
-    THROWS.forEach((t0) => { const u = (t - (t0 - .1)) / .2; if(u > 0 && u < 1) rot = -14 * Math.sin(u * Math.PI); });
-    if(t >= LAUGH) ny = -16 * Math.sin(clamp((t - LAUGH) / .55) * Math.PI);
-    const br = t > LAUGH + .55 ? .012 * Math.sin(t * 2.4) : 0;
-    nk.style.transform = `translate(${NX}px,${FLOOR - NH + ny}px) rotate(${rot}deg) scale(${ns * (1 + br)},${ns * (1 - br)})`;
-    const laugh = t >= LAUGH && laughReady;
-    nk2.style.opacity = laugh ? 1 : 0; nk1.style.opacity = laugh ? 0 : 1;
-    // each dot flies from his hand in an arc, spinning, and lands in its place with a pop
-    dotEls.forEach((d, i) => {
-      const [x, y, w, h] = DOTS[i], t0 = THROWS[i];
-      if(t < t0){ d.style.opacity = 0; return; }
-      const cx = LX + (x + w / 2) / 1138 * LW, cy = LT + (y + h / 2) / 590 * LH;
-      const k = inout((t - t0) / FLY);
-      const dx = (HAND.x - cx) * (1 - k), dy = (HAND.y - cy) * (1 - k) - 130 * Math.sin(k * Math.PI);
-      const land = k >= 1 ? 1 + .35 * Math.sin(clamp((t - t0 - FLY) / .25) * Math.PI) : 1;
-      d.style.opacity = 1;
-      d.style.transform = `translate(${dx}px,${dy}px) rotate(${(1 - k) * 540}deg) scale(${land})`;
-    });
-  };
-  wrap._frame = frame;
-  const fit = () => {
-    const k = Math.min(window.innerWidth / 390, window.innerHeight / 780, 1.6);
-    q('.sp__stage').style.transform = `translate(-50%,-50%) scale(${k})`;
-  };
-  fit();
-  window.addEventListener('resize', fit);
-  splashEl = wrap;
-  frame(reduce ? SPLASH_END : 0);
-  if(!reduce){
-    const t0 = performance.now();
-    const loop = (now) => { frame(Math.min(SPLASH_END, (now - t0) / 1000)); splashRaf = requestAnimationFrame(loop); };
-    splashRaf = requestAnimationFrame(loop);
+  const anims = [];
+  const A = (el, kf, o) => { if(!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: 'ease-out' }, o)); anims.push(a); return a; };
+  wrap.classList.add('wl--intro2');
+  if(reduce || !box || !img || !nk || !ring){
+    // no travelling thread: the logo and Nakhi stand still, the ring and the words fade in
+    fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
+    const t = setTimeout(() => { onEnd && onEnd(); }, 220);
+    return { anims, stop(){ clearTimeout(t); } };
   }
-  // after the scene the logo zooms out to its place on the welcome screen, whose parts then appear around it
-  splashTimer = setTimeout(reduce ? splashDone : splashHandoff, reduce ? 900 : SPLASH_MS);
-  if(!reduce) splashSounds();
-  return wrap;
-}
-// sounds in step with the scene (silent until the browser allows audio, e.g. after a first tap)
-function splashSounds(){
-  const at = (ms, fn) => splashSfx.push(setTimeout(fn, ms));
-  const pop = (f) => { playTone(f, .12, 'triangle', .16); playTone(f * 1.5, .16, 'sine', .1); };
-  at(100, () => pop(523));                                     // Nakhi pops in
-  at(420, () => { playTone(260, .18, 'triangle', .1); playTone(390, .22, 'sine', .08); });   // the logo
-  [1100, 1500, 1900].forEach((t, i) => {
-    at(t - 80, () => { playTone(500 + i * 60, .18, 'sine', .07); playTone(900 + i * 80, .14, 'sine', .05); });   // whoosh of the throw
-    at(t + 250, () => pop(784 + i * 110));                    // the dot lands
+  // the logo is drawn as its base plus its three original dots, so the dots can pop in; the same picture as splash-full
+  const pc = (x, y, w, h) => `left:${x / 11.38}%;top:${y / 5.9}%;width:${w / 11.38}%;height:${h / 5.9}%`;
+  const comp = document.createElement('div');
+  comp.className = 'wl__logo-comp';
+  comp.innerHTML = `<img class="wl__logo-base" src="assets/splash-base.webp" alt="" decoding="async">` +
+    INTRO_DOTS.map(([x, y, w, h, s]) => `<span class="wl__logo-dot" style="${pc(x, y, w, h)}"><img src="assets/${s}.webp" alt="" decoding="async"></span>`).join('');
+  img.style.visibility = 'hidden';
+  box.appendChild(comp);
+  const base = comp.querySelector('.wl__logo-base'), dots = [...comp.querySelectorAll('.wl__logo-dot')];
+  // geometry, in page pixels
+  const R = (e) => e.getBoundingClientRect();
+  const n = R(nk), l = R(box), rg = R(ring);
+  const sx = n.left + n.width * .04, sy = n.top + n.height * .91;          // the outer edge of Nakhi's loose loop of yarn
+  const cx = rg.left + rg.width / 2, cy = rg.top + rg.height / 2, r = rg.width / 220 * 92;
+  const by = l.top + l.height * .93;                                        // the logo's baseline
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'wl__thread'); svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+  const up = `M${sx} ${sy} C ${sx - 34} ${sy - 4}, ${rg.left - 16} ${cy + 26}, ${rg.left - 4} ${cy - 10} S ${rg.left + 18} ${rg.top - 4}, ${l.right - l.width * .02} ${by}`;
+  const write = ` L ${l.left + l.width * .03} ${by}`;
+  const wind = `M${sx} ${sy} C ${sx - 26} ${sy - 2}, ${cx - r - 10} ${cy + r * .45}, ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy}`;
+  svg.innerHTML = `<defs><linearGradient id="wlThG" gradientUnits="userSpaceOnUse" x1="${sx}" y1="${sy}" x2="${l.left}" y2="${l.top}"><stop offset="0" stop-color="#F2A81E"/><stop offset=".55" stop-color="#FFB12B"/><stop offset="1" stop-color="#F7A81B"/></linearGradient>
+    <linearGradient id="wlThR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB12B"/><stop offset=".35" stop-color="#2bb3a3"/><stop offset=".68" stop-color="#C8325B"/><stop offset="1" stop-color="#FFB12B"/></linearGradient></defs>
+    <g class="wl__th-a"><path d="${up + write}" stroke="#7a3d05" stroke-width="6"/><path d="${up + write}" stroke="url(#wlThG)" stroke-width="3.6"/></g>
+    <g class="wl__th-b"><path d="${wind}" stroke="#4a1a06" stroke-width="7"/><path d="${wind}" stroke="url(#wlThR)" stroke-width="4.4"/></g>`;
+  svg.querySelectorAll('path').forEach(p => { p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); });
+  document.body.appendChild(svg);
+  const ga = svg.querySelector('.wl__th-a'), gb = svg.querySelector('.wl__th-b');
+  const measure = document.createElementNS(ns, 'path'); measure.setAttribute('d', up); svg.appendChild(measure);
+  const lUp = measure.getTotalLength(); measure.remove();
+  const lAll = ga.querySelector('path').getTotalLength(), lWind = gb.querySelector('path').getTotalLength();
+  const kUp = lUp / lAll;
+  const T = INTRO_MS;
+  A(ring, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, pseudoElement: '::before' });
+  // Nakhi B: a soft pop about his feet, and a little hop when the dots land
+  nk.style.transformOrigin = '50% 100%';
+  A(nk, [{ transform: 'scale(.86)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300 });
+  A(nk, [{ translate: '0 0' }, { translate: '0 -5px', offset: .4 }, { translate: '0 0' }], { duration: 260, delay: 900, easing: 'ease-in-out', composite: 'add' });
+  // the thread: up from his yarn to the logo's right end (0.10–0.45 s), then along the baseline, right to left (0.45–0.85 s)
+  ga.querySelectorAll('path').forEach(p => {
+    p.style.strokeDasharray = `${lAll} ${lAll}`;
+    A(p, [{ strokeDashoffset: lAll, offset: 0 }, { strokeDashoffset: lAll * (1 - kUp), offset: .35 / .75 }, { strokeDashoffset: 0 }], { duration: 750, delay: 100, easing: 'linear' });
   });
-  [2600, 2720, 2840].forEach((t, i) => at(t, () => playTone(660 + i * 220, .14, 'triangle', .14)));   // the laugh
+  A(ga, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 860, easing: 'ease-in' });
+  // the logo is uncovered behind the thread's head, right to left
+  A(comp, [{ filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))' }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))', offset: .55 }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,.5))' }], { duration: 600, delay: 450, easing: 'ease-in' });
+  const G = 'linear-gradient(90deg,transparent 0 45%,#000 55% 100%)';
+  A(base, [{ maskImage: G, webkitMaskImage: G, maskPosition: '0% 0', webkitMaskPosition: '0% 0' },
+           { maskImage: G, webkitMaskImage: G, maskPosition: '100% 0', webkitMaskPosition: '100% 0', offset: .999 },
+           { maskImage: 'none', webkitMaskImage: 'none', maskPosition: '100% 0', webkitMaskPosition: '100% 0' }], { duration: 400, delay: 450, easing: 'linear' });
+  // the three original dots pop into place as the word completes
+  dots.forEach((d, i) => A(d, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 180, delay: 760 + i * 70, easing: 'cubic-bezier(.2,1.4,.4,1)' }));
+  // the thread winds once around Nakhi and becomes the loading ring (0.85–1.2 s), then hands over to the real ring
+  gb.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = `${lWind} ${lWind}`; A(p, [{ strokeDashoffset: lWind }, { strokeDashoffset: 0 }], { duration: 350, delay: 850, easing: 'ease-in-out' }); });
+  A(gb, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 550, delay: 850, easing: 'linear' });
+  fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: 950 }));
+  const end = () => { clearTimeout(t1); svg.remove(); comp.remove(); img.style.visibility = ''; anims.forEach(a => a.cancel()); };   // wl--intro2 stays: taking it off would restart the page-entrance animations
+  const t1 = manual ? 0 : setTimeout(() => { end(); onEnd && onEnd(); }, T + 220);
+  return { anims, svg, stop: end };
 }
+let introRun = null;   // the opening motion while it plays: nothing re-renders the loading screen under it
 
 // ---------------- WELCOME = LOADING: the logo and Nakhi with a loading box, then home or the sign-in ----------------
 // A player with an account goes straight home; anyone else (new, or a guest from before) signs in first.
@@ -1332,7 +1275,7 @@ function loadingProgress(){
 function loadingTick(){
   const box = document.querySelector('.ld');
   if(state.screen !== 'welcome'){ clearInterval(loadTimer); loadTimer = null; return; }
-  if(document.querySelector('.sp--over')) return;          // still zooming in from the opening scene
+  if(introRun) return;                                      // the opening motion is still playing
   const k = loadingProgress();
   if(box){
     box.style.setProperty('--k', k.toFixed(3));
@@ -1355,13 +1298,19 @@ function loadingDone(){
   render();
 }
 function profileNeedsSetup(){ return !loadProfile().name; }
-let welcomeShown = false;
+let welcomeShown = false, welcomeIntro = false;
 function renderWelcome(){
-  const intro = welcomeIntro; welcomeIntro = false;
+  if(introRun){ introRun.stop(); introRun = null; }
+  const intro = welcomeIntro && !loadFailed; welcomeIntro = false;
   const again = welcomeShown && !intro; welcomeShown = true;
-  if(!loadT0){ loadT0 = Date.now() + (intro ? 900 : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
+  // while the opening motion plays the count waits; it starts as the ring appears (the same rule as before, now 1.2 s)
+  if(!loadT0){ loadT0 = Date.now() + (intro ? INTRO_MS : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
   if(!loadTimer) loadTimer = setInterval(loadingTick, 60);
-  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${intro ? ' wl--intro wl--hold' : ''}${again ? ' wl--static' : ''}"></div>`);
+  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${again ? ' wl--static' : ''}"></div>`);
+  if(intro){
+    wrap.classList.add('wl--intro2');
+    requestAnimationFrame(() => { if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
+  }
   // the logo on top; under it a thick ring of yarn fills around Nakhi while the logo's three dots circle him
   wrap.appendChild(el(`<div class="wl__brand"><div class="wl__logo"><img src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async"></div></div>`));
   if(loadFailed){
@@ -5166,7 +5115,7 @@ try {
   const seen = sessionStorage.getItem('nbIntro');
   if(state.screen === 'splash' && seen) state.screen = 'welcome';
 } catch(e){}
-window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !document.querySelector('.sp--over')) render(); });
+window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !introRun) render(); });
 
 // a soft tick on every button, except the ones that play their own game sound
 document.addEventListener('pointerdown', (e) => {

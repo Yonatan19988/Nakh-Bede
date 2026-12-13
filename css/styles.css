@@ -3565,3 +3565,14 @@ button{ font-size:inherit; }
   .hm2 > .hm2-dots i{ background:rgba(255,243,208,.75); }
   .hm2 > .hm2-dots i.is-on{ width:22px; background:#F3D37A; }
 }
+
+/* ---- opening motion (1.2 s): the thread writes the original logo in and winds into the loading ring (driven from js) ---- */
+.wl--intro2 .wl__logo, .wl--intro2 .wl__mascot, .wl--intro2 .ld__ring svg, .wl--intro2 .ld__pct, .wl--intro2 .ld__msg, .wl--intro2 .ld-tip{ animation:none; }
+.wl--intro2 .ld__orbit{ animation:ldSpin 7s linear infinite; }
+.wl__logo{ position:relative; }
+.wl__logo-comp{ position:absolute; inset:0; filter:drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
+.wl__logo-base{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.wl__logo-dot{ position:absolute; display:block; transform-origin:50% 70%; }
+.wl__logo-dot img{ width:100%; height:100%; display:block; }
+.wl__thread{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; overflow:visible; }
+.wl__logo-base{ -webkit-mask-size:220% 100%; mask-size:220% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
