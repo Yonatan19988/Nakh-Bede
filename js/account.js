@@ -131,8 +131,8 @@ function buildAccountCard(){
   const card = el(`<div class="team-card set-card acc"></div>`);
   card.appendChild(el(`<h2 class="set-card__title">حساب</h2>`));
   if(IS_NATIVE){
-    // Google's sign-in page refuses to open inside an app's web view; the native sign-in comes later
-    card.appendChild(el(`<p class="acc__txt">ورود با گوگل در نسخه‌ی اپلیکیشن به‌زودی اضافه می‌شود. تا آن موقع پروفایلت روی همین گوشی می‌ماند.</p>`));
+    // Google's sign-in page refuses to open inside an app's web view; email and password work there
+    card.appendChild(el(`<p class="acc__txt">در نسخه‌ی اپلیکیشن با ایمیل وارد شو تا پروفایل، سکه‌ها و خریدهات روی حسابت بمانند.</p>`));
     return card;
   }
   if(!accountReady()){

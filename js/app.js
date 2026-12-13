@@ -582,6 +582,7 @@ function el(html){
 }
 
 function render(){
+  if(state.screen === 'splash'){ state.screen = 'welcome'; welcomeIntro = true; }
   try {
     if(state.screen === 'home') sessionStorage.setItem('nbIntro', 'home');
     else if(state.screen === 'welcome' && sessionStorage.getItem('nbIntro') !== 'home') sessionStorage.setItem('nbIntro', 'welcome');
@@ -601,6 +602,7 @@ function render(){
   document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   if(state.screen !== 'home') document.body.classList.remove('hm-bg-on');
+  document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
   // uses the older, taller layout and must stay reachable
@@ -612,9 +614,7 @@ function render(){
   document.documentElement.classList.toggle('play-mode', playScreen);
   app.innerHTML = '';
   app.appendChild(renderBrand());
-  if(state.screen === 'splash'){
-    app.appendChild(renderSplash());
-  } else if(state.screen === 'welcome'){
+  if(state.screen === 'welcome'){
     app.appendChild(renderWelcome());
   } else if(state.screen === 'onboard'){
     app.appendChild(renderOnboard());
@@ -1173,143 +1173,87 @@ function stepHomeMap(dir){
   sfxTap(); render();
 }
 
-// ---------------- SPLASH: Nakhi pops in next to the logo and throws its three dots into place, then laughs ----------------
-let splashEl = null, splashTimer = null, splashSfx = [], splashRaf = 0;
-const SPLASH_END = 3.6;                       // seconds of the scene
-const SPLASH_MS = 4000;
-function splashStop(){ clearTimeout(splashTimer); splashSfx.forEach(clearTimeout); splashSfx = []; cancelAnimationFrame(splashRaf); }
-function splashDone(){
-  splashStop();
-  if(state.screen !== 'splash') return;
-  splashEl = null;
-  state.screen = 'welcome';
-  render();
-}
-let welcomeIntro = false;
-function splashHandoff(){
-  const ov = splashEl;
-  if(state.screen !== 'splash' || !ov || !ov.parentNode){ splashDone(); return; }
-  splashStop();
-  if(ov._frame) ov._frame(SPLASH_END);
-  const r = ov.getBoundingClientRect();
-  Object.assign(ov.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', zIndex: 60 });
-  ov.classList.add('sp--over');
-  document.body.appendChild(ov);            // survives the rebuild of #app
-  splashEl = null;
-  state.screen = 'welcome';
-  welcomeIntro = true;
-  lastRenderedScreen = 'welcome';           // no page-entrance animation: it would move the logo while it is measured
-  render();
-  const lg = ov.querySelector('.sp__lg'), nk = ov.querySelector('.sp__nk');
-  const dst = document.querySelector('.wl__logo img'), nkDst = document.querySelector('.wl__mascot img');
-  // Nakhi goes back to his open-eyed drawing, the one on the welcome screen
-  ov.querySelectorAll('.sp__nk > img').forEach(i => { i.style.transition = 'opacity .5s ease'; });
-  const n1 = ov.querySelector('.sp__nk1'), n2 = ov.querySelector('.sp__nk2');
-  if(n1 && n2){ n1.style.opacity = 1; n2.style.opacity = 0; }
-  requestAnimationFrame(() => {
-    const a = lg.getBoundingClientRect(), b = dst ? dst.getBoundingClientRect() : null;
-    const k = a.width / 230;                  // the stage is scaled, the moves are in its units
-    if(b && a.width){
-      const dx = ((b.left + b.width / 2) - (a.left + a.width / 2)) / k;
-      const dy = ((b.top + b.height / 2) - (a.top + a.height / 2)) / k;
-      lg.style.transform = `translate(${dx}px, ${dy}px) scale(${b.width / a.width})`;
-    }
-    const c = nk ? nk.getBoundingClientRect() : null, d = nkDst ? nkDst.getBoundingClientRect() : null;
-    if(c && d && c.height && a.width){
-      // Nakhi scales about his feet: move the middle of his feet onto the welcome Nakhi's feet
-      const dx = ((d.left + d.width / 2) - (c.left + c.width / 2)) / k, dy = (d.bottom - c.bottom) / k;
-      const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(nk.style.transform || '') || [0, 0, 0];
-      nk.style.transition = 'transform .9s cubic-bezier(.4,0,.2,1)';
-      nk.style.transform = `translate(${(+m[1]) + dx}px,${(+m[2]) + dy}px) scale(${d.height / c.height})`;
-    }
-    ov.classList.add('out');
-  });
-  // the welcome logo and Nakhi take over under the overlay, which then fades away
-  setTimeout(() => { ov.style.transition = 'opacity .35s ease'; ov.style.opacity = '0'; const w = document.querySelector('.wl'); if(w){ w.classList.remove('wl--hold'); w.classList.add('wl--logo-in'); } }, 950);
-  setTimeout(() => { ov.remove(); if(accountIsGoogle()) render(); }, 1350);
-}
-function renderSplash(){
-  if(splashEl) return splashEl;
+// ---------------- OPENING MOTION (1.2 s, silent): Nakhi B stands in his place on the loading screen from the first frame;
+// a yarn thread runs from his loose end, writes the original logo in from right to left, the logo's three original dots pop in,
+// then the thread winds once around him and becomes the loading ring. Nothing moves to a new place and the logo is the unchanged one.
+const INTRO_MS = 1200;
+const INTRO_DOTS = [[392, 427, 124, 130, 'splash-dot-3'], [691, 14, 136, 130, 'splash-dot-2'], [928, 47, 137, 131, 'splash-dot-1']];
+function introPlay(wrap, onEnd, manual){
+  const q = (s) => wrap.querySelector(s);
+  const box = q('.wl__logo'), img = box && box.querySelector('img'), nk = q('.wl__mascot img'), ring = q('.ld__ring');
+  const fades = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip')];
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // the logo's dots, by their places inside the 1138 x 590 splash logo
-  const DOTS = [[392, 427, 124, 130, 'splash-dot-3'], [691, 14, 136, 130, 'splash-dot-2'], [928, 47, 137, 131, 'splash-dot-1']];
-  const pc = (x, y, w, h) => `left:${x / 11.38}%;top:${y / 5.9}%;width:${w / 11.38}%;height:${h / 5.9}%`;
-  const wrap = el(`<div class="sp sp--scene${reduce ? ' sp--still' : ''}" aria-label="نخ بده">
-    <div class="sp__stage">
-      <div class="sp__sw"><div class="sp__lg">
-        <img class="sp__base" src="assets/splash-base.webp" alt="" decoding="async">
-        ${DOTS.map(([x, y, w, h, src]) => `<div class="sp__nd" style="${pc(x, y, w, h)}"><img src="assets/${src}.webp" alt=""></div>`).join('')}
-      </div></div>
-      <div class="sp__nk"><img class="sp__nk1" src="assets/mascot.webp" alt="" decoding="async"><img class="sp__nk2" src="assets/mascot-laugh.webp" alt="" decoding="async"></div>
-    </div></div>`);
-  const q = (c) => wrap.querySelector(c);
-  const lgEl = q('.sp__lg'), nk = q('.sp__nk'), nk1 = q('.sp__nk1'), nk2 = q('.sp__nk2');
-  const dotEls = [...wrap.querySelectorAll('.sp__nd')];
-  // the laughing drawing is swapped in only once it is decoded, so Nakhi never blinks out
-  let laughReady = false;
-  (nk2.decode ? nk2.decode() : Promise.resolve()).then(() => { laughReady = true; }, () => { laughReady = true; });
-  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-  const back = (x) => { x = clamp(x); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };   // ease-out with a small overshoot
-  const inout = (x) => { x = clamp(x); return .5 - .5 * Math.cos(x * Math.PI); };
-  // the stage is 390 x 780: Nakhi on the left, the logo on the right, standing on one floor
-  const NX = 26, NW = 99, NH = 150, FLOOR = 470, LX = 133, LT = 347, LW = 230, LH = 119.2;
-  const HAND = { x: NX + .875 * NW, y: FLOOR - NH + .64 * NH };   // the ball of his right hand
-  const THROWS = [1.1, 1.5, 1.9], FLY = .25, LAUGH = 2.6;
-  const frame = (t) => {
-    nk.style.transform = '';
-    // Nakhi and the logo pop in
-    let ns = back(t / .8), ny = 0, rot = 0;
-    lgEl.style.transform = `scale(${back((t - .35) / .8)})`;
-    // a little wind-up and swing of the body with every throw
-    THROWS.forEach((t0) => { const u = (t - (t0 - .1)) / .2; if(u > 0 && u < 1) rot = -14 * Math.sin(u * Math.PI); });
-    if(t >= LAUGH) ny = -16 * Math.sin(clamp((t - LAUGH) / .55) * Math.PI);
-    const br = t > LAUGH + .55 ? .012 * Math.sin(t * 2.4) : 0;
-    nk.style.transform = `translate(${NX}px,${FLOOR - NH + ny}px) rotate(${rot}deg) scale(${ns * (1 + br)},${ns * (1 - br)})`;
-    const laugh = t >= LAUGH && laughReady;
-    nk2.style.opacity = laugh ? 1 : 0; nk1.style.opacity = laugh ? 0 : 1;
-    // each dot flies from his hand in an arc, spinning, and lands in its place with a pop
-    dotEls.forEach((d, i) => {
-      const [x, y, w, h] = DOTS[i], t0 = THROWS[i];
-      if(t < t0){ d.style.opacity = 0; return; }
-      const cx = LX + (x + w / 2) / 1138 * LW, cy = LT + (y + h / 2) / 590 * LH;
-      const k = inout((t - t0) / FLY);
-      const dx = (HAND.x - cx) * (1 - k), dy = (HAND.y - cy) * (1 - k) - 130 * Math.sin(k * Math.PI);
-      const land = k >= 1 ? 1 + .35 * Math.sin(clamp((t - t0 - FLY) / .25) * Math.PI) : 1;
-      d.style.opacity = 1;
-      d.style.transform = `translate(${dx}px,${dy}px) rotate(${(1 - k) * 540}deg) scale(${land})`;
-    });
-  };
-  wrap._frame = frame;
-  const fit = () => {
-    const k = Math.min(window.innerWidth / 390, window.innerHeight / 780, 1.6);
-    q('.sp__stage').style.transform = `translate(-50%,-50%) scale(${k})`;
-  };
-  fit();
-  window.addEventListener('resize', fit);
-  splashEl = wrap;
-  frame(reduce ? SPLASH_END : 0);
-  if(!reduce){
-    const t0 = performance.now();
-    const loop = (now) => { frame(Math.min(SPLASH_END, (now - t0) / 1000)); splashRaf = requestAnimationFrame(loop); };
-    splashRaf = requestAnimationFrame(loop);
+  const anims = [];
+  const A = (el, kf, o) => { if(!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: 'ease-out' }, o)); anims.push(a); return a; };
+  wrap.classList.add('wl--intro2');
+  if(reduce || !box || !img || !nk || !ring){
+    // no travelling thread: the logo and Nakhi stand still, the ring and the words fade in
+    fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
+    const t = setTimeout(() => { onEnd && onEnd(); }, 220);
+    return { anims, stop(){ clearTimeout(t); } };
   }
-  // after the scene the logo zooms out to its place on the welcome screen, whose parts then appear around it
-  splashTimer = setTimeout(reduce ? splashDone : splashHandoff, reduce ? 900 : SPLASH_MS);
-  if(!reduce) splashSounds();
-  return wrap;
-}
-// sounds in step with the scene (silent until the browser allows audio, e.g. after a first tap)
-function splashSounds(){
-  const at = (ms, fn) => splashSfx.push(setTimeout(fn, ms));
-  const pop = (f) => { playTone(f, .12, 'triangle', .16); playTone(f * 1.5, .16, 'sine', .1); };
-  at(100, () => pop(523));                                     // Nakhi pops in
-  at(420, () => { playTone(260, .18, 'triangle', .1); playTone(390, .22, 'sine', .08); });   // the logo
-  [1100, 1500, 1900].forEach((t, i) => {
-    at(t - 80, () => { playTone(500 + i * 60, .18, 'sine', .07); playTone(900 + i * 80, .14, 'sine', .05); });   // whoosh of the throw
-    at(t + 250, () => pop(784 + i * 110));                    // the dot lands
+  // the logo is drawn as its base plus its three original dots, so the dots can pop in; the same picture as splash-full
+  const pc = (x, y, w, h) => `left:${x / 11.38}%;top:${y / 5.9}%;width:${w / 11.38}%;height:${h / 5.9}%`;
+  const comp = document.createElement('div');
+  comp.className = 'wl__logo-comp';
+  comp.innerHTML = `<img class="wl__logo-base" src="assets/splash-base.webp" alt="" decoding="async">` +
+    INTRO_DOTS.map(([x, y, w, h, s]) => `<span class="wl__logo-dot" style="${pc(x, y, w, h)}"><img src="assets/${s}.webp" alt="" decoding="async"></span>`).join('');
+  img.style.visibility = 'hidden';
+  box.appendChild(comp);
+  const base = comp.querySelector('.wl__logo-base'), dots = [...comp.querySelectorAll('.wl__logo-dot')];
+  // geometry, in page pixels
+  const R = (e) => e.getBoundingClientRect();
+  const n = R(nk), l = R(box), rg = R(ring);
+  const sx = n.left + n.width * .04, sy = n.top + n.height * .91;          // the outer edge of Nakhi's loose loop of yarn
+  const cx = rg.left + rg.width / 2, cy = rg.top + rg.height / 2, r = rg.width / 220 * 92;
+  const by = l.top + l.height * .93;                                        // the logo's baseline
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'wl__thread'); svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+  const up = `M${sx} ${sy} C ${sx - 34} ${sy - 4}, ${rg.left - 16} ${cy + 26}, ${rg.left - 4} ${cy - 10} S ${rg.left + 18} ${rg.top - 4}, ${l.right - l.width * .02} ${by}`;
+  const write = ` L ${l.left + l.width * .03} ${by}`;
+  const wind = `M${sx} ${sy} C ${sx - 26} ${sy - 2}, ${cx - r - 10} ${cy + r * .45}, ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy}`;
+  svg.innerHTML = `<defs><linearGradient id="wlThG" gradientUnits="userSpaceOnUse" x1="${sx}" y1="${sy}" x2="${l.left}" y2="${l.top}"><stop offset="0" stop-color="#F2A81E"/><stop offset=".55" stop-color="#FFB12B"/><stop offset="1" stop-color="#F7A81B"/></linearGradient>
+    <linearGradient id="wlThR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB12B"/><stop offset=".35" stop-color="#2bb3a3"/><stop offset=".68" stop-color="#C8325B"/><stop offset="1" stop-color="#FFB12B"/></linearGradient></defs>
+    <g class="wl__th-a"><path d="${up + write}" stroke="#7a3d05" stroke-width="6"/><path d="${up + write}" stroke="url(#wlThG)" stroke-width="3.6"/></g>
+    <g class="wl__th-b"><path d="${wind}" stroke="#4a1a06" stroke-width="7"/><path d="${wind}" stroke="url(#wlThR)" stroke-width="4.4"/></g>`;
+  svg.querySelectorAll('path').forEach(p => { p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); });
+  document.body.appendChild(svg);
+  const ga = svg.querySelector('.wl__th-a'), gb = svg.querySelector('.wl__th-b');
+  const measure = document.createElementNS(ns, 'path'); measure.setAttribute('d', up); svg.appendChild(measure);
+  const lUp = measure.getTotalLength(); measure.remove();
+  const lAll = ga.querySelector('path').getTotalLength(), lWind = gb.querySelector('path').getTotalLength();
+  const kUp = lUp / lAll;
+  const T = INTRO_MS;
+  A(ring, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, pseudoElement: '::before' });
+  // Nakhi B: a soft pop about his feet, and a little hop when the dots land
+  nk.style.transformOrigin = '50% 100%';
+  A(nk, [{ transform: 'scale(.86)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300 });
+  A(nk, [{ translate: '0 0' }, { translate: '0 -5px', offset: .4 }, { translate: '0 0' }], { duration: 260, delay: 900, easing: 'ease-in-out', composite: 'add' });
+  // the thread: up from his yarn to the logo's right end (0.10–0.45 s), then along the baseline, right to left (0.45–0.85 s)
+  ga.querySelectorAll('path').forEach(p => {
+    p.style.strokeDasharray = `${lAll} ${lAll}`;
+    A(p, [{ strokeDashoffset: lAll, offset: 0 }, { strokeDashoffset: lAll * (1 - kUp), offset: .35 / .75 }, { strokeDashoffset: 0 }], { duration: 750, delay: 100, easing: 'linear' });
   });
-  [2600, 2720, 2840].forEach((t, i) => at(t, () => playTone(660 + i * 220, .14, 'triangle', .14)));   // the laugh
+  A(ga, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 860, easing: 'ease-in' });
+  // the logo is uncovered behind the thread's head, right to left
+  A(comp, [{ filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))' }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))', offset: .55 }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,.5))' }], { duration: 600, delay: 450, easing: 'ease-in' });
+  const G = 'linear-gradient(90deg,transparent 0 45%,#000 55% 100%)';
+  A(base, [{ maskImage: G, webkitMaskImage: G, maskPosition: '0% 0', webkitMaskPosition: '0% 0' },
+           { maskImage: G, webkitMaskImage: G, maskPosition: '100% 0', webkitMaskPosition: '100% 0', offset: .999 },
+           { maskImage: 'none', webkitMaskImage: 'none', maskPosition: '100% 0', webkitMaskPosition: '100% 0' }], { duration: 400, delay: 450, easing: 'linear' });
+  // the three original dots pop into place as the word completes
+  dots.forEach((d, i) => A(d, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 180, delay: 760 + i * 70, easing: 'cubic-bezier(.2,1.4,.4,1)' }));
+  // the thread winds once around Nakhi and becomes the loading ring (0.85–1.2 s), then hands over to the real ring
+  gb.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = `${lWind} ${lWind}`; A(p, [{ strokeDashoffset: lWind }, { strokeDashoffset: 0 }], { duration: 350, delay: 850, easing: 'ease-in-out' }); });
+  A(gb, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 550, delay: 850, easing: 'linear' });
+  fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: 950 }));
+  const end = () => { clearTimeout(t1); svg.remove(); comp.remove(); img.style.visibility = ''; anims.forEach(a => a.cancel()); };   // wl--intro2 stays: taking it off would restart the page-entrance animations
+  const t1 = manual ? 0 : setTimeout(() => { end(); onEnd && onEnd(); }, T + 220);
+  return { anims, svg, stop: end };
 }
+let introRun = null;   // the opening motion while it plays: nothing re-renders the loading screen under it
 
 // ---------------- WELCOME = LOADING: the logo and Nakhi with a loading box, then home or the sign-in ----------------
 // A player with an account goes straight home; anyone else (new, or a guest from before) signs in first.
@@ -1332,7 +1276,7 @@ function loadingProgress(){
 function loadingTick(){
   const box = document.querySelector('.ld');
   if(state.screen !== 'welcome'){ clearInterval(loadTimer); loadTimer = null; return; }
-  if(document.querySelector('.sp--over')) return;          // still zooming in from the opening scene
+  if(introRun) return;                                      // the opening motion is still playing
   const k = loadingProgress();
   if(box){
     box.style.setProperty('--k', k.toFixed(3));
@@ -1355,13 +1299,19 @@ function loadingDone(){
   render();
 }
 function profileNeedsSetup(){ return !loadProfile().name; }
-let welcomeShown = false;
+let welcomeShown = false, welcomeIntro = false;
 function renderWelcome(){
-  const intro = welcomeIntro; welcomeIntro = false;
+  if(introRun){ introRun.stop(); introRun = null; }
+  const intro = welcomeIntro && !loadFailed; welcomeIntro = false;
   const again = welcomeShown && !intro; welcomeShown = true;
-  if(!loadT0){ loadT0 = Date.now() + (intro ? 900 : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
+  // while the opening motion plays the count waits; it starts as the ring appears (the same rule as before, now 1.2 s)
+  if(!loadT0){ loadT0 = Date.now() + (intro ? INTRO_MS : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
   if(!loadTimer) loadTimer = setInterval(loadingTick, 60);
-  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${intro ? ' wl--intro wl--hold' : ''}${again ? ' wl--static' : ''}"></div>`);
+  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${again ? ' wl--static' : ''}"></div>`);
+  if(intro){
+    wrap.classList.add('wl--intro2');
+    requestAnimationFrame(() => { if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
+  }
   // the logo on top; under it a thick ring of yarn fills around Nakhi while the logo's three dots circle him
   wrap.appendChild(el(`<div class="wl__brand"><div class="wl__logo"><img src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async"></div></div>`));
   if(loadFailed){
@@ -1403,87 +1353,106 @@ function renderWelcome(){
 // ---------------- SIGN-IN AND PROFILE (first time on this phone) ----------------
 const GOOGLE_SVG = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
 const APPLE_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.4 12.7c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 6.9 1.2 9.2.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.3-2.5 1.3-2.6 0 0-2.5-1-2.5-3.8zM14.2 5.9c.6-.8 1.1-1.9.9-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-.9 2.9 1 .1 2-.5 2.7-1.3z"/></svg>';
-function obAsk(q, sub, laugh){
-  const b = el(`<div class="ob-ask"><img src="assets/${laugh ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true" decoding="async"><div class="ob-ask__bub"><span></span>${sub ? '<small></small>' : ''}</div></div>`);
-  b.querySelector('.ob-ask__bub span').textContent = q;
+function obAsk(q, sub, laugh, big){
+  const b = el(`<div class="ob-ask ob2-ask${big ? ' ob2-ask--big' : ''}"><img src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true" decoding="async"><div class="ob-ask__bub ob2-bub" role="status"><b></b>${sub ? '<small></small>' : ''}</div></div>`);
+  b.querySelector('.ob2-bub b').textContent = q;
   if(sub) b.querySelector('small').textContent = sub;
   return b;
 }
-function obErr(box){ if(acc.err){ const e = el(`<div class="ob-err" role="alert"></div>`); e.textContent = acc.err; box.appendChild(e); } }
+function obErr(box){ if(acc.err){ const e = el(`<div class="ob-err ob2-err" role="alert"><span aria-hidden="true">⚠️</span><span></span></div>`); e.lastChild.textContent = acc.err; box.appendChild(e); } }
+// back to the profile when the sign-in was opened from there
+function obLeave(){ acc.err = ''; state.obInfo = ''; state.screen = state.obReturn || 'home'; state.obReturn = null; state.obStep = 'login'; render(); }
 function obAfterSignIn(){
   if(!accountIsGoogle()) return;
-  acc.err = '';
-  if(profileNeedsSetup()){ state.obStep = 'profile'; render(); }
-  else { state.screen = 'home'; render(); }
+  acc.err = ''; state.obInfo = '';
+  if(profileNeedsSetup()){ state.obReturn = null; state.obStep = 'profile'; render(); }
+  else { state.screen = state.obReturn || 'home'; state.obReturn = null; render(); }
 }
 function renderOnboard(){
   const step = state.obStep || 'login';
   if(step !== 'login' && step !== 'email' && accountIsGoogle() === false){ state.obStep = 'login'; return renderOnboard(); }
-  const wrap = el(`<div class="ob ob--${step}"></div>`);
+  const wrap = el(`<div class="ob ob2 ob--${step}"><div class="ob2-bg" aria-hidden="true"></div></div>`);
+  const backBtn = (fn) => { const b = el(`<button type="button" class="ob2-back" aria-label="برگشت">${ST2_BACK}</button>`); b.addEventListener('click', fn); return b; };
+  const privacy = () => el(`<small class="ob2-note">با ادامه دادن، <a href="privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> را می‌پذیری · Yomor Games</small>`);
   if(step === 'login'){
-    wrap.appendChild(el(`<img class="ob-logo" src="assets/splash-full.webp" alt="نخ بده" decoding="async">`));
-    wrap.appendChild(el(`<img class="ob-nk" src="assets/mascot.webp" alt="" aria-hidden="true" decoding="async">`));
+    // opened from the profile: a way back to it
+    if(state.obReturn) wrap.appendChild(el(`<div class="ob2-top"></div>`)).appendChild(backBtn(obLeave));
+    wrap.appendChild(el(`<img class="ob2-logo" src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async">`));
     const hasData = !!LS.get('profile', null);
-    wrap.appendChild(el(`<p class="ob-txt">${hasData ? 'حسابت رو وصل کن تا پروفایل و سکه‌هایی که داری روی حسابت ذخیره بشه و هیچ‌وقت گم نشه.' : 'برای شروع، حسابت رو وصل کن تا سکه‌ها و پروفایلت همیشه بمونه.'}</p>`));
-    const st = el(`<div class="ob-stack"></div>`);
+    wrap.appendChild(obAsk(hasData ? 'حسابت رو وصل کن' : 'سلام! من نخی‌ام',
+      hasData ? 'تا پروفایل و سکه‌هایی که داری روی حسابت ذخیره بشه و هیچ‌وقت گم نشه.' : 'برای شروع، حسابت رو وصل کن تا سکه‌ها و پروفایلت همیشه بمونه.', false, true));
+    const st = el(`<div class="ob2-stack"></div>`);
     if(!IS_NATIVE){
-      const g = el(`<button type="button" class="ob-btn ob-btn--g">${GOOGLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با گوگل'}</span></button>`);
+      const g = el(`<button type="button" class="ob2-b ob2-b--g">${GOOGLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با گوگل'}</span></button>`);
       g.disabled = acc.busy || !accountReady();
       g.addEventListener('click', async () => { await accountSignIn(); obAfterSignIn(); });
       st.appendChild(g);
       if(APPLE_LOGIN){
-        const ap = el(`<button type="button" class="ob-btn ob-btn--a">${APPLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با اپل'}</span></button>`);
+        const ap = el(`<button type="button" class="ob2-b ob2-b--a">${APPLE_SVG}<span>${acc.busy ? 'در حال ورود…' : 'ادامه با اپل'}</span></button>`);
         ap.disabled = acc.busy || !accountReady();
         ap.addEventListener('click', async () => { await accountSignIn('apple'); obAfterSignIn(); });
         st.appendChild(ap);
       }
-      st.appendChild(el(`<div class="ob-or">یا</div>`));
+      st.appendChild(el(`<div class="ob2-or">یا</div>`));
     }
-    const em = el(`<button type="button" class="ob-btn ob-btn--e">✉️ <span>ادامه با ایمیل</span></button>`);
+    const em = el(`<button type="button" class="ob2-b ob2-b--e"><span>✉️ ادامه با ایمیل</span></button>`);
     em.disabled = acc.busy;
-    em.addEventListener('click', () => { acc.err = ''; state.obStep = 'email'; render(); });
+    em.addEventListener('click', () => { acc.err = ''; state.obInfo = ''; state.obStep = 'email'; render(); });
     st.appendChild(em);
     obErr(st);
-    st.appendChild(el(`<small class="ob-note">با ادامه دادن، <a href="privacy.html" target="_blank" rel="noopener">حریم خصوصی</a> را می‌پذیری · Yomor Games</small>`));
+    st.appendChild(privacy());
     wrap.appendChild(st);
   } else if(step === 'email'){
-    const back = el(`<button type="button" class="ob-back">‹ برگشت</button>`);
-    back.addEventListener('click', () => { acc.err = ''; state.obStep = 'login'; render(); });
-    wrap.appendChild(back);
-    wrap.appendChild(obAsk('با ایمیل وارد شو', 'اگه حساب نداری، همین‌جا ساخته می‌شه.'));
-    const form = el(`<form class="ob-form" novalidate>
-      <label class="ob-lbl" for="obMail">ایمیل</label>
-      <input class="ob-inp" id="obMail" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="you@example.com" />
-      <label class="ob-lbl" for="obPass">رمز عبور</label>
-      <input class="ob-inp" id="obPass" type="password" dir="ltr" autocomplete="current-password" placeholder="حداقل ۶ حرف" />
-      <button type="button" class="ob-link">رمز رو فراموش کردی؟</button>
-      <div class="ob-stack"><button type="submit" class="ob-btn ob-btn--s">${acc.busy ? 'لطفاً صبر کن…' : 'ورود / ساخت حساب'}</button></div>
+    const top = el(`<div class="ob2-top"><div class="ob2-ttl">با ایمیل وارد شو</div></div>`);
+    top.appendChild(backBtn(() => { acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }));
+    wrap.appendChild(top);
+    wrap.appendChild(obAsk('با ایمیل وارد شو', 'ایمیل و رمزت رو بنویس.'));
+    const form = el(`<form class="ob2-form" novalidate>
+      <label class="ob2-lbl" for="obMail">ایمیل</label>
+      <input class="ob2-inp" id="obMail" type="email" dir="ltr" autocomplete="email" inputmode="email" placeholder="you@example.com" />
+      <label class="ob2-lbl" for="obPass">رمز عبور</label>
+      <input class="ob2-inp" id="obPass" type="password" dir="ltr" autocomplete="current-password" placeholder="حداقل ۶ حرف" />
+      <button type="button" class="ob2-link">رمز رو فراموش کردی؟</button>
+      <div class="ob2-hint"><i aria-hidden="true">💡</i><span>اگه با این ایمیل حساب نداشته باشی، با همین رمز ساخته می‌شه.</span></div>
+      <div class="ob2-msgs"></div>
+      <div class="ob2-stack"><button type="submit" class="ob2-b ob2-b--s"></button></div>
     </form>`);
-    const mail = form.querySelector('#obMail'), pass = form.querySelector('#obPass');
+    const mail = form.querySelector('#obMail'), pass = form.querySelector('#obPass'), sub = form.querySelector('button[type=submit]');
     mail.value = state.obMail || '';
     mail.addEventListener('input', () => { state.obMail = mail.value.trim(); });
-    form.querySelector('.ob-link').addEventListener('click', () => {
+    if(acc.busy){
+      sub.setAttribute('aria-disabled', 'true'); form.setAttribute('aria-busy', 'true');
+      sub.innerHTML = '<i class="ob2-spin" aria-hidden="true"></i><span>لطفاً صبر کن…</span>';
+    } else sub.innerHTML = '<span>ورود / ساخت حساب</span>';
+    sub.disabled = !acc.busy && !accountReady();
+    form.querySelector('.ob2-link').addEventListener('click', () => {
       const a = mail.value.trim();
+      state.obInfo = '';
       if(!a){ acc.err = 'اول ایمیلت رو بنویس.'; render(); return; }
-      window.FB.account.resetPassword(a).then(() => { acc.err = ''; toastHome('لینک تغییر رمز به ایمیلت فرستاده شد'); render(); })
+      if(!accountReady()){ acc.err = 'برای ورود، اتصال به اینترنت لازم است.'; render(); return; }
+      window.FB.account.resetPassword(a).then(() => { acc.err = ''; state.obInfo = 'لینک تغییر رمز به ایمیلت فرستاده شد.'; render(); })
         .catch((e) => { acc.err = accountErrorText(e); render(); });
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if(acc.busy) return;
       const a = mail.value.trim(), pw = pass.value;
+      state.obInfo = '';
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)){ acc.err = 'ایمیل درست نیست.'; render(); return; }
       if(pw.length < 6){ acc.err = 'رمز باید حداقل ۶ حرف باشد.'; render(); return; }
       state.obMail = a;
       if(await accountEmailSignIn(a, pw)) obAfterSignIn();
     });
-    form.querySelector('button[type=submit]').disabled = acc.busy || !accountReady();
-    obErr(form.querySelector('.ob-stack'));
+    const msgs = form.querySelector('.ob2-msgs');
+    if(state.obInfo){ const ok = el(`<div class="ob2-ok" role="status"><span aria-hidden="true">✉️</span><span></span></div>`); ok.lastChild.textContent = state.obInfo; msgs.appendChild(ok); }
+    obErr(msgs);
+    form.querySelector('.ob2-stack').appendChild(privacy());
     wrap.appendChild(form);
   } else {
     // ---- the profile: picture and the name the others see ----
     const p = loadProfile();
     const who = window.FB.account.email_() || (window.FB.account.displayName() || '');
-    if(who){ const c = el(`<div class="ob-chip">✓ حسابت وصل شد · <span dir="ltr"></span></div>`); c.querySelector('span').textContent = who; wrap.appendChild(c); }
+    if(who){ const c = el(`<div class="ob2-chip" role="status"><small>✓ حسابت وصل شد</small><b dir="ltr"></b></div>`); c.querySelector('b').textContent = who; wrap.appendChild(c); }
     wrap.appendChild(obAsk(p.name ? `سلام ${p.name}! پروفایلت آماده‌ست؟` : 'حالا بیا پروفایلت رو بسازیم!', '', false));
     const big = el(`<div class="ob-big"></div>`);
     big.innerHTML = avatarMarkup(p); big.style.cssText = frameStyle(p);
@@ -2951,98 +2920,132 @@ function renderOnlineBoard(){
   return wrap;
 }
 
-function renderSettings(){
-  const wrap = el(`<div class="setup-page settings"></div>`);
-  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand">تنظیمات</div></div>`));
+// The map preferences as they are saved now. LITE_MAP and MAP_FX were read once at
+// start-up, so the two can differ until the game is closed and opened again.
+function savedLiteMap(){ const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; }
+function savedMapFx(){ const v = LS.get('mapFx', null); return v === null || v === undefined ? !savedLiteMap() : v === true; }
+const BOOT_MAP_FX_PREF = savedMapFx();
+const ST2_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4a1a06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+function st2Hud(title, left){
+  const hud = el(`<div class="st2-hud">${left || '<div class="st2-sp"></div>'}<div class="st2-rib"></div><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK}</button></div>`);
+  hud.querySelector('.st2-rib').textContent = title;
+  hud.querySelector('.st2-bk').addEventListener('click', goBack);
+  return hud;
+}
+function st2Reduced(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 
-  // ---- round length ----
-  const MIN = 10, MAX = 180, STEP = 5, OFFICIAL = 90;
-  const setDuration = v => { state.roundDuration = Math.max(MIN, Math.min(MAX, v)); render(); };
-  const durCard = el(`<div class="team-card set-card"></div>`);
-  durCard.appendChild(el(`<h2 class="set-card__title">مدت زمان هر راند</h2>`));
-  const stepper = el(`<div class="set-stepper"></div>`);
-  const minus = el(`<button class="set-step" aria-label="کمتر"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></button>`);
-  const plus = el(`<button class="set-step" aria-label="بیشتر"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`);
-  minus.disabled = state.roundDuration <= MIN;
-  plus.disabled = state.roundDuration >= MAX;
-  minus.addEventListener('click', () => setDuration(state.roundDuration - STEP));
-  plus.addEventListener('click', () => setDuration(state.roundDuration + STEP));
-  stepper.appendChild(plus);
-  stepper.appendChild(el(`<div class="set-value"><b>${faNum(state.roundDuration)}</b><span>ثانیه</span></div>`));
-  stepper.appendChild(minus);
-  durCard.appendChild(stepper);
-  const presets = el(`<div class="set-presets"></div>`);
-  [60, 90, 120].forEach(v => {
-    const chip = el(`<button class="set-chip ${state.roundDuration === v ? 'is-on' : ''}">${faNum(v)}${v === OFFICIAL ? ' · رسمی' : ''}</button>`);
-    chip.addEventListener('click', () => setDuration(v));
-    presets.appendChild(chip);
-  });
-  durCard.appendChild(presets);
-  durCard.appendChild(el(`<small class="set-hint">مقدار رسمی بازی ${faNum(OFFICIAL)} ثانیه‌ست. این تنظیم فقط روی همین گوشی اثر داره.</small>`));
-  wrap.appendChild(durCard);
+function renderSettings(){
+  const wrap = el(`<div class="st2-pg"></div>`);
+  wrap.appendChild(st2Hud('تنظیمات'));
+  const swHtml = (on) => `<span class="st2-sw ${on ? 'on' : 'off'}" aria-hidden="true"><b>${on ? 'روشن' : 'خاموش'}</b><i></i></span>`;
+  const swRow = (icon, label, small, on) => {
+    const r = el(`<button class="st2-row" type="button" role="switch" aria-checked="${on}"><span class="st2-ic" aria-hidden="true">${icon}</span><span class="st2-t"></span>${swHtml(on)}</button>`);
+    const t = r.querySelector('.st2-t'); t.textContent = label;
+    if(small){ const sm = document.createElement('small'); sm.textContent = small; t.appendChild(sm); }
+    return r;
+  };
+  const setSw = (r, on) => { r.setAttribute('aria-checked', String(on)); r.querySelector('.st2-sw').outerHTML = swHtml(on); };
 
   // ---- sound & vibration ----
-  const fbCard = el(`<div class="team-card set-card"></div>`);
-  fbCard.appendChild(el(`<h2 class="set-card__title">صدا و لرزش</h2>`));
-  [['sound', 'صدای بازی'], ['music', 'موسیقی پس‌زمینه'], ['haptic', 'لرزش']].forEach(([key, label]) => {
-    const row = el(`<button class="set-switch" role="switch" aria-checked="${prefs[key]}"><span class="set-switch__lbl">${label}</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
+  const snd = el(`<section class="st2-card"><h2>🔊 صدا و لرزش</h2></section>`);
+  [['sound', '🔔', 'صدای بازی'], ['music', '🎵', 'موسیقی پس‌زمینه'], ['haptic', '📳', 'لرزش']].forEach(([key, ic, label]) => {
+    const row = swRow(ic, label, '', !!prefs[key]);
     row.addEventListener('click', () => {
       prefs[key] = !prefs[key];
       LS.set(key, prefs[key]);
       if(key === 'music') musicSync();
       if(prefs[key]) sfxTap();
-      render();
+      setSw(row, prefs[key]);
     });
-    fbCard.appendChild(row);
+    snd.appendChild(row);
   });
-  wrap.appendChild(fbCard);
+  wrap.appendChild(snd);
 
-  // ---- about ----
-  const aboutCard = el(`<div class="team-card set-card"><h2 class="set-card__title">درباره</h2></div>`);
-  const privacyLink = el(`<a class="set-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><span aria-hidden="true">←</span></a>`);
-  aboutCard.appendChild(privacyLink);
-  aboutCard.appendChild(el(`<small class="set-hint" dir="ltr" style="text-align:left;">Music: “Fun - Fun Music” by andriih (Pixabay Content License).</small>`));
-  wrap.appendChild(aboutCard);
+  // ---- the map game: round length and board quality ----
+  const MIN = 10, MAX = 180, STEP = 5, OFFICIAL = 90;
+  const map = el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="st2-sub">⏱️ مدت هر راند</div>
+    <div class="st2-step">
+      <button class="st2-sb" type="button" aria-label="بیشتر" data-d="1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="st2-val" aria-live="polite"><b></b><span>ثانیه</span></div>
+      <button class="st2-sb" type="button" aria-label="کمتر" data-d="-1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    </div><div class="st2-chips"></div>
+    <p class="st2-hint">برای بازی روی نقشه و اتاق‌های خصوصی‌ای که خودت می‌سازی. با بستن بازی به ${faNum(OFFICIAL)} برمی‌گرده.<small>مدت بازی ذخیره‌شده با «ادامه بازی» برمی‌گرده. از ${faNum(MIN)} تا ${faNum(MAX)} ثانیه.</small></p></section>`);
+  const chips = map.querySelector('.st2-chips');
+  [60, 90, 120].forEach(v => {
+    const c = el(`<button class="st2-chip" type="button" data-v="${v}">${faNum(v)}${v === OFFICIAL ? ' · رسمی' : ''}</button>`);
+    c.addEventListener('click', () => setDur(v));
+    chips.appendChild(c);
+  });
+  // repaint in place: the tapped button keeps its focus (a disabled button would drop it)
+  const paintDur = () => {
+    const d = state.roundDuration;
+    map.querySelector('.st2-val b').textContent = faNum(d);
+    map.querySelectorAll('.st2-sb').forEach(b => b.setAttribute('aria-disabled', String(b.dataset.d === '1' ? d >= MAX : d <= MIN)));
+    chips.querySelectorAll('.st2-chip').forEach(c => { const on = +c.dataset.v === d; c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on)); });
+  };
+  const setDur = v => { state.roundDuration = Math.max(MIN, Math.min(MAX, v)); sfxTap(); paintDur(); };
+  map.querySelectorAll('.st2-sb').forEach(b => b.addEventListener('click', () => {
+    if(b.getAttribute('aria-disabled') === 'true') return;
+    setDur(state.roundDuration + (+b.dataset.d) * STEP);
+  }));
+  paintDur();
 
-  // ---- board quality ----
-  const mapCard = el(`<div class="team-card set-card"></div>`);
-  mapCard.appendChild(el(`<h2 class="set-card__title">نقشه‌ی بازی</h2>`));
-  const liteRow = el(`<button class="set-switch" role="switch" aria-checked="${LITE_MAP}"><span class="set-switch__lbl">نقشه‌ی سبک (برای گوشی‌های ضعیف)</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
-  liteRow.addEventListener('click', () => {
-    LS.set('liteMap', !LITE_MAP);
+  const liteRow = swRow('🪶', 'نقشه‌ی سبک', 'برای گوشی‌های ضعیف‌تر', savedLiteMap());
+  const fxRow = swRow('⛲', 'انیمیشن‌های نقشه', 'فواره، آب، دود', savedMapFx());
+  map.appendChild(liteRow);
+  map.appendChild(fxRow);
+  map.appendChild(el(`<div class="st2-note"><span aria-hidden="true">ℹ️</span><span>تغییرهای نقشه بعد از بستن و باز کردن دوباره‌ی بازی دیده می‌شن.</span></div>`));
+  wrap.appendChild(map);
+
+  // ---- guide, read-only facts, account, about ----
+  const guide = el(`<section class="st2-card"><h2>📘 راهنما و اطلاعات</h2><button class="st2-link" type="button"><span>قوانین و آموزش بازی</span><i aria-hidden="true">←</i></button></section>`);
+  guide.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'tutorial'; render(); });
+  wrap.appendChild(guide);
+  wrap.appendChild(el(`<section class="st2-card st2-info" aria-label="اطلاعات نقشه، فقط برای دیدن"><div class="st2-ro">اطلاعات نقشه · فقط برای دیدن</div>
+    <div class="st2-kv"><span>خانه‌ها</span><b>${faNum(state.trackLength)}</b></div>
+    <div class="st2-kv"><span>خانه‌های ویژه</span><b>${faNum(state.obstacles.length)}</b></div>
+    <div class="st2-kv"><span>کلمه‌ها</span><b>${faNum(state.wordSource.length)}</b></div></section>`));
+  const accCard = el(`<section class="st2-card"><h2>👤 حساب</h2><button class="st2-link" type="button"><span>حساب و پروفایل من</span><i aria-hidden="true">←</i></button></section>`);
+  accCard.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'profile'; render(); });
+  wrap.appendChild(accCard);
+  wrap.appendChild(el(`<section class="st2-card"><h2>ℹ️ درباره</h2><a class="st2-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><i aria-hidden="true">←</i></a>
+    <div class="st2-credit" dir="ltr">Music: “Fun - Fun Music” by andriih (Pixabay Content License)</div></section>`));
+  wrap.appendChild(el(`<div class="st2-ver">نخ بده · نسخه‌ی ${faNum(String(self.NB_VERSION || '').replace(/^v/, ''))}</div>`));
+
+  // ---- restart notice: lists every map change that waits for a restart ----
+  const toast = el(`<div class="st2-toast" role="status" aria-live="polite" hidden><img src="assets/persian/characters/nakhi-b-front.webp" alt="" width="50" height="59"><span></span></div>`);
+  wrap.appendChild(toast);
+  const fit = () => {
+    wrap.style.paddingBottom = toast.hidden ? '' : `calc(${toast.offsetHeight + 30}px + env(safe-area-inset-bottom, 0px))`;
+  };
+  const paintNotice = () => {
+    const lite = savedLiteMap(), fx = savedMapFx(), items = [];
+    if(lite !== LITE_MAP) items.push(`نقشه‌ی سبک ${lite ? 'روشن' : 'خاموش'}`);
+    if(fx !== BOOT_MAP_FX_PREF) items.push(`انیمیشن‌های نقشه ${fx ? 'روشن' : 'خاموش'}`);
+    toast.hidden = !items.length;
+    if(items.length) toast.querySelector('span').textContent = `${items.join(' و ')} ذخیره شد. ${items.length > 1 ? 'این تغییرها' : 'این تغییر'} بعد از بستن و باز کردن دوباره‌ی بازی اعمال می‌شه.`;
+    fit();
+  };
+  // only right after a tap, and only if the notice now covers the row that was tapped
+  const keepVisible = (row) => {
+    if(toast.hidden) return;
+    const a = row.getBoundingClientRect(), t = toast.getBoundingClientRect();
+    const over = a.bottom - (t.top - 12);
+    if(over > 0) window.scrollBy({ top: over, behavior: st2Reduced() ? 'auto' : 'smooth' });
+  };
+  const onMapTap = (row, key, next) => {
+    LS.set(key, next);
     sfxTap();
-    toastHome('با بستن و باز کردن دوباره‌ی بازی اعمال می‌شود');
-    liteRow.setAttribute('aria-checked', String(!LITE_MAP));
-  });
-  mapCard.appendChild(liteRow);
-  const fxOn = LS.get('mapFx', null) === null ? !LITE_MAP : LS.get('mapFx', null) === true;
-  const fxRow = el(`<button class="set-switch" role="switch" aria-checked="${fxOn}"><span class="set-switch__lbl">انیمیشن‌های نقشه (فواره، آب، دود...)</span><span class="set-switch__knob" aria-hidden="true"></span></button>`);
-  fxRow.addEventListener('click', () => {
-    const next = fxRow.getAttribute('aria-checked') !== 'true';
-    LS.set('mapFx', next);
-    sfxTap();
-    toastHome('با بستن و باز کردن دوباره‌ی بازی اعمال می‌شود');
-    fxRow.setAttribute('aria-checked', String(next));
-  });
-  mapCard.appendChild(fxRow);
-  mapCard.appendChild(el(`<small class="set-hint">نقشه‌ی سبک حافظه‌ی کمتری می‌گیرد و روی گوشی‌های قدیمی روان‌تر است. جزئیات نقشه کمی کم‌تر دیده می‌شود. اگر بازی کند است یا بسته می‌شود، آن را روشن کن.</small>`));
-  wrap.appendChild(mapCard);
-
-  // ---- board facts ----
-  const infoCard = el(`<div class="team-card set-card"></div>`);
-  infoCard.appendChild(el(`<h2 class="set-card__title">اطلاعات نقشه</h2>`));
-  infoCard.appendChild(el(`<div class="set-stats">
-    <div class="set-stat"><b>${faNum(state.trackLength)}</b><span>خانه</span></div>
-    <div class="set-stat"><b>${faNum(state.obstacles.length)}</b><span>خانه‌ی ویژه</span></div>
-    <div class="set-stat"><b>${faNum(state.wordSource.length)}</b><span>کلمه</span></div>
-  </div>`));
-  wrap.appendChild(infoCard);
-
-  // the rules live on the tutorial screen; no second copy here
-  const learn = el(`<button class="team-card__add set-learn">قوانین و آموزش بازی</button>`);
-  learn.addEventListener('click', () => { state.screen = 'tutorial'; render(); });
-  wrap.appendChild(learn);
-
+    setSw(liteRow, savedLiteMap());
+    setSw(fxRow, savedMapFx());
+    paintNotice();
+    keepVisible(row);
+  };
+  liteRow.addEventListener('click', () => onMapTap(liteRow, 'liteMap', !savedLiteMap()));
+  fxRow.addEventListener('click', () => onMapTap(fxRow, 'mapFx', !savedMapFx()));
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(toast);
+  requestAnimationFrame(paintNotice);
+  paintNotice();
   return wrap;
 }
 
@@ -3301,8 +3304,10 @@ function buildProfileCard(){
 }
 
 // the avatar editor in its own window; changes (and anything bought in it) apply on «ثبت تغییرات»
-function openAvatarModal(){
-  const work = { p: loadProfile() };
+// base/onSave: edit a copy held by the profile sheet; the sheet saves it together with the name
+function openAvatarModal(base, onSave){
+  if(typeof onSave !== 'function') onSave = null;
+  const work = { p: onSave ? JSON.parse(JSON.stringify(base)) : loadProfile() };
   const before = JSON.stringify(work.p);
   const back = el(`<div class="pm-back" role="dialog" aria-modal="true" aria-label="شخصی‌سازی آواتار"></div>`);
   const sheet = el(`<div class="pm">
@@ -3320,6 +3325,7 @@ function openAvatarModal(){
   sheet.querySelector('.pm-btn--ghost').addEventListener('click', cancel);
   back.addEventListener('click', (e) => { if(e.target === back) cancel(); });
   sheet.querySelector('.pm-btn--save').addEventListener('click', () => {
+    if(onSave){ if(JSON.stringify(work.p) !== before) onSave(work.p); close(); return; }
     if(JSON.stringify(work.p) !== before){ saveProfile(work.p); sfxWin(); }
     close();
     if(state.screen === 'profile' || state.screen === 'onboard') render();
@@ -3329,49 +3335,185 @@ function openAvatarModal(){
   document.body.classList.add('pm-open');
 }
 
-// ---------------- PROFILE SCREEN ----------------
+// ---------------- PROFILE SCREEN (CL-0068) ----------------
+const MAP_STATS_ZERO = { games:0, rounds:0, correct:0, skip:0, best:0, cells:0 };
 function renderProfile(){
   const p = loadProfile(), s = p.stats;
-  const wrap = el(`<div class="setup-page prof"></div>`);
-  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand">پروفایل</div></div>`));
+  const signed = accountIsGoogle(), mail = signed ? (window.FB.account.email_() || window.FB.account.displayName() || '') : '';
+  const wrap = el(`<div class="st2-pg pf2"></div>`);
+  wrap.appendChild(st2Hud('پروفایل', `<div class="pf2-coin" aria-label="سکه‌ها: ${faNum(p.coins)}">🪙 ${faNum(p.coins)}</div>`));
 
-  wrap.appendChild(buildAccountCard());
-  wrap.appendChild(buildProfileCard());
+  // ---- who: cover, picture, name, account ----
+  const hero = el(`<section class="st2-card pf2-hero"><div class="pf2-ban"></div><div class="pf2-av"></div><div class="pf2-nm"></div><div class="pf2-st"></div><div class="pf2-acts"></div></section>`);
+  hero.querySelector('.pf2-ban').innerHTML = NBAvatar.cover(p.cover);
+  const av = hero.querySelector('.pf2-av'); av.innerHTML = avatarMarkup(p); av.style.cssText = frameStyle(p);
+  hero.querySelector('.pf2-nm').textContent = p.name || 'بازیکن';
+  const st = hero.querySelector('.pf2-st');
+  if(signed){ st.classList.add('ok'); st.innerHTML = '✓ حسابت وصله<span class="pf2-mail" dir="ltr"></span>'; st.querySelector('.pf2-mail').textContent = mail; }
+  else { st.classList.add('no'); st.textContent = accountReady() ? 'هنوز وارد حساب نشدی' : 'هنوز وارد حساب نشدی · برای ورود، اتصال به اینترنت لازم است.'; }
+  const acts = hero.querySelector('.pf2-acts');
+  const edit = el(`<button class="pf2-btn pf2-btn--gr" type="button">✏️ ویرایش پروفایل</button>`);
+  edit.addEventListener('click', () => openProfileSheet(edit));
+  acts.appendChild(edit);
+  if(!signed && accountReady()){
+    // email works everywhere, also inside the installed app; Google and Apple only on the web
+    const login = el(`<button class="pf2-btn" type="button">🔑 ورود به حساب</button>`);
+    login.addEventListener('click', () => { acc.err = ''; state.obReturn = 'profile'; state.obStep = IS_NATIVE ? 'email' : 'login'; state.screen = 'onboard'; render(); });
+    acts.appendChild(login);
+  }
+  wrap.appendChild(hero);
 
-  const shopBtn = el(`<button class="team-card__add set-learn prof-shopbtn">🛍️ رفتن به فروشگاه</button>`);
-  shopBtn.addEventListener('click', () => { state.screen = 'shop'; render(); });
-  wrap.appendChild(shopBtn);
+  // ---- best results in each mode ----
+  const ws = dailyStats(), hs = homoStats(), ns = ncStats();
+  const rec = [['🗺️', s.best, 'نقشه', 'بهترین راند'], ['🔤', ws.won, 'حدس کلمه', 'بردها'], ['🤔', hs.best, 'کدوم درسته', 'بهترین رکورد'], ['🧵', ns.best, 'نخ‌چین', 'بهترین رکورد']];
+  const recCard = el(`<section class="st2-card"><h2>🏆 رکوردهای من</h2></section>`);
+  if(rec.some(r => r[1] > 0)){
+    recCard.appendChild(el(`<div class="pf2-modes">${rec.map(([i, n, m, l]) => `<div class="pf2-m"><i aria-hidden="true">${i}</i><div><b>${faNum(n || 0)}</b><span>${m}</span><small>${l}</small></div></div>`).join('')}</div>`));
+  } else {
+    const em = el(`<div class="pf2-empty"><img src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true"><div><p>هنوز رکوردی نداری! اولین بازی رو شروع کن.</p><button class="pf2-btn pf2-btn--gr" type="button">بزن بریم</button></div></div>`);
+    em.querySelector('button').addEventListener('click', () => { state.screen = 'home'; render(); });
+    recCard.appendChild(em);
+  }
+  wrap.appendChild(recCard);
 
-  const total = s.correct + s.skip;
-  const acc = total ? Math.round(s.correct * 100 / total) : 0;
-  const stat = (n, l) => `<div class="set-stat"><b>${faNum(n)}</b><span>${l}</span></div>`;
-  const statsCard = el(`<div class="team-card set-card"></div>`);
-  statsCard.appendChild(el(`<h2 class="set-card__title">آمار من</h2>`));
-  statsCard.appendChild(el(`<div class="set-stats prof-stats">
-    ${stat(s.games, 'بازی کامل')}${stat(s.rounds, 'راند')}${stat(s.correct, 'کلمه‌ی درست')}
-    ${stat(s.best, 'بهترین راند')}${stat(acc, 'دقت (٪)')}${stat(s.cells, 'خانه جلو رفتی')}
-  </div>`));
-  if(!s.rounds) statsCard.appendChild(el(`<p class="prof-empty">هنوز راندی نبازی کرده‌ای. بعد از اولین راند، آمار اینجا ساخته می‌شود.</p>`));
-  wrap.appendChild(statsCard);
+  // ---- the map game: stats and badges ----
+  const total = s.correct + s.skip, accu = total ? Math.round(s.correct * 100 / total) : 0;
+  const got = PROFILE_BADGES.filter(b => b[2](p)).length;
+  const stat = (n, l) => `<div><b>${faNum(n)}</b><span>${l}</span></div>`;
+  wrap.appendChild(el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="pf2-sec">مخصوص بازی روی نقشه</div>
+    <div class="pf2-st6">${stat(s.games, 'بازی کامل')}${stat(s.rounds, 'راند')}${stat(s.correct, 'کلمه‌ی درست')}${stat(s.best, 'بهترین راند')}${stat(accu, 'دقت (٪)')}${stat(s.cells, 'خانه جلو رفتی')}</div>
+    <div class="pf2-bdh">نشان‌ها <small>${faNum(got)} از ${faNum(PROFILE_BADGES.length)}</small></div>
+    <div class="pf2-bd">${PROFILE_BADGES.map(([i, l, t]) => `<div class="${t(p) ? '' : 'no'}"><i aria-hidden="true">${i}</i>${l}</div>`).join('')}</div></section>`));
 
-  const badgeCard = el(`<div class="team-card set-card"></div>`);
-  badgeCard.appendChild(el(`<h2 class="set-card__title">نشان‌ها</h2>`));
-  const bg = el(`<div class="prof-badges"></div>`);
-  PROFILE_BADGES.forEach(([ico, label, test]) => {
-    const got = test(p);
-    bg.appendChild(el(`<div class="prof-badge ${got ? 'is-got' : ''}"><span>${ico}</span><b>${label}</b></div>`));
-  });
-  badgeCard.appendChild(bg);
-  wrap.appendChild(badgeCard);
-
-  wrap.appendChild(el(`<p class="prof-note">آمار فقط روی همین گوشی ذخیره می‌شود و از بازی‌های محلی ساخته می‌شود.</p>`));
-  const reset = el(`<button class="team-card__add set-learn prof-reset">پاک کردن آمار</button>`);
-  reset.addEventListener('click', () => {
-    if(!confirm('آمار و نشان‌ها پاک شود؟ نام و آواتار می‌ماند.')) return;
-    const q = loadProfile(); q.stats = { games:0, rounds:0, correct:0, skip:0, best:0, cells:0 }; saveProfile(q); render();
-  });
-  wrap.appendChild(reset);
+  const shop = el(`<button class="pf2-btn pf2-btn--cy pf2-mt" type="button">🛍️ رفتن به فروشگاه</button>`);
+  shop.addEventListener('click', () => { state.screen = 'shop'; render(); });
+  wrap.appendChild(shop);
+  wrap.appendChild(el(`<p class="pf2-note">اگه وارد حسابت باشی، آمار روی حسابت هم ذخیره می‌شه.</p>`));
+  const dz = el(`<button class="pf2-dz" type="button">🗑️ پاک کردن آمار بازی روی نقشه</button>`);
+  dz.addEventListener('click', () => openResetMapStats(dz));
+  wrap.appendChild(dz);
   return wrap;
+}
+
+// a modal layer that keeps focus inside and gives it back to the opener when it closes
+function pf2Layer(opener, onEsc){
+  const layer = el(`<div class="pf2-layer"><div class="pf2-dim"></div></div>`);
+  const prevOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
+  const keys = (e) => {
+    if(e.key === 'Escape'){ e.preventDefault(); onEsc(); return; }
+    if(e.key !== 'Tab') return;
+    const f = [...layer.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])')].filter(n => !n.disabled && n.offsetParent !== null);
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  };
+  layer.addEventListener('keydown', keys);
+  layer.querySelector('.pf2-dim').addEventListener('click', onEsc);
+  document.body.appendChild(layer);
+  return {
+    layer,
+    close(){
+      layer.remove();
+      document.documentElement.style.overflow = prevOverflow;
+      if(opener && opener.isConnected) opener.focus({ preventScroll: true });
+    }
+  };
+}
+
+// edit name and picture together; nothing is saved until «ثبت تغییرات»
+function openProfileSheet(opener){
+  let work = JSON.parse(JSON.stringify(loadProfile()));
+  const signed = accountIsGoogle(), mail = signed ? (window.FB.account.email_() || '') : '';
+  let L;
+  const cancel = () => L.close();
+  L = pf2Layer(opener, cancel);
+  const sheet = el(`<div class="pf2-sheet" role="dialog" aria-modal="true" aria-labelledby="pf2SheetT">
+    <div class="pf2-sh-h"><h3 id="pf2SheetT">ویرایش پروفایل</h3><button class="pf2-x" type="button" aria-label="بستن">✕</button></div>
+    <div class="pf2-sh-b">
+      <label class="pf2-lbl" for="pf2Name">اسمی که بقیه می‌بینن</label>
+      <input class="pf2-inp" id="pf2Name" type="text" maxlength="14" autocomplete="nickname" placeholder="مثلاً سارا" />
+      <div class="pf2-hint">این اسم بالای صفحه‌ی اول و برای بازیکن‌های آنلاین نشون داده می‌شه.</div>
+      <div class="pf2-err" role="alert" hidden></div>
+      <div class="pf2-opts"></div>
+      <button class="pf2-btn pf2-full" type="button" data-a="face">🎨 شخصی‌سازی کامل چهره</button>
+    </div>
+    <div class="pf2-sh-f"><button class="pf2-btn" type="button" data-a="cancel">انصراف</button><button class="pf2-btn pf2-btn--gr" type="button" data-a="save">ثبت تغییرات</button></div>
+  </div>`);
+  const nm = sheet.querySelector('#pf2Name'), err = sheet.querySelector('.pf2-err'), opts = sheet.querySelector('.pf2-opts');
+  nm.value = work.name || '';
+  nm.addEventListener('input', () => { err.hidden = true; });
+  const zoom = svg => svg.replace('viewBox="0 0 100 100"', 'viewBox="12 6 76 76"');
+  const paintOpts = () => {
+    opts.textContent = '';
+    const opt = (on, inner, label, fn) => {
+      const b = el(`<button class="pf2-opt ${on ? 'on' : ''}" type="button" aria-pressed="${on}">${inner}<span class="pf2-opt-l"></span></button>`);
+      b.querySelector('.pf2-opt-l').textContent = label;
+      b.addEventListener('click', () => { const i = [...opts.children].indexOf(b); fn(); sfxSelect(); paintOpts(); const n = opts.children[i]; if(n) n.focus({ preventScroll: true }); });
+      opts.appendChild(b);
+    };
+    opt(!work.photo && !work.avatar, `<span class="pf2-mini">${zoom(NBAvatar.svg(work.look))}</span>`, 'آواتار من', () => { work.photo = ''; work.avatar = ''; });
+    opt(false, '<b aria-hidden="true">🎲</b>', 'تصادفی', () => {
+      const Ls = NBAvatar.LISTS, r = n => Math.floor(Math.random() * n);
+      Object.keys(NBAvatar.DEFAULT_LOOK).forEach(k => { let v = 0; for(let t = 0; t < 12; t++){ v = r(Ls[k].length); if(!partPrice(k, v) || work.parts.includes(k + ':' + v)) break; v = 0; } work.look[k] = v; });
+      work.photo = ''; work.avatar = '';
+    });
+    const isUpload = work.photo && work.photo.startsWith('data:');
+    opt(isUpload, isUpload ? `<span class="pf2-mini"><img src="${work.photo}" alt=""></span>` : '<b aria-hidden="true">📷</b>', 'عکس خودم', () => {
+      const f = el(`<input type="file" accept="image/*" hidden>`);
+      f.addEventListener('change', () => {
+        const file = f.files && f.files[0]; if(!file) return;
+        photoFromFile(file).then(ph => { work.photo = ph; work.avatar = ''; paintOpts(); })
+          .catch(() => { err.textContent = 'این عکس باز نشد؛ یکی دیگه امتحان کن.'; err.hidden = false; });
+      });
+      document.body.appendChild(f); f.click(); setTimeout(() => f.remove(), 60000);
+    });
+    const ph = signed ? window.FB.account.photoURL() : '';
+    if(validPhoto(ph)) opt(work.photo === ph, `<span class="pf2-mini"><img src="${ph}" alt="" referrerpolicy="no-referrer"></span>`, 'عکس حسابم', () => { work.photo = ph; work.avatar = ''; });
+  };
+  paintOpts();
+  sheet.querySelector('[data-a="face"]').addEventListener('click', () => openAvatarModal(work, q => { work = q; paintOpts(); }));
+  if(signed){
+    const out = el(`<div class="pf2-out"><button class="pf2-outr" type="button"><span>خروج از حساب</span><small dir="ltr"></small></button></div>`);
+    out.querySelector('small').textContent = mail;
+    out.querySelector('button').addEventListener('click', accountSignOut);
+    sheet.querySelector('.pf2-sh-b').appendChild(out);
+  }
+  sheet.querySelector('.pf2-x').addEventListener('click', cancel);
+  sheet.querySelector('[data-a="cancel"]').addEventListener('click', cancel);
+  sheet.querySelector('[data-a="save"]').addEventListener('click', () => {
+    const name = nm.value.trim().slice(0, 14);
+    if(!name){ err.textContent = 'یه اسم بنویس تا بقیه بشناسنت.'; err.hidden = false; nm.focus(); return; }
+    if(NBSafety.bad(name)){ err.textContent = 'این اسم مناسب نیست. یه اسم دیگه بنویس.'; err.hidden = false; nm.focus(); return; }
+    work.name = name;
+    // anything that changed elsewhere meanwhile (coins earned online) is kept; only what this sheet edits is written
+    const q = loadProfile();
+    ['name', 'look', 'photo', 'avatar', 'cover', 'ring', 'parts', 'coins'].forEach(k => { if(work[k] !== undefined) q[k] = work[k]; });
+    saveProfile(q); LS.set('name', name); sfxWin();
+    L.close(); render();
+  });
+  L.layer.appendChild(sheet);
+  nm.focus({ preventScroll: true });
+}
+
+// the map stats only; everything else stays
+function openResetMapStats(opener){
+  let L;
+  const close = () => L.close();
+  L = pf2Layer(opener, close);
+  const dlg = el(`<div class="pf2-dlg" role="alertdialog" aria-modal="true" aria-labelledby="pf2DlgT" aria-describedby="pf2DlgD">
+    <h3 id="pf2DlgT">آمار نقشه پاک بشه؟</h3>
+    <div id="pf2DlgD"><p>این‌ها صفر می‌شن:</p><ul><li>آمار بازی روی نقشه (بازی، راند، کلمه‌ها، بهترین راند، دقت، خانه‌ها)</li><li>نشان‌های نقشه</li></ul>
+    <p>این‌ها می‌مونن: اسم، آواتار، سکه‌ها، خریدها و رکورد مودهای دیگه.</p><p class="pf2-small">اگه وارد حسابت هستی، از حسابت هم پاک می‌شه.</p></div>
+    <div class="pf2-row2"><button class="pf2-btn" type="button" data-a="no">نه، بی‌خیال</button><button class="pf2-btn pf2-btn--rd" type="button" data-a="yes">آره، پاک کن</button></div>
+  </div>`);
+  dlg.querySelector('[data-a="no"]').addEventListener('click', close);
+  dlg.querySelector('[data-a="yes"]').addEventListener('click', () => {
+    const q = loadProfile(); q.stats = Object.assign({}, MAP_STATS_ZERO); saveProfile(q);
+    L.close(); render();
+  });
+  L.layer.appendChild(dlg);
+  dlg.querySelector('[data-a="no"]').focus({ preventScroll: true });
 }
 
 // ---------------- TUTORIAL SCREEN ----------------
@@ -3466,7 +3608,7 @@ function renderTutorial(){
 
 // Screens you may leave with a visible control. The board is deliberately
 // excluded: a round in progress should not be abandoned by a stray tap.
-const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
+const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen)) return;
@@ -3477,7 +3619,11 @@ function attachBackButton(app){
 }
 function handleAppBack(){
   if(state.screen === 'splash' || state.screen === 'welcome') return true;
-  if(state.screen === 'onboard'){ if(state.obStep === 'email'){ acc.err = ''; state.obStep = 'login'; render(); } return true; }
+  if(state.screen === 'onboard'){
+    if(state.obStep === 'email'){ acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }
+    else if(state.obStep === 'login' && state.obReturn) obLeave();
+    return true;
+  }
   if(state.homeSheet){ state.homeSheet = false; render(); return true; }
   if(state.screen === 'daily' && dl.help){ dl.help = false; render(); return true; }
   if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
@@ -5166,7 +5312,7 @@ try {
   const seen = sessionStorage.getItem('nbIntro');
   if(state.screen === 'splash' && seen) state.screen = 'welcome';
 } catch(e){}
-window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !document.querySelector('.sp--over')) render(); });
+window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !introRun) render(); });
 
 // a soft tick on every button, except the ones that play their own game sound
 document.addEventListener('pointerdown', (e) => {
