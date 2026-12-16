@@ -3566,16 +3566,28 @@ button{ font-size:inherit; }
   .hm2 > .hm2-dots i.is-on{ width:22px; background:#F3D37A; }
 }
 
-/* ---- opening motion (1.2 s): the thread writes the original logo in and winds into the loading ring (driven from js) ---- */
+/* ---- opening motion (4 s, CL-0078): knitted curtains, Nakhi walks in, one striped strand becomes the ring (driven from js) ---- */
 .wl--intro2 .wl__logo, .wl--intro2 .wl__mascot, .wl--intro2 .ld__ring svg, .wl--intro2 .ld__pct, .wl--intro2 .ld__msg, .wl--intro2 .ld-tip{ animation:none; }
 .wl--intro2 .ld__orbit{ animation:ldSpin 7s linear infinite; }
 .wl__logo{ position:relative; }
-.wl__logo-comp{ position:absolute; inset:0; filter:drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
-.wl__logo-base{ position:absolute; inset:0; width:100%; height:100%; display:block; }
-.wl__logo-dot{ position:absolute; display:block; transform-origin:50% 70%; }
-.wl__logo-dot img{ width:100%; height:100%; display:block; }
-.wl__thread{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; overflow:visible; }
-.wl__logo-base{ -webkit-mask-size:220% 100%; mask-size:220% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; }
+.io{ position:fixed; inset:0; z-index:9000; overflow:hidden; touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+.io-bg{ position:absolute; inset:0; background:#0f5675 center 42% / cover no-repeat; }
+.io img{ position:absolute; display:block; max-width:none; pointer-events:none; }
+.io .io-open{ z-index:2; }
+.io .io-closed{ z-index:7; }
+.io-yarn{ position:fixed; inset:0; width:100%; height:100%; z-index:3; overflow:visible; pointer-events:none; }
+.io-shadow{ position:fixed; z-index:4; border-radius:50%; background:radial-gradient(closest-side, rgba(20,8,0,.55), rgba(20,8,0,0)); pointer-events:none; }
+.io .io-logo{ position:fixed; z-index:5; filter:drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
+.io .io-nk{ position:fixed; z-index:6; filter:drop-shadow(0 8px 10px rgba(0,0,0,.45)); transform-origin:50% 100%; }
+.io-skip{ position:fixed; z-index:9; left:calc(12px + env(safe-area-inset-left, 0px)); bottom:calc(14px + env(safe-area-inset-bottom, 0px)); min-height:48px; min-width:96px; padding:0 18px; border-radius:24px;
+  font:800 15px/1 'Vazirmatn',sans-serif; color:#4a1a06; background:rgba(255,248,230,.9); border:2.5px solid #4a1a06; box-shadow:0 3px 0 #4a1a06; opacity:0; pointer-events:none; cursor:pointer; }
+.io-skip.is-on{ pointer-events:auto; }
+.io-skip:focus-visible{ outline:3px solid #FFB12B; outline-offset:2px; }
+.io-skip:active{ transform:translateY(2px); box-shadow:0 1px 0 #4a1a06; }
+/* while the pictures download: the loading screen's own logo, one quiet line under it, and the skip button */
+.io--wait{ background:transparent; }
+.io-wait{ position:fixed; left:16px; right:16px; margin:0; text-align:center; font:700 14px/1.6 'Vazirmatn',sans-serif; color:rgba(255,248,230,.85); text-shadow:0 1px 3px rgba(0,0,0,.5); pointer-events:none; }
+.io-shield{ position:fixed; inset:0; z-index:9001; background:transparent; touch-action:none; }
 
 /* ---------- settings and profile (CL-0066 / CL-0068) ---------- */
 body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5,#0f5675 35%,#073047 70%,#041c2a); background-attachment:fixed; }
