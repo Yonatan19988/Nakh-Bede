@@ -1254,8 +1254,27 @@ function introSkipInput(box, skipBtn, t0, skip){
 // how long the count waits when the welcome screen opens with the motion
 function introCountDelay(){ return introReduced() ? 220 : introStat.assets === 'ready' ? INTRO_MS : 864e5; }   // still waiting: set when the wait ends
 
+// until the motion starts the logo is not shown: a tiny blurred copy of the closed curtains (inlined in the CSS) stands in from the first frame
+let introPreEl = null, introPreWrap = null;
+function introPre(wrap){
+  introPreWrap = wrap; wrap.classList.add('wl--pre'); introStat.preAt = Math.round(performance.now());
+  const W = innerWidth, H = innerHeight, C = INTRO_C;
+  const sc = Math.max(H / (C.h * (1 - C.cut)), (W / 2 + 4) / (C.waist - C.lIn)), cw = C.w * sc, ch = C.h * sc;
+  const el = document.createElement('div'); el.className = 'io-pre'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<i class="l" style="left:${-C.lIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px"></i><i class="r" style="left:${W - C.rIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px"></i>`;
+  document.body.appendChild(el); introPreEl = el;
+}
+// how: 'motion' (the full motion is now on top: drop the stand-ins once it covers them), 'fade' (plain loading screen: they fade out, the logo fades in), 'now'
+function introPreOff(how){
+  const w = introPreWrap, el = introPreEl; introPreWrap = introPreEl = null;
+  if(!w && !el) return;
+  introStat.preOff = how;
+  if(how === 'motion'){ setTimeout(() => { w && w.classList.remove('wl--pre'); el && el.remove(); }, 260); return; }
+  if(w){ w.classList.remove('wl--pre'); const l = w.querySelector('.wl__logo img'); if(l && how === 'fade') l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); }
+  if(el){ if(how === 'fade'){ el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), 240); } else el.remove(); }
+}
 function introPlay(wrap, onEnd, manual){
-  if(introReduced() || introStat.assets === 'ready') return introMotion(wrap, onEnd, manual);
+  if(introReduced() || introStat.assets === 'ready'){ const m = introMotion(wrap, onEnd, manual); introPreOff('motion'); return m; }
   introPreload();
   const q = (s) => wrap.querySelector(s);
   const logo = q('.wl__logo img');
@@ -1278,12 +1297,15 @@ function introPlay(wrap, onEnd, manual){
   const end = (restore, later) => {
     if(over) return; over = true;
     clearTimeout(msgT); clearTimeout(capT); unbind();
+    introPreOff(restore ? 'fade' : introStat.assets === 'ready' ? 'motion' : 'now');
     // not shown after all: stop the downloads, so they neither use the connection nor keep an older service worker busy (and a new one waiting)
     if(introStat.assets !== 'ready' && introAbort) introAbort.abort();
     // after a tap the layer stays a moment longer, invisible but still hit by taps (opacity, not visibility), so the tap's
     // own click lands on it; then the shield takes any further taps
     if(later){ box.style.opacity = '0'; setTimeout(() => { box.remove(); introShield(); }, 220); } else box.remove();
-    hide.forEach(e => { e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
+    // the motion is coming: what was hidden stays hidden until its layer fully covers the screen (no ghost through the fade)
+    const show = () => hide.forEach(e => { e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
+    if(!restore && introStat.assets === 'ready') setTimeout(show, 260); else show();
   };
   // no motion after all: the plain loading screen, and the count starts now
   const leave = (how) => {
@@ -1487,6 +1509,7 @@ function renderWelcome(){
   const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${again ? ' wl--static' : ''}"></div>`);
   if(intro){
     wrap.classList.add('wl--intro2');
+    if(!introReduced() && introStat.assets !== 'ready') introPre(wrap);
     introPending = true;
     requestAnimationFrame(() => { introPending = false; if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
   }

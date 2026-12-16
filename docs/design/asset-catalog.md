@@ -97,6 +97,7 @@ Add a row below for every file you put there.
 | `assets/persian/intro/curtain-right-closed.webp` | Opening motion: right curtain, closed (753×2089) | 316 KB | js/app.js |
 | `assets/persian/intro/curtain-left-open.webp` | Opening motion: left curtain tied back with its tassel (724×2172) | 211 KB | js/app.js |
 | `assets/persian/intro/curtain-right-open.webp` | Opening motion: right curtain tied back (724×2172) | 187 KB | js/app.js |
+| (inline in `css/styles.css`, `.io-pre .l` / `.io-pre .r`) | Opening motion: blurred stand-in for the closed curtains while they load (two 48×133 WebP q45 data URIs made from the closed curtains; v198) | 3.4 + 3.3 KB (9.2 KB CSS, 7.0 KB gzip) | css/styles.css, js/app.js (`introPre`) |
 
 ## Drawn in code
 
