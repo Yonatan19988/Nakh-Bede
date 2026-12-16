@@ -1173,85 +1173,257 @@ function stepHomeMap(dir){
   sfxTap(); render();
 }
 
-// ---------------- OPENING MOTION (1.2 s, silent): Nakhi B stands in his place on the loading screen from the first frame;
-// a yarn thread runs from his loose end, writes the original logo in from right to left, the logo's three original dots pop in,
-// then the thread winds once around him and becomes the loading ring. Nothing moves to a new place and the logo is the unchanged one.
-const INTRO_MS = 1200;
-const INTRO_DOTS = [[392, 427, 124, 130, 'splash-dot-3'], [691, 14, 136, 130, 'splash-dot-2'], [928, 47, 137, 131, 'splash-dot-1']];
+// ---------------- OPENING MOTION (4 s, silent; approved prototype CL-0078) ----------------
+// Knitted curtains open on the garden; Nakhi B walks to his place on one foot line with a contact shadow; one striped yarn strand
+// from his loose end winds once round him and settles into the loading ring's own groove. The logo is the unchanged original.
+// The motion starts only once the garden and the four curtain pictures are decoded: while they come, the loading screen shows its
+// logo and a small «در حال آماده‌سازی بازی…» line, for at most 6 s; then, or if a picture is broken, the plain loading screen.
+// The 9 s connection limit counts from the page's start and never waits for any of this.
+const INTRO_MS = 4000, INTRO_ARM_MS = 500, INTRO_SHIELD_MS = 350, INTRO_WAIT_MAX = 6000, LOAD_FAIL_MS = 9000;
+const CONN_T0 = Date.now();   // the connection attempt starts with the page (firebase.js loads right after this script)
+const INTRO_GARDEN = 'assets/persian/backgrounds/home/base-v2-c.webp';
+const INTRO_IMG = { lc: 'assets/persian/intro/curtain-left-closed.webp', rc: 'assets/persian/intro/curtain-right-closed.webp',
+  lo: 'assets/persian/intro/curtain-left-open.webp', ro: 'assets/persian/intro/curtain-right-open.webp' };
+// measured on the pictures (closed 753×2089, open 724×2172): where the cloth starts and ends, the narrowest reach of a closed half
+// from its outer edge, and the curled header rows lifted above the screen. The pictures are never stretched.
+const INTRO_C = { w: 753, h: 2089, lIn: 28, rIn: 725, waist: 453, cut: .07 };
+const INTRO_O = { w: 724, h: 2172, lIn: 16, rIn: 708 };
+const introStat = { assets: 'idle' };   // what the opening did, for the tests: pictures, wait, motion start, how it ended
+let introImgs = null, introAssets = null, introAbort = null;   // the decoded pictures stay in memory for the session
+const introSrc = {};   // picture path -> the decoded copy's address
+const introUrl = (src) => introSrc[src] || src;
+function introReduced(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+// started with the page, beside the connection attempt; never for reduced motion (nothing decorative is downloaded then)
+function introPreload(){
+  if(introAssets || introReduced()) return;
+  introStat.assets = 'loading'; introStat.assetsT0 = Math.round(performance.now());
+  // fetched, not loaded with <img>: a slow or stuck picture then never holds back the page's load event,
+  // so the service worker still registers on time. The motion draws these same decoded copies, never a half-loaded file.
+  introAbort = window.AbortController ? new AbortController() : null;
+  introAssets = introWorkerFree().then(() => Promise.all([INTRO_GARDEN, INTRO_IMG.lc, INTRO_IMG.rc, INTRO_IMG.lo, INTRO_IMG.ro].map(src =>
+    fetch(src, introAbort ? { signal: introAbort.signal } : {}).then(r => { if(!r.ok) throw new Error('http ' + r.status); return r.blob(); })
+      .then(bl => { const i = new Image(); i.decoding = 'async'; i.src = URL.createObjectURL(bl); introSrc[src] = i.src; return i.decode().then(() => i); })
+  ))).then(list => { introImgs = list; }).then(
+    () => { introStat.assets = 'ready'; introStat.assetsAt = Math.round(performance.now()); },
+    (e) => { introStat.assets = 'failed'; introStat.assetsAt = Math.round(performance.now()); introStat.assetsErr = String(e && e.name || e); });
+}
+// The first open after an update is still served by the older service worker, and a new one takes over only once the
+// old one has no request left open. So the pictures are not asked of an older worker: they wait (within the same 6 s)
+// for the new one to take over. With no worker, or the current one, they start at once.
+function introWorkerFree(){
+  const sw = navigator.serviceWorker, c = sw && sw.controller;
+  if(!c || !window.MessageChannel) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const sig = introAbort && introAbort.signal;
+    let done = false;
+    const go = () => { if(done) return; done = true; sw.removeEventListener('controllerchange', go); ok(); };
+    if(sig) sig.addEventListener('abort', () => { if(done) return; done = true; sw.removeEventListener('controllerchange', go); introStat.oldWorker = true; no(new DOMException('', 'AbortError')); });
+    const ch = new MessageChannel(); const t = setTimeout(go, 400);   // an older worker that does not answer: go ahead
+    ch.port1.onmessage = (e) => {
+      clearTimeout(t);
+      if(e.data === window.NB_VERSION) return go();
+      introStat.oldWorker = true; sw.addEventListener('controllerchange', go);
+    };
+    try { c.postMessage('version', [ch.port2]); } catch(e){ go(); }
+  });
+}
+// after an overlay goes, a short invisible shield takes the rest of a burst of taps, so none lands on what comes next
+function introShield(){
+  const s = document.createElement('div'); s.className = 'io-shield'; s.setAttribute('aria-hidden', 'true');
+  const eat = (e) => { e.preventDefault(); e.stopPropagation(); introStat.shielded = (introStat.shielded || 0) + 1; };
+  ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(t => s.addEventListener(t, eat, true));
+  document.body.appendChild(s); setTimeout(() => s.remove(), INTRO_SHIELD_MS);
+}
+// a tap (not a drag) anywhere, the button, or Esc skips — but only after the first half second
+function introSkipInput(box, skipBtn, t0, skip){
+  const armed = () => performance.now() - t0 >= INTRO_ARM_MS;
+  let down = null;
+  box.addEventListener('pointerdown', (e) => { if(e.target === skipBtn) return; down = armed() ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
+  box.addEventListener('pointerup', (e) => {
+    if(e.target === skipBtn || !down) return;
+    const ok = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14 && performance.now() - down.t < 700; down = null;
+    if(ok) skip();
+  }, true);
+  box.addEventListener('pointercancel', () => { down = null; }, true);
+  box.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if(e.target === skipBtn && armed()) skip(); }, true);
+  const onKey = (e) => { if(e.key === 'Escape' && armed()){ e.preventDefault(); skip(); } };
+  document.addEventListener('keydown', onKey, true);
+  const arm = setTimeout(() => skipBtn.classList.add('is-on'), INTRO_ARM_MS);
+  return () => { clearTimeout(arm); document.removeEventListener('keydown', onKey, true); };
+}
+// how long the count waits when the welcome screen opens with the motion
+function introCountDelay(){ return introReduced() ? 220 : introStat.assets === 'ready' ? INTRO_MS : 864e5; }   // still waiting: set when the wait ends
+
 function introPlay(wrap, onEnd, manual){
+  if(introReduced() || introStat.assets === 'ready') return introMotion(wrap, onEnd, manual);
+  introPreload();
   const q = (s) => wrap.querySelector(s);
-  const box = q('.wl__logo'), img = box && box.querySelector('img'), nk = q('.wl__mascot img'), ring = q('.ld__ring');
+  const logo = q('.wl__logo img');
+  const hide = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip, .ld__nk'), q('.ld__ring')].filter(Boolean);
+  hide.forEach(e => e.style.opacity = '0');
+  wrap.classList.add('wl--intro2');
+  const t0 = performance.now(); introStat.waitAt = Math.round(t0);
+  const box = document.createElement('div');
+  box.className = 'io io--wait';
+  box.innerHTML = `<p class="io-wait" role="status"></p><button type="button" class="io-skip">رد کردن</button>`;
+  document.body.appendChild(box);
+  const msg = box.querySelector('.io-wait'), skipBtn = box.querySelector('.io-skip');
+  if(logo){ const r = logo.getBoundingClientRect(); msg.style.top = `${Math.round(r.bottom + 10)}px`; }
+  skipBtn.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: INTRO_ARM_MS + 200, fill: 'both' });
+  // the line comes after 0.7 s, so a short wait does not flash it; it is set once, so a screen reader reads it once
+  const msgT = setTimeout(() => { msg.textContent = 'در حال آماده‌سازی بازی…'; msg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' }); }, 700);
+  const capT = setTimeout(() => leave('cap'), INTRO_WAIT_MAX);
+  let over = false;
+  const run = { waiting: true, anims: [], sync(){}, stop(){ end(false); } };
+  const end = (restore, later) => {
+    if(over) return; over = true;
+    clearTimeout(msgT); clearTimeout(capT); unbind();
+    // not shown after all: stop the downloads, so they neither use the connection nor keep an older service worker busy (and a new one waiting)
+    if(introStat.assets !== 'ready' && introAbort) introAbort.abort();
+    // after a tap the layer stays a moment longer, invisible but still hit by taps (opacity, not visibility), so the tap's
+    // own click lands on it; then the shield takes any further taps
+    if(later){ box.style.opacity = '0'; setTimeout(() => { box.remove(); introShield(); }, 220); } else box.remove();
+    hide.forEach(e => { e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
+  };
+  // no motion after all: the plain loading screen, and the count starts now
+  const leave = (how) => {
+    if(over) return;
+    introStat.end = 'wait-' + how; introStat.endAt = Math.round(performance.now());
+    end(true, how === 'skip');
+    loadT0 = Date.now(); loadTipAt = loadT0 + 600;
+    onEnd && onEnd();
+  };
+  const unbind = introSkipInput(box, skipBtn, t0, () => leave('skip'));
+  introAssets.then(() => {
+    if(over) return;
+    if(introStat.assets !== 'ready'){ leave('asset-error'); return; }
+    end(false);
+    if(!wrap.isConnected) return;
+    loadT0 = Date.now() + INTRO_MS; loadTipAt = loadT0 + 600;
+    const m = introMotion(wrap, onEnd, manual, true);
+    Object.assign(run, { waiting: false, anims: m.anims, sync: m.sync, finish: m.finish, stop: m.stop });
+  });
+  return run;
+}
+
+function introMotion(wrap, onEnd, manual, fadeIn){
+  const q = (s) => wrap.querySelector(s);
+  const logo = q('.wl__logo img'), nk = q('.ld__nk img'), ring = q('.ld__ring');
   const fades = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip')];
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const anims = [];
+  const anims = [], timers = [];
   const A = (el, kf, o) => { if(!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: 'ease-out' }, o)); anims.push(a); return a; };
   wrap.classList.add('wl--intro2');
-  if(reduce || !box || !img || !nk || !ring){
-    // no travelling thread: the logo and Nakhi stand still, the ring and the words fade in
+  const t0 = performance.now(); introStat.motionAt = Math.round(t0);
+  if(introReduced() || !logo || !nk || !ring){
+    // no motion: the ring and the words fade in, nothing decorative is shown
     fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
-    const t = setTimeout(() => { onEnd && onEnd(); }, 220);
-    return { anims, stop(){ clearTimeout(t); } };
+    timers.push(setTimeout(() => { introStat.end = 'reduced'; onEnd && onEnd(); }, 220));
+    return { anims, sync(){}, stop(){ timers.forEach(clearTimeout); } };
   }
-  // the logo is drawn as its base plus its three original dots, so the dots can pop in; the same picture as splash-full
-  const pc = (x, y, w, h) => `left:${x / 11.38}%;top:${y / 5.9}%;width:${w / 11.38}%;height:${h / 5.9}%`;
-  const comp = document.createElement('div');
-  comp.className = 'wl__logo-comp';
-  comp.innerHTML = `<img class="wl__logo-base" src="assets/splash-base.webp" alt="" decoding="async">` +
-    INTRO_DOTS.map(([x, y, w, h, s]) => `<span class="wl__logo-dot" style="${pc(x, y, w, h)}"><img src="assets/${s}.webp" alt="" decoding="async"></span>`).join('');
-  img.style.visibility = 'hidden';
-  box.appendChild(comp);
-  const base = comp.querySelector('.wl__logo-base'), dots = [...comp.querySelectorAll('.wl__logo-dot')];
-  // geometry, in page pixels
+  const W = innerWidth, H = innerHeight;
   const R = (e) => e.getBoundingClientRect();
-  const n = R(nk), l = R(box), rg = R(ring);
-  const sx = n.left + n.width * .04, sy = n.top + n.height * .91;          // the outer edge of Nakhi's loose loop of yarn
-  const cx = rg.left + rg.width / 2, cy = rg.top + rg.height / 2, r = rg.width / 220 * 92;
-  const by = l.top + l.height * .93;                                        // the logo's baseline
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'wl__thread'); svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
-  const up = `M${sx} ${sy} C ${sx - 34} ${sy - 4}, ${rg.left - 16} ${cy + 26}, ${rg.left - 4} ${cy - 10} S ${rg.left + 18} ${rg.top - 4}, ${l.right - l.width * .02} ${by}`;
-  const write = ` L ${l.left + l.width * .03} ${by}`;
-  const wind = `M${sx} ${sy} C ${sx - 26} ${sy - 2}, ${cx - r - 10} ${cy + r * .45}, ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} A ${r} ${r} 0 1 1 ${cx - r} ${cy}`;
-  svg.innerHTML = `<defs><linearGradient id="wlThG" gradientUnits="userSpaceOnUse" x1="${sx}" y1="${sy}" x2="${l.left}" y2="${l.top}"><stop offset="0" stop-color="#F2A81E"/><stop offset=".55" stop-color="#FFB12B"/><stop offset="1" stop-color="#F7A81B"/></linearGradient>
-    <linearGradient id="wlThR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB12B"/><stop offset=".35" stop-color="#2bb3a3"/><stop offset=".68" stop-color="#C8325B"/><stop offset="1" stop-color="#FFB12B"/></linearGradient></defs>
-    <g class="wl__th-a"><path d="${up + write}" stroke="#7a3d05" stroke-width="6"/><path d="${up + write}" stroke="url(#wlThG)" stroke-width="3.6"/></g>
-    <g class="wl__th-b"><path d="${wind}" stroke="#4a1a06" stroke-width="7"/><path d="${wind}" stroke="url(#wlThR)" stroke-width="4.4"/></g>`;
-  svg.querySelectorAll('path').forEach(p => { p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); });
-  document.body.appendChild(svg);
-  const ga = svg.querySelector('.wl__th-a'), gb = svg.querySelector('.wl__th-b');
-  const measure = document.createElementNS(ns, 'path'); measure.setAttribute('d', up); svg.appendChild(measure);
-  const lUp = measure.getTotalLength(); measure.remove();
-  const lAll = ga.querySelector('path').getTotalLength(), lWind = gb.querySelector('path').getTotalLength();
-  const kUp = lUp / lAll;
-  const T = INTRO_MS;
-  A(ring, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, pseudoElement: '::before' });
-  // Nakhi B: a soft pop about his feet, and a little hop when the dots land
-  nk.style.transformOrigin = '50% 100%';
-  A(nk, [{ transform: 'scale(.86)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 300 });
-  A(nk, [{ translate: '0 0' }, { translate: '0 -5px', offset: .4 }, { translate: '0 0' }], { duration: 260, delay: 900, easing: 'ease-in-out', composite: 'add' });
-  // the thread: up from his yarn to the logo's right end (0.10–0.45 s), then along the baseline, right to left (0.45–0.85 s)
-  ga.querySelectorAll('path').forEach(p => {
-    p.style.strokeDasharray = `${lAll} ${lAll}`;
-    A(p, [{ strokeDashoffset: lAll, offset: 0 }, { strokeDashoffset: lAll * (1 - kUp), offset: .35 / .75 }, { strokeDashoffset: 0 }], { duration: 750, delay: 100, easing: 'linear' });
-  });
-  A(ga, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 860, easing: 'ease-in' });
-  // the logo is uncovered behind the thread's head, right to left
-  A(comp, [{ filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))' }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,0))', offset: .55 }, { filter: 'drop-shadow(0 12px 22px rgba(0,0,0,.5))' }], { duration: 600, delay: 450, easing: 'ease-in' });
-  const G = 'linear-gradient(90deg,transparent 0 45%,#000 55% 100%)';
-  A(base, [{ maskImage: G, webkitMaskImage: G, maskPosition: '0% 0', webkitMaskPosition: '0% 0' },
-           { maskImage: G, webkitMaskImage: G, maskPosition: '100% 0', webkitMaskPosition: '100% 0', offset: .999 },
-           { maskImage: 'none', webkitMaskImage: 'none', maskPosition: '100% 0', webkitMaskPosition: '100% 0' }], { duration: 400, delay: 450, easing: 'linear' });
-  // the three original dots pop into place as the word completes
-  dots.forEach((d, i) => A(d, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.25)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 180, delay: 760 + i * 70, easing: 'cubic-bezier(.2,1.4,.4,1)' }));
-  // the thread winds once around Nakhi and becomes the loading ring (0.85–1.2 s), then hands over to the real ring
-  gb.querySelectorAll('path').forEach(p => { p.style.strokeDasharray = `${lWind} ${lWind}`; A(p, [{ strokeDashoffset: lWind }, { strokeDashoffset: 0 }], { duration: 350, delay: 850, easing: 'ease-in-out' }); });
-  A(gb, [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 550, delay: 850, easing: 'linear' });
-  fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: 950 }));
-  const end = () => { clearTimeout(t1); svg.remove(); comp.remove(); img.style.visibility = ''; anims.forEach(a => a.cancel()); };   // wl--intro2 stays: taking it off would restart the page-entrance animations
-  const t1 = manual ? 0 : setTimeout(() => { end(); onEnd && onEnd(); }, T + 220);
-  return { anims, svg, stop: end };
+  const L = R(logo), N = R(nk), G = R(ring);
+  const cx = G.left + G.width / 2, cy = G.top + G.height / 2, sw = G.width / 220, r = 92 * sw;
+  const place = (b) => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
+  // closed: tall enough to cover the screen and to meet in the middle with room to spare; open: as tall as the screen, outer edge on the screen edge
+  const C = INTRO_C, O = INTRO_O;
+  const sc = Math.max(H / (C.h * (1 - C.cut)), (W / 2 + 4) / (C.waist - C.lIn)), so = H / O.h;
+  const cw = C.w * sc, ch = C.h * sc, ow = O.w * so, oh = O.h * so;
+  const box = document.createElement('div');
+  box.className = 'io';
+  box.innerHTML = `<div class="io-bg" style="background-image:url('${introUrl(INTRO_GARDEN)}')"></div>
+    <img class="io-open" src="${introUrl(INTRO_IMG.lo)}" alt="" style="left:${-O.lIn * so}px;top:0;width:${ow}px;height:${oh}px">
+    <img class="io-open" src="${introUrl(INTRO_IMG.ro)}" alt="" style="left:${W - O.rIn * so}px;top:0;width:${ow}px;height:${oh}px">
+    <svg class="io-yarn" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>
+    <div class="io-shadow"></div>
+    <img class="io-logo" src="${logo.getAttribute('src')}" alt="" style="${place(L)}">
+    <img class="io-nk" src="${nk.getAttribute('src')}" alt="" style="${place(N)}">
+    <img class="io-closed" src="${introUrl(INTRO_IMG.lc)}" alt="" style="left:${-C.lIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
+    <img class="io-closed" src="${introUrl(INTRO_IMG.rc)}" alt="" style="left:${W - C.rIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
+    <button type="button" class="io-skip">رد کردن</button>`;
+  document.body.appendChild(box);
+  if(fadeIn) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
+  const $ = (s) => box.querySelector(s), $$ = (s) => box.querySelectorAll(s);
+  const bg = $('.io-bg'), mLogo = $('.io-logo'), mNk = $('.io-nk'), yarn = $('.io-yarn'), skipBtn = $('.io-skip'), shadow = $('.io-shadow');
+  const [lc, rc] = $$('.io-closed'), [lo, ro] = $$('.io-open');
+
+  const E = 'cubic-bezier(.55,0,.25,1)';
+  // 0 – 1.2 s: the closed curtains draw aside (a little gathered), and the tied-back drapes are left at the edges; the logo comes up
+  lc.style.transformOrigin = '0 30%'; rc.style.transformOrigin = '100% 30%';
+  A(lc, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .08 }, { transform: 'translateX(-38%) scaleX(.9)', opacity: 1, offset: .62 }, { transform: 'translateX(-62%) scaleX(.86)', opacity: 0 }], { duration: 1200, easing: E });
+  A(rc, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .08 }, { transform: 'translateX(38%) scaleX(.9)', opacity: 1, offset: .62 }, { transform: 'translateX(62%) scaleX(.86)', opacity: 0 }], { duration: 1200, easing: E });
+  A(lo, [{ transform: 'translateX(-14%)' }, { transform: 'translateX(-14%)', offset: .35 }, { transform: 'none' }], { duration: 1200, easing: E });
+  A(ro, [{ transform: 'translateX(14%)' }, { transform: 'translateX(14%)', offset: .35 }, { transform: 'none' }], { duration: 1200, easing: E });
+  A(mLogo, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 0, transform: 'scale(.94)', offset: .4 }, { opacity: 1, transform: 'none' }], { duration: 1100, easing: 'ease-out' });
+  // 1.2 – 2.4 s: Nakhi steps out beside the right drape and walks to his place; his feet keep one line and a contact shadow stays under them
+  const feet = N.top + N.height * .985;
+  const startX = W - ow * .42 - N.width * .55 - N.left;
+  const steps = [0, .22, .4, .58, .76, .9, 1];
+  const sh = (dx, o) => ({ transform: `translate(${dx}px,0)`, opacity: o });
+  shadow.style.cssText = `left:${N.left + N.width * .14}px;top:${feet - N.height * .06}px;width:${N.width * .72}px;height:${N.height * .12}px`;
+  A(mNk, [
+    { opacity: 0, transform: `translate(${startX + N.width * .3}px,0) scale(.96)` },
+    { opacity: 1, transform: `translate(${startX}px,0) rotate(-6deg)` },
+    { opacity: 1, transform: `translate(${startX}px,0) rotate(-2deg)` },
+    { opacity: 1, transform: `translate(${startX * .62}px,-3px) rotate(2deg)` },
+    { opacity: 1, transform: `translate(${startX * .3}px,0) rotate(-2deg)` },
+    { opacity: 1, transform: `translate(${startX * .08}px,-2px) rotate(1deg)` },
+    { opacity: 1, transform: 'none' }].map((k, i) => Object.assign(k, { offset: steps[i] })), { duration: 1200, delay: 1200, easing: 'ease-in-out' });
+  A(shadow, [sh(startX + N.width * .3, 0), sh(startX, 1), sh(startX, 1), sh(startX * .62, .9), sh(startX * .3, 1), sh(startX * .08, .95), sh(0, 1)].map((k, i) => Object.assign(k, { offset: steps[i] })), { duration: 1200, delay: 1200, easing: 'ease-in-out' });
+  A(shadow, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 3500, fill: 'forwards' });
+  // 2.4 – 3.35 s: one striped strand leaves the loose yarn by his feet and winds once round him into the ring
+  const sx = N.left + N.width * .04, sy = N.top + N.height * .91;
+  const ex = cx - r * Math.cos(Math.PI / 4), ey = cy + r * Math.sin(Math.PI / 4);   // joins the circle at its lower left
+  const d = `M${sx} ${sy} C ${sx - 18} ${sy + 6}, ${ex - 16} ${ey + 14}, ${ex} ${ey} A ${r} ${r} 0 1 1 ${cx + r * Math.cos(Math.PI / 4)} ${cy - r * Math.sin(Math.PI / 4)} A ${r} ${r} 0 1 1 ${ex} ${ey}`;
+  const seg = 26 * sw;   // gold, teal and crimson lengths one after another, the real ring's colours
+  const stripe = (c, i) => `<path class="io-col" d="${d}" stroke="${c}" stroke-width="${(13 * sw).toFixed(2)}" stroke-dasharray="${seg.toFixed(1)} ${(seg * 2).toFixed(1)}" stroke-dashoffset="${(-seg * i).toFixed(1)}" stroke-linecap="butt"/>`;
+  const knit = (c, o, w, t) => `<path d="${d}" stroke="${c}" stroke-opacity="${o}" stroke-width="${(w * sw).toFixed(2)}" stroke-dasharray="${(2 * sw).toFixed(1)} ${(4 * sw).toFixed(1)}" stroke-linecap="butt"${t ? ` transform="translate(${(-1.4 * sw).toFixed(1)} ${(-1.4 * sw).toFixed(1)})"` : ''}/>`;
+  yarn.innerHTML = `<defs><mask id="ioMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path class="io-draw" d="${d}" stroke="#fff" stroke-width="${(26 * sw).toFixed(2)}"/></mask></defs>
+    <g class="io-g"><g class="io-strand" mask="url(#ioMask)"><path class="io-edge" d="${d}" stroke="#4a1a06" stroke-width="${(19 * sw).toFixed(2)}"/>
+    ${['#FFB12B', '#2bb3a3', '#C8325B'].map(stripe).join('')}${knit('#4a1a06', .3, 12)}${knit('#fff', .35, 3, 1)}</g>
+    <circle class="io-groove" style="opacity:0" cx="${cx}" cy="${cy}" r="${r}" stroke="rgba(255,255,255,.1)" stroke-width="${(16 * sw).toFixed(2)}"/></g>`;
+  yarn.querySelectorAll('path, circle').forEach(p => { p.setAttribute('fill', 'none'); if(!p.getAttribute('stroke-linecap')) p.setAttribute('stroke-linecap', 'round'); });
+  const g = yarn.querySelector('.io-g'), draw = yarn.querySelector('.io-draw');
+  { const len = draw.getTotalLength(); draw.style.strokeDasharray = `${len} ${len}`; A(draw, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 950, delay: 2400, easing: 'cubic-bezier(.4,0,.3,1)' }); }
+  // 3.5 – 4 s: the strand thins to the groove's width and fades into it while the real track and count appear;
+  // the drapes leave sideways and the garden fades; the logo and Nakhi stay exactly where the loading screen has them
+  A(yarn.querySelector('.io-groove'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 3500, fill: 'forwards' });
+  A(yarn.querySelector('.io-strand'), [{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 3500, easing: 'ease-in-out', fill: 'forwards' });
+  yarn.querySelectorAll('.io-edge, .io-col').forEach(p => A(p, [{ strokeWidth: p.getAttribute('stroke-width') }, { strokeWidth: (16 * sw * (p.classList.contains('io-edge') ? 1 : .7)).toFixed(2) }], { duration: 450, delay: 3500, easing: 'ease-in-out', fill: 'forwards' }));
+  A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 3500, easing: 'ease-in-out', fill: 'forwards' });
+  A(lo, [{ transform: 'none' }, { transform: 'translateX(-105%)' }], { duration: 450, delay: 3500, easing: 'ease-in', fill: 'forwards' });
+  A(ro, [{ transform: 'none' }, { transform: 'translateX(105%)' }], { duration: 450, delay: 3500, easing: 'ease-in', fill: 'forwards' });
+  fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 3500 }));
+  A(ring, [{ opacity: 0 }, { opacity: 0, offset: .875 }, { opacity: 1 }], { duration: 4000, pseudoElement: '::before' });
+  A(skipBtn, [{ opacity: 0 }, { opacity: 0, offset: .999 }, { opacity: 1 }], { duration: INTRO_ARM_MS + 200, easing: 'linear' });
+  A(skipBtn, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 3500, fill: 'forwards' });
+
+  // the loading screen can still settle under the overlay (its fonts arrive): the copies and the strand follow it, on resize and when fonts are ready
+  let done = false;
+  const sync = () => {
+    if(done) return;
+    const l = R(logo), n = R(nk), gr = R(ring);
+    mLogo.style.cssText = place(l); mNk.style.cssText = place(n);
+    g.setAttribute('transform', `translate(${gr.left + gr.width / 2 - cx} ${gr.top + gr.height / 2 - cy})`);
+    shadow.style.left = `${n.left + n.width * .14}px`; shadow.style.top = `${n.top + n.height * .925}px`;
+  };
+  addEventListener('resize', sync);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
+  const cleanup = () => { timers.forEach(clearTimeout); timers.length = 0; removeEventListener('resize', sync); unbind(); box.remove(); anims.forEach(a => a.cancel()); anims.length = 0; };
+  const finish = (how) => {
+    if(done) return; done = true;
+    introStat.end = how; introStat.endAt = Math.round(performance.now());
+    if(how === 'skip'){
+      if(loadT0 > Date.now()){ loadT0 = Date.now(); loadTipAt = loadT0 + 600; }   // the count starts now; the connection limit is not touched
+      anims.forEach(a => a.pause());
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'both' });
+      fades.forEach(f => f.animate([{ opacity: getComputedStyle(f).opacity }, { opacity: 1 }], { duration: 200, fill: 'none' }));
+      timers.push(setTimeout(() => { cleanup(); introShield(); onEnd && onEnd(); }, 220));
+    } else { cleanup(); onEnd && onEnd(); }
+  };
+  const unbind = introSkipInput(box, skipBtn, t0, () => finish('skip'));
+  if(!manual) timers.push(setTimeout(() => finish('end'), INTRO_MS));
+  return { anims, finish, sync, stop(){ if(!done){ done = true; cleanup(); } } };
 }
 let introRun = null;   // the opening motion while it plays: nothing re-renders the loading screen under it
 
@@ -1276,7 +1448,13 @@ function loadingProgress(){
 function loadingTick(){
   const box = document.querySelector('.ld');
   if(state.screen !== 'welcome'){ clearInterval(loadTimer); loadTimer = null; return; }
-  if(introRun) return;                                      // the opening motion is still playing
+  // the connection limit counts from the page's start; neither the motion nor the wait for its pictures holds error C back
+  if(!loadFailed && Date.now() - CONN_T0 > LOAD_FAIL_MS && !accountReady()){
+    loadFailed = true;
+    if(introRun){ introRun.stop(); introRun = null; }
+    render(); return;
+  }
+  if(introRun) return;                                      // the opening motion (or the wait for its pictures) is still on
   const k = loadingProgress();
   if(box){
     box.style.setProperty('--k', k.toFixed(3));
@@ -1290,7 +1468,6 @@ function loadingTick(){
     tip.querySelector('span').textContent = '💡 ' + LOAD_TIPS[loadTip]; tip.classList.add('is-in');
   }
   if(k >= 1){ clearInterval(loadTimer); loadTimer = null; setTimeout(loadingDone, 250); return; }
-  if(!loadFailed && Date.now() - loadT0 > 9000 && !accountReady()){ loadFailed = true; render(); }
 }
 function loadingDone(){
   if(state.screen !== 'welcome') return;
@@ -1299,18 +1476,19 @@ function loadingDone(){
   render();
 }
 function profileNeedsSetup(){ return !loadProfile().name; }
-let welcomeShown = false, welcomeIntro = false;
+let welcomeShown = false, welcomeIntro = false, introPending = false;   // pending: drawn, starts on the next frame
 function renderWelcome(){
   if(introRun){ introRun.stop(); introRun = null; }
   const intro = welcomeIntro && !loadFailed; welcomeIntro = false;
   const again = welcomeShown && !intro; welcomeShown = true;
-  // while the opening motion plays the count waits; it starts as the ring appears (the same rule as before, now 1.2 s)
-  if(!loadT0){ loadT0 = Date.now() + (intro ? INTRO_MS : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
+  // while the opening motion plays (or waits for its pictures) the count waits; it starts as the ring appears
+  if(!loadT0){ loadT0 = Date.now() + (intro ? introCountDelay() : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
   if(!loadTimer) loadTimer = setInterval(loadingTick, 60);
   const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${again ? ' wl--static' : ''}"></div>`);
   if(intro){
     wrap.classList.add('wl--intro2');
-    requestAnimationFrame(() => { if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
+    introPending = true;
+    requestAnimationFrame(() => { introPending = false; if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
   }
   // the logo on top; under it a thick ring of yarn fills around Nakhi while the logo's three dots circle him
   wrap.appendChild(el(`<div class="wl__brand"><div class="wl__logo"><img src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async"></div></div>`));
@@ -5312,7 +5490,10 @@ try {
   const seen = sessionStorage.getItem('nbIntro');
   if(state.screen === 'splash' && seen) state.screen = 'welcome';
 } catch(e){}
-window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !introRun) render(); });
+// the opening motion's pictures start downloading now, beside the connection attempt — only when the motion will play
+if(state.screen === 'splash') introPreload();
+// not while the opening runs or is about to start: a redraw then would drop it (a fast sign-in can land before its first frame)
+window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !introRun && !introPending) render(); });
 
 // a soft tick on every button, except the ones that play their own game sound
 document.addEventListener('pointerdown', (e) => {

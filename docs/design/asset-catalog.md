@@ -15,10 +15,10 @@ The code and the service worker load these by path, so they stay where they are.
 | `assets/mascot-laugh.webp` | Nakhi laughing, for wins | 88 KB | js/app.js, sw.js |
 | `assets/logo.webp` | The «نخ بده» logo | 76 KB | index.html, js/app.js, sw.js |
 | `assets/splash-full.webp` | Splash logo, complete | 139 KB | css/styles.css, js/app.js, sw.js |
-| `assets/splash-base.webp` | Splash logo without its three dots | 117 KB | js/app.js, sw.js |
-| `assets/splash-dot-1.webp` | Splash dot 1 (thrown by Nakhi) | 8 KB | js/app.js (built from `splash-dot-N`), sw.js |
-| `assets/splash-dot-2.webp` | Splash dot 2 | 8 KB | js/app.js, sw.js |
-| `assets/splash-dot-3.webp` | Splash dot 3 | 7 KB | js/app.js, sw.js |
+| `assets/splash-base.webp` | Splash logo without its three dots | 117 KB | sw.js (not drawn since v197) |
+| `assets/splash-dot-1.webp` | Splash dot 1 (thrown by Nakhi) | 8 KB | sw.js (not drawn since v197) |
+| `assets/splash-dot-2.webp` | Splash dot 2 | 8 KB | sw.js (not drawn since v197) |
+| `assets/splash-dot-3.webp` | Splash dot 3 | 7 KB | sw.js (not drawn since v197) |
 | `assets/card-word.webp` | Word card face | 12 KB | js/app.js, sw.js |
 | `assets/card-action.webp` | Action card face | 14 KB | js/app.js, sw.js |
 | `assets/card-back.webp` | Card back | 21 KB | js/app.js, sw.js |
@@ -93,6 +93,10 @@ Add a row below for every file you put there.
 | `assets/persian/mode-cards/card-homo-parvin.webp` | «کدوم درسته؟» card art: Parvin Etesami choosing between two picture cards, Nakhi B (760×608) | 116 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, sw.js |
 | `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), sw.js |
+| `assets/persian/intro/curtain-left-closed.webp` | Opening motion: left knitted curtain, closed (753×2089, WebP q82; CL-0078) | 330 KB | js/app.js (opening motion; stored by sw.js the first time it is used) |
+| `assets/persian/intro/curtain-right-closed.webp` | Opening motion: right curtain, closed (753×2089) | 316 KB | js/app.js |
+| `assets/persian/intro/curtain-left-open.webp` | Opening motion: left curtain tied back with its tassel (724×2172) | 211 KB | js/app.js |
+| `assets/persian/intro/curtain-right-open.webp` | Opening motion: right curtain tied back (724×2172) | 187 KB | js/app.js |
 
 ## Drawn in code
 
