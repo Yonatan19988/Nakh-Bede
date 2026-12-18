@@ -1278,7 +1278,7 @@ function introPlay(wrap, onEnd, manual){
   introPreload();
   const q = (s) => wrap.querySelector(s);
   const logo = q('.wl__logo img');
-  const hide = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip, .ld__nk'), q('.ld__ring')].filter(Boolean);
+  const hide = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip, .ld__nk, .ld__em'), q('.ld__ring')].filter(Boolean);
   hide.forEach(e => e.style.opacity = '0');
   wrap.classList.add('wl--intro2');
   const t0 = performance.now(); introStat.waitAt = Math.round(t0);
@@ -1304,7 +1304,8 @@ function introPlay(wrap, onEnd, manual){
     // own click lands on it; then the shield takes any further taps
     if(later){ box.style.opacity = '0'; setTimeout(() => { box.remove(); introShield(); }, 220); } else box.remove();
     // the motion is coming: what was hidden stays hidden until its layer fully covers the screen (no ghost through the fade)
-    const show = () => hide.forEach(e => { e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
+    const show = () => hide.forEach(e => { if(!restore && e.dataset.pm) return;   // M2: the motion keeps the emblem hidden until it ends
+      e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
     if(!restore && introStat.assets === 'ready') setTimeout(show, 260); else show();
   };
   // no motion after all: the plain loading screen, and the count starts now
@@ -1330,7 +1331,9 @@ function introPlay(wrap, onEnd, manual){
 
 function introMotion(wrap, onEnd, manual, fadeIn){
   const q = (s) => wrap.querySelector(s);
-  const logo = q('.wl__logo img'), nk = q('.ld__nk img'), ring = q('.ld__ring');
+  const logo = q('.wl__logo img'), nk = q('.ld__nk img'), ring = q('.ld__ring'), em = q('.ld__em');
+  // M2: Nakhi turns into the emblem at the end; only when the emblem really loaded (else the motion ends on Nakhi, as in v198)
+  const m2 = !!(em && em.isConnected && em.complete && em.naturalWidth);
   const fades = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip')];
   const anims = [], timers = [];
   const A = (el, kf, o) => { if(!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: 'ease-out' }, o)); anims.push(a); return a; };
@@ -1344,7 +1347,10 @@ function introMotion(wrap, onEnd, manual, fadeIn){
   }
   const W = innerWidth, H = innerHeight;
   const R = (e) => e.getBoundingClientRect();
-  const L = R(logo), N = R(nk), G = R(ring);
+  // L3: the wordmark keeps its size and sits as low as it can, just above the ring (not over the curtains' top band)
+  const sTop = parseFloat(getComputedStyle(wrap).paddingTop) - 20;
+  const LP = (l, gr) => wrap.classList.contains('wl--l3') ? { left: l.left, width: l.width, height: l.height, top: Math.max(sTop + 8, gr.top - l.height - 10) } : l;
+  const N = R(nk), G = R(ring), L = LP(R(logo), G), EM = em ? R(em) : null;
   const cx = G.left + G.width / 2, cy = G.top + G.height / 2, sw = G.width / 220, r = 92 * sw;
   const place = (b) => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
   // closed: tall enough to cover the screen and to meet in the middle with room to spare; open: as tall as the screen, outer edge on the screen edge
@@ -1359,13 +1365,16 @@ function introMotion(wrap, onEnd, manual, fadeIn){
     <svg class="io-yarn" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>
     <div class="io-shadow"></div>
     <img class="io-logo" src="${logo.getAttribute('src')}" alt="" style="${place(L)}">
-    <img class="io-nk" src="${nk.getAttribute('src')}" alt="" style="${place(N)}">
+    <img class="io-nk" src="${nk.getAttribute('src')}" alt="" style="${place(N)}">${m2 ? `
+    <div class="io-emw" style="${place(G)}"><img class="io-em ld__em" src="${em.getAttribute('src')}" alt="" style="opacity:0"></div>` : ''}
     <img class="io-closed" src="${introUrl(INTRO_IMG.lc)}" alt="" style="left:${-C.lIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
     <img class="io-closed" src="${introUrl(INTRO_IMG.rc)}" alt="" style="left:${W - C.rIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
     <button type="button" class="io-skip">رد کردن</button>`;
   document.body.appendChild(box);
   if(fadeIn) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
   const $ = (s) => box.querySelector(s), $$ = (s) => box.querySelectorAll(s);
+  const mEm = $('.io-em');
+  if(m2){ em.style.opacity = '0'; em.dataset.pm = 'm2'; }   // the real emblem waits under the motion's copy (it would show through as the garden fades)
   const bg = $('.io-bg'), mLogo = $('.io-logo'), mNk = $('.io-nk'), yarn = $('.io-yarn'), skipBtn = $('.io-skip'), shadow = $('.io-shadow');
   const [lc, rc] = $$('.io-closed'), [lo, ro] = $$('.io-open');
 
@@ -1419,19 +1428,26 @@ function introMotion(wrap, onEnd, manual, fadeIn){
   A(ring, [{ opacity: 0 }, { opacity: 0, offset: .875 }, { opacity: 1 }], { duration: 4000, pseudoElement: '::before' });
   A(skipBtn, [{ opacity: 0 }, { opacity: 0, offset: .999 }, { opacity: 1 }], { duration: INTRO_ARM_MS + 200, easing: 'linear' });
   A(skipBtn, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 3500, fill: 'forwards' });
+  if(m2){
+    // M2: the wordmark above fades, and Nakhi in the middle of the ring turns into the emblem (one Nakhi at a time, same centre, within the 4 s)
+    A(mLogo, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 3500, easing: 'ease-in', fill: 'forwards' });
+    A(mNk, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: 240, delay: 3540, easing: 'ease-in', fill: 'forwards' });
+    A(mEm, [{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1.03', offset: .7 }, { opacity: 1, scale: '1' }], { duration: 420, delay: 3500, easing: 'ease-out' });
+  }
 
   // the loading screen can still settle under the overlay (its fonts arrive): the copies and the strand follow it, on resize and when fonts are ready
   let done = false;
   const sync = () => {
     if(done) return;
     const l = R(logo), n = R(nk), gr = R(ring);
-    mLogo.style.cssText = place(l); mNk.style.cssText = place(n);
+    mLogo.style.cssText = place(LP(l, gr)); mNk.style.cssText = place(n);
+    if(mEm) mEm.parentNode.style.cssText = place(gr);
     g.setAttribute('transform', `translate(${gr.left + gr.width / 2 - cx} ${gr.top + gr.height / 2 - cy})`);
     shadow.style.left = `${n.left + n.width * .14}px`; shadow.style.top = `${n.top + n.height * .925}px`;
   };
   addEventListener('resize', sync);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
-  const cleanup = () => { timers.forEach(clearTimeout); timers.length = 0; removeEventListener('resize', sync); unbind(); box.remove(); anims.forEach(a => a.cancel()); anims.length = 0; };
+  const cleanup = () => { if(m2){ em.style.opacity = ''; delete em.dataset.pm; } timers.forEach(clearTimeout); timers.length = 0; removeEventListener('resize', sync); unbind(); box.remove(); anims.forEach(a => a.cancel()); anims.length = 0; };
   const finish = (how) => {
     if(done) return; done = true;
     introStat.end = how; introStat.endAt = Math.round(performance.now());
@@ -1440,6 +1456,7 @@ function introMotion(wrap, onEnd, manual, fadeIn){
       anims.forEach(a => a.pause());
       box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'both' });
       fades.forEach(f => f.animate([{ opacity: getComputedStyle(f).opacity }, { opacity: 1 }], { duration: 200, fill: 'none' }));
+      if(m2){ em.style.opacity = ''; delete em.dataset.pm; em.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
       timers.push(setTimeout(() => { cleanup(); introShield(); onEnd && onEnd(); }, 220));
     } else { cleanup(); onEnd && onEnd(); }
   };
@@ -1460,6 +1477,27 @@ const LOAD_TIPS = [
   'از پروفایلت چهره‌ات رو بساز یا عکس خودت رو بذار.'
 ];
 const NAKHI_B = 'assets/persian/characters/nakhi-b-front.webp';   // Nakhi from sheet B, front view
+const NAKHI_EMB = 'assets/persian/characters/nakhi-emblem-512.webp';     // the emblem: Nakhi's face with the name (L3 loading, O2 login)
+const NAKHI_BADGE = 'assets/persian/characters/nakhi-head-badge-128.webp';   // Nakhi's head beside the wordmark (H2 headers)
+// a new brand image that fails to load (404, broken file, missing from the cache) falls back to what v198 showed: never a broken picture, never a stuck screen
+// (one listener for all of them: 'error' does not bubble, but it reaches the document in the capture phase, however early it fires)
+document.addEventListener('error', (e) => {
+  const img = e.target;
+  if(!(img instanceof HTMLImageElement)) return;
+  if(img.classList.contains('p-badge')) img.remove();   // H2: the wordmark alone
+  else if(img.classList.contains('ld__em') && !img.classList.contains('io-em')){   // L3: the v198 loading screen (wordmark on top, Nakhi in the ring)
+    const w = img.closest('.wl'); img.remove(); if(w) w.classList.remove('wl--l3');
+  } else if(img.classList.contains('ob2-emb')){   // O2: the v198 login (wordmark, Nakhi beside the bubble)
+    const w = img.closest('.ob'); if(w) w.classList.remove('ob--emb');
+    img.classList.remove('ob2-emb'); img.width = 1024; img.height = 531; img.src = 'assets/splash-full.webp';
+  }
+}, true);
+// L3: Nakhi stays in the ring until the emblem has really arrived (a slow first visit never shows an empty ring)
+document.addEventListener('load', (e) => {
+  const img = e.target;
+  if(img instanceof HTMLImageElement && img.classList.contains('ld__em') && !img.classList.contains('io-em')){ const w = img.closest('.wl'); if(w) w.classList.add('wl--em'); }
+}, true);
+const brandBadge = () => `<img class="p-badge" src="${NAKHI_BADGE}" width="128" height="128" alt="" aria-hidden="true" decoding="async">`;
 let loadT0 = 0, loadTimer = null, loadTip = 0, loadTipAt = 0, loadFailed = false;
 function loadingProgress(){
   const t = Math.max(0, (Date.now() - loadT0) / 1000);   // loadT0 can sit in the future while the intro plays: never below 0%
@@ -1530,6 +1568,7 @@ function renderWelcome(){
     wrap.append(mid, tray);
     return wrap;
   }
+  wrap.classList.add('wl--l3');
   const k = loadingProgress();
   const box = el(`<div class="ld" role="status" aria-live="polite" style="--k:${k.toFixed(3)}">
     <div class="ld__ring">
@@ -1541,6 +1580,7 @@ function renderWelcome(){
       </svg>
       <div class="ld__orbit" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="wl__mascot ld__nk" aria-hidden="true"><img src="${NAKHI_B}" width="350" height="412" alt="" decoding="async"></div>
+      <img class="ld__em" src="${NAKHI_EMB}" width="512" height="517" alt="نخ بده" decoding="async">
     </div>
     <b class="ld__pct">${faNum(Math.round(k * 100))}٪</b>
     <span class="ld__msg">نخی داره بازی رو آماده می‌کنه…</span>
@@ -1578,7 +1618,8 @@ function renderOnboard(){
   if(step === 'login'){
     // opened from the profile: a way back to it
     if(state.obReturn) wrap.appendChild(el(`<div class="ob2-top"></div>`)).appendChild(backBtn(obLeave));
-    wrap.appendChild(el(`<img class="ob2-logo" src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async">`));
+    wrap.classList.add('ob--emb');
+    wrap.appendChild(el(`<img class="ob2-logo ob2-emb" src="${NAKHI_EMB}" width="512" height="517" alt="نخ بده" decoding="async">`));
     const hasData = !!LS.get('profile', null);
     wrap.appendChild(obAsk(hasData ? 'حسابت رو وصل کن' : 'سلام! من نخی‌ام',
       hasData ? 'تا پروفایل و سکه‌هایی که داری روی حسابت ذخیره بشه و هیچ‌وقت گم نشه.' : 'برای شروع، حسابت رو وصل کن تا سکه‌ها و پروفایلت همیشه بمونه.', false, true));
@@ -1782,7 +1823,7 @@ function renderHome(){
   </button>`);
   profChip.addEventListener('click', () => { state.screen = 'profile'; render(); });
   top.appendChild(profChip);
-  top.appendChild(el(`<div class="hm2-brand"><img class="hm2-logo" src="${HOME_LOGO}" alt="نخ بده" /></div>`));
+  top.appendChild(el(`<div class="hm2-brand">${brandBadge()}<img class="hm2-logo" src="${HOME_LOGO}" alt="نخ بده" /></div>`));
   const gear = el(`<button class="hm-gear" aria-label="تنظیمات"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#EAF6FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>`);
   gear.addEventListener('click', () => { state.screen = 'settings'; render(); });
   top.appendChild(gear);
@@ -2056,7 +2097,7 @@ function ensureOnlineTicker(){
 
 // ---------------- ONLINE ROOM SCREENS (choose / create / join) ----------------
 function roomHead(){
-  return el(`<div class="setup-head"><div class="setup-brand setup-brand--logo"><img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div></div>`);
+  return el(`<div class="setup-head"><div class="setup-brand setup-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div></div>`);
 }
 
 function roomField(id, label, opts){
@@ -2298,7 +2339,7 @@ function renderOnlineQuick(){
 
 function renderOnlineLobby(){
   const wrap = el(`<div class="setup-page lobby"></div>`);
-  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand setup-brand--logo"><img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div></div>`));
+  wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand setup-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div></div>`));
   const room = online.room;
   if(!room){
     wrap.appendChild(el(`<div class="lobby-wait">در حال اتصال به اتاق…</div>`));
@@ -3017,7 +3058,7 @@ function renderOnlineBoard(){
 
   const header = el(`<div class="play-head"></div>`);
   header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${t.name}</span></div>`));
-  header.appendChild(el(`<div class="play-brand play-brand--logo"><img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
+  header.appendChild(el(`<div class="play-brand play-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
   wrap.appendChild(header);
 
   const status = el(`<div class="play-status"></div>`);
@@ -3940,7 +3981,7 @@ function renderSetup(){
 
   // ---- header ----
   const header = el(`<div class="setup-head"></div>`);
-  header.appendChild(el(`<div class="setup-brand setup-brand--logo"><img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
+  header.appendChild(el(`<div class="setup-brand setup-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
   wrap.appendChild(header);
   const STEP_HEAD = [['تیم‌ها و بازیکن‌ها', 'تیم‌ها رو بچین و اسم بازیکن‌ها رو بنویس.'], null, null][step - 1];
   if(STEP_HEAD) wrap.appendChild(el(`<div class="stp-head"><h2>${STEP_HEAD[0]}</h2><p>${STEP_HEAD[1]}</p></div>`));
@@ -4202,7 +4243,7 @@ function renderBoard(){
   // ---- compact header: back + brand + turn pill ----
   const header = el(`<div class="play-head"></div>`);
   header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${currentTeam().name}</span></div>`));
-  header.appendChild(el(`<div class="play-brand play-brand--logo"><img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
+  header.appendChild(el(`<div class="play-brand play-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
   wrap.appendChild(header);
 
   // ---- compact status row: cell | role | viewer select ----
