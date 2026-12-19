@@ -620,7 +620,7 @@ function render(){
     app.appendChild(renderOnboard());
   } else if(state.screen === 'home'){
     app.appendChild(renderHome());
-    requestAnimationFrame(hmBgMount);
+    requestAnimationFrame(() => { hmFit(); hmBgMount(); });
   } else if(state.screen === 'settings'){
     app.appendChild(renderSettings());
   } else if(state.screen === 'profile'){
@@ -1758,12 +1758,15 @@ const HMC_STAR = 'M24 1L27.75 5.17 32.8 2.75 34.67 8.04 40.26 7.74 39.96 13.33 4
 // shared drawings: the 16-point shamseh medal (without its icon) and the flowered corner piece
 const HMC_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="hmcMedal"><path d="${HMC_STAR}" fill="#f1c552" stroke="#4a1a06" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="24" r="17.2" fill="#fbe39a" stroke="#a8690f" stroke-width="1"/><circle cx="24" cy="24" r="14.5" fill="#13808e" stroke="#4a1a06" stroke-width="1.5"/><circle cx="24" cy="24" r="12.3" fill="none" stroke="#f8dc80" stroke-width=".9" stroke-dasharray="1.4 1.6"/></g>
+<g id="hmcMedalB"><path d="M24 2c3 0 4.6 2.6 6.6 3.2 2.1.6 5-.6 7.2 1.2 2 1.8 1.4 4.8 2.4 6.8 1.1 2 3.8 3.4 3.8 6.6 0 3.4-2.4 4.6-3 6.8-.6 2.4.6 5.2-1.4 7.4-2.4 2.6-5.6 1.6-8 3.6C29.6 39.4 27.6 46 24 46s-5.6-6.6-7.6-8.4c-2.4-2-5.6-1-8-3.6-2-2.2-.8-5-1.4-7.4-.6-2.2-3-3.4-3-6.8 0-3.2 2.7-4.6 3.8-6.6 1-2 .4-5 2.4-6.8 2.2-1.8 5.1-.6 7.2-1.2C19.4 4.6 21 2 24 2z" fill="#f3c851" stroke="#8a5208" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 5.6c2.4 0 3.8 2.2 5.4 2.7 1.8.5 4.2-.5 6 1 1.6 1.5 1.1 4 2 5.6.9 1.7 3.1 2.8 3.1 5.5 0 2.8-2 3.8-2.5 5.6-.5 2 .5 4.3-1.2 6.1-2 2.2-4.6 1.3-6.6 3-1.7 1.4-3.6 6.5-6.2 6.5s-4.5-5.1-6.2-6.5c-2-1.7-4.6-.8-6.6-3-1.7-1.8-.7-4.1-1.2-6.1-.5-1.8-2.5-2.8-2.5-5.6 0-2.7 2.2-3.8 3.1-5.5.9-1.6.4-4.1 2-5.6 1.8-1.5 4.2-.5 6-1C20.2 7.8 21.6 5.6 24 5.6z" fill="url(#bMedalT)" stroke="#fff0b0" stroke-width=".9"/><circle cx="24" cy="21.5" r="12" fill="none" stroke="#f8dc80" stroke-width=".8" stroke-dasharray="1.4 1.6"/><path d="M24 40.2l2.4 2.4-2.4 2.4-2.4-2.4z" fill="#2fd3c4" stroke="#8a5208" stroke-width=".8"/></g>
+<radialGradient id="bMedalT" cx="50%" cy="30%" r="70%"><stop offset="0" stop-color="#1fa3a3"/><stop offset=".6" stop-color="#0d5f66"/><stop offset="1" stop-color="#073b42"/></radialGradient>
+<linearGradient id="bGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f3c851"/><stop offset="1" stop-color="#c98a1c"/></linearGradient>
 <g id="hmcCorner"><path d="M1 1h21c-2 3-6 4-9 4-4 0-6 2-6 6 0 3-1 7-4 9H1z" fill="#17468f" stroke="#4a1a06" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.6 2.6h14.5c-1.6 1.4-3.4 1.6-5 1.6-4.4 0-8 3.6-8 8 0 1.6-.2 3.4-1.5 5z" fill="none" stroke="#f3c95a" stroke-width="1.1"/><g transform="translate(8.2 8.2)"><g fill="#e2546b" stroke="#4a1a06" stroke-width=".6"><circle cx="0" cy="-2.6" r="1.9"/><circle cx="2.5" cy="-.8" r="1.9"/><circle cx="1.5" cy="2.1" r="1.9"/><circle cx="-1.5" cy="2.1" r="1.9"/><circle cx="-2.5" cy="-.8" r="1.9"/></g><circle r="1.3" fill="#f3c95a" stroke="#4a1a06" stroke-width=".5"/></g><path d="M15 3.6c2.4-.6 3.8.3 4.4 1.4-1.6.6-3.2.4-4.4-1.4zM3.6 15c-.6 2.4.3 3.8 1.4 4.4.6-1.6.4-3.2-1.4-4.4z" fill="#2fa36b" stroke="#4a1a06" stroke-width=".5"/></g>
 </defs></svg>`;
 // one card: picture (the poet art, or the mode's colour and icon until its art is made), then the dark text panel
 function hmcMarkup(id, iconSvg){
   const inner = iconSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-  const medal = `<svg viewBox="0 0 48 48"><use href="#hmcMedal"/><g transform="translate(15 15) scale(.75)" fill="none" stroke="#FFF3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#FFF3D0">${inner}</g></svg>`;
+  const medal = `<svg viewBox="0 0 48 48"><use class="b-no" href="#hmcMedal"/><use class="b-only" href="#hmcMedalB"/><g transform="translate(15 15) scale(.75)" fill="none" stroke="#FFF3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#FFF3D0">${inner}</g></svg>`;
   const ill = HMC_ART[id] ? `<img src="${HMC_ART[id]}" alt="" decoding="async">` : `<span class="hmc__ph"><i>${iconSvg}</i></span>`;
   const corners = [1, 2, 3, 4].map(n => `<svg class="hmc__c hmc__c--${n}" viewBox="0 0 24 24"><use href="#hmcCorner"/></svg>`).join('');
   return `<span class="hmc" aria-hidden="true"><span class="hmc__band"><span class="hmc__in"><span class="hmc__ill">${ill}</span><span class="hmc__txt">`
@@ -1812,6 +1815,23 @@ if(typeof window !== 'undefined'){
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(again);
 }
 
+// style B line icons (portrait phones only; CSS swaps them with the emoji/plain look elsewhere)
+const HMB_ICO = {
+  key:'<svg class="b-ico b-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg>',
+  resume:'<svg class="b-ico b-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>',
+  phone:'<svg class="b-only" viewBox="0 0 24 24" fill="none" stroke="#f3c851" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>',
+  invite:'<svg class="b-only" viewBox="0 0 24 24" fill="none" stroke="#fff3d0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20c.4-3.6 3-5.8 6.5-5.8 1.6 0 3 .5 4.1 1.3"/><path d="M18.5 13v7M15 16.5h7" stroke="#f3c851"/></svg>',
+  friends:'<svg class="b-only" viewBox="0 0 24 24"><g fill="url(#bGold)" stroke="#5a3306" stroke-width="1.2" stroke-linejoin="round"><circle cx="16.6" cy="8.2" r="2.9"/><path d="M12.6 19.6c.3-3.3 2-5.3 4.4-5.3s4.2 2 4.4 5.3z"/><circle cx="9" cy="8" r="3.6"/><path d="M2.6 20.2c.3-4 2.9-6.3 6.4-6.3s6.1 2.3 6.4 6.3z"/></g></svg>',
+  shop:'<svg class="b-only" viewBox="0 0 24 24"><g stroke="#5a3306" stroke-width="1.2" stroke-linejoin="round"><path d="M8.6 8.4V6.8a3.4 3.4 0 0 1 6.8 0v1.6" fill="none" stroke="#f3c851" stroke-width="2.2" stroke-linecap="round"/><path d="M4.8 8.2h14.4l-1.1 11.6a1.8 1.8 0 0 1-1.8 1.6H7.7a1.8 1.8 0 0 1-1.8-1.6z" fill="url(#bGold)"/><path d="M8.6 12.4h6.8" fill="none" stroke="#7a4a08" stroke-width="1.4" stroke-linecap="round"/></g></svg>'
+};
+// short portrait phones: when the home content does not fit even with the shorter cards, the page scrolls (the bottom bar stays fixed)
+function hmFit(){
+  const h = document.querySelector('.hm.hm2'); if(!h) return;
+  h.classList.remove('b-scroll');
+  if(HM_PHONE.matches && h.scrollHeight > h.clientHeight + 1) h.classList.add('b-scroll');
+}
+if(typeof window !== 'undefined') window.addEventListener('resize', () => requestAnimationFrame(hmFit));
+
 function renderHome(){
   const wrap = el(`<div class="hm hm2"></div>`);
 
@@ -1833,7 +1853,7 @@ function renderHome(){
   if(banner){
     wrap.classList.add('has-banner');
     const b = el(`<div class="hm-banner hm-banner--${banner.kind}" role="status">
-      <span class="hm-banner__ico" aria-hidden="true">${banner.icon}</span>
+      <span class="hm-banner__ico" aria-hidden="true">${banner.kind === 'resume' ? banner.icon : `<span class="b-no">${banner.icon}</span>${HMB_ICO.phone}`}</span>
       <span class="hm-banner__txt">${banner.text}</span>
       ${banner.cta ? `<button class="hm-banner__cta">${banner.cta}</button>` : ''}
       <button class="hm-banner__x" aria-label="بستن"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
@@ -1853,7 +1873,7 @@ function renderHome(){
   const friends = loadFriends();
   const fr = el(`<section class="hm2-fr"><div class="hm2-frow"></div></section>`);
   const frow = fr.querySelector('.hm2-frow');
-  const invite = el(`<button type="button" class="hm2-fr__item hm2-fr__add"><span class="hm2-fr__av">+</span><small>دعوت</small></button>`);
+  const invite = el(`<button type="button" class="hm2-fr__item hm2-fr__add"><span class="hm2-fr__av"><span class="b-no">+</span>${HMB_ICO.invite}</span><small>دعوت</small></button>`);
   invite.addEventListener('click', shareGameLink);
   frow.appendChild(invite);
   friends.slice(0, 6).forEach(f => {
@@ -1956,11 +1976,11 @@ function renderHome(){
 
   const extra = el(`<div class="hm2-extra"></div>`);
   if(hasSavedGame()){
-    const cont = el(`<button type="button" class="hm2-extra__b">⏯ ادامه‌ی بازی قبلی</button>`);
+    const cont = el(`<button type="button" class="hm2-extra__b"><span class="b-no">⏯ </span>${HMB_ICO.resume}ادامه‌ی بازی قبلی</button>`);
     cont.addEventListener('click', resumeLocalGame);
     extra.appendChild(cont);
   }
-  const code = el(`<button type="button" class="hm2-extra__b">🔑 ورود با کد</button>`);
+  const code = el(`<button type="button" class="hm2-extra__b"><span class="b-no">🔑 </span>${HMB_ICO.key}ورود با کد</button>`);
   code.addEventListener('click', () => { state.homeSheet = 'join'; render(); });
   extra.appendChild(code);
   wrap.appendChild(extra);
@@ -1976,7 +1996,7 @@ function renderHome(){
     const nav = el(`<nav class="hm-nav"></nav>`);
     [['دوستان','friends',0], ['خانه','home',1], ['فروشگاه','shop',0]].forEach(([label, key, isHome]) => {
       const item = el(`<button class="hm-nav__item ${isHome ? 'is-home' : ''}">
-        <span class="hm-nav__ico">${ico[key]}</span><span class="hm-nav__lbl">${label}</span></button>`);
+        <span class="hm-nav__ico">${HMB_ICO[key] ? ico[key].replace('<svg ', '<svg class="b-no" ') + HMB_ICO[key] : ico[key]}</span><span class="hm-nav__lbl">${label}</span></button>`);
       if(key === 'profile') item.addEventListener('click', () => { state.screen = 'profile'; render(); });
       else if(key === 'shop' || key === 'friends' || key === 'cards') item.addEventListener('click', () => { state.shopReturn = null; state.screen = key; render(); });
       else if(!isHome) item.addEventListener('click', () => toastHome(label + ' به زودی'));
