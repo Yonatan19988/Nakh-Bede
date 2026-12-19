@@ -93,10 +93,13 @@ Add a row below for every file you put there.
 | `assets/persian/mode-cards/card-homo-parvin.webp` | «کدوم درسته؟» card art: Parvin Etesami choosing between two picture cards, Nakhi B (760×608) | 116 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, sw.js |
 | `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), sw.js |
+| `assets/persian/characters/nakhi-emblem-512.webp` | The Nakhi emblem: Nakhi's face with «نخ بده», transparent (512×517; CL-0091, v199) | 79 KB | js/app.js (loading screen L3, login O2, end of the opening motion M2), sw.js |
+| `assets/persian/characters/nakhi-head-badge-128.webp` | Nakhi's head badge beside the wordmark, transparent (128×128; CL-0091, v199) | 8 KB | js/app.js (home and setup/room/play headers, H2), sw.js |
 | `assets/persian/intro/curtain-left-closed.webp` | Opening motion: left knitted curtain, closed (753×2089, WebP q82; CL-0078) | 330 KB | js/app.js (opening motion; stored by sw.js the first time it is used) |
 | `assets/persian/intro/curtain-right-closed.webp` | Opening motion: right curtain, closed (753×2089) | 316 KB | js/app.js |
 | `assets/persian/intro/curtain-left-open.webp` | Opening motion: left curtain tied back with its tassel (724×2172) | 211 KB | js/app.js |
 | `assets/persian/intro/curtain-right-open.webp` | Opening motion: right curtain tied back (724×2172) | 187 KB | js/app.js |
+| (inline in `css/styles.css`, `.io-pre .l` / `.io-pre .r`) | Opening motion: blurred stand-in for the closed curtains while they load (two 48×133 WebP q45 data URIs made from the closed curtains; v198) | 3.4 + 3.3 KB (9.2 KB CSS, 7.0 KB gzip) | css/styles.css, js/app.js (`introPre`) |
 
 ## Drawn in code
 
