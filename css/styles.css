@@ -3823,3 +3823,119 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 .ob--login .ob2-logo.ob2-emb{ margin-top:auto; flex:none; }
 /* M2: the emblem's copy in the motion sits in a box the size of the ring, placed exactly like the real one */
 .io .io-emw{ position:fixed; z-index:6; pointer-events:none; }
+
+/* ================= home · style B (v201): raised fantasy look, turquoise and gold — portrait phones only =================
+   Only the look of the existing home elements; logo, background, poet pictures, avatar, text, order and behaviour unchanged.
+   Markup: .b-only pieces are shown only here, .b-no pieces (the emoji / plain icons) are hidden only here. */
+.hm2 .b-only{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+  .hm2 .b-no{ display:none; }
+  .hm2 .b-only{ display:block; }
+  .hm2 use.b-only{ display:inline; }
+}
+@media (max-width:600px) and (orientation:portrait){
+  .hm2{ --b-t1:#157a80; --b-t2:#0d5f66; --b-t3:#073b42; --b-g1:#fff0b0; --b-g2:#f3c851; --b-g3:#c98a1c; --b-gr:#8a5208; --b-ink:#3a1f04; --b-cr:#fff3d0; --b-gem:#2fd3c4; }
+
+  /* ---- shared: the gold rim + turquoise body + a small gem ---- */
+  .hm2 .hm-gear::after, .hm2-fr__add .hm2-fr__av, .hm2 .hm-banner__x{
+    background:radial-gradient(120% 100% at 50% 20%, var(--b-t1), var(--b-t2) 60%, var(--b-t3));
+    box-shadow:0 0 0 2.5px var(--b-g2), 0 0 0 4px var(--b-gr), 0 4px 0 3px var(--b-gr), 0 7px 10px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25);
+  }
+
+  /* ---- settings: lobed turquoise medal, cream gear ---- */
+  .hm2 .hm-gear{ position:relative; border-radius:50%; overflow:visible; isolation:isolate; background:none !important; box-shadow:none !important; }
+  .hm2 .hm-gear::after{ content:""; position:absolute; inset:3px; border-radius:50%; z-index:-1; }
+  .hm2 .hm-gear::before{ content:""; position:absolute; inset:-5px; z-index:-2; background:var(--b-g2);
+    -webkit-mask:var(--b-lobe) center/contain no-repeat; mask:var(--b-lobe) center/contain no-repeat; filter:drop-shadow(0 3px 0 var(--b-gr)); }
+  .hm2{ --b-lobe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 1l5 5.3 7-1.5 1.5 7 7 1.5-1.5 7L48 24l-5.3 5 1.5 7-7 1.5-1.5 7-7-1.5L24 47l-5-5.3-7 1.5-1.5-7-7-1.5 1.5-7L0 24l5.3-5-1.5-7 7-1.5 1.5-7 7 1.5z'/%3E%3C/svg%3E"); }
+  .hm2 .hm-gear svg{ stroke:var(--b-cr); filter:drop-shadow(0 1.5px 0 var(--b-ink)); }
+  .hm2 .hm-gear:active{ transform:translateY(2px); }
+
+  /* ---- profile: a gold ring with a turquoise inner line and a gem below (the avatar itself untouched) ---- */
+  .hm2 .hm-prof{ position:relative; overflow:visible; background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 45%,var(--b-g3)); border-radius:50%;
+    box-shadow:0 0 0 2px var(--b-gr), 0 4px 0 2px var(--b-gr), 0 7px 10px rgba(0,0,0,.35); padding:4px; }
+  .hm2 .hm-prof__av{ box-shadow:0 0 0 2.5px var(--b-t2), 0 0 0 4px var(--b-gr) !important; }
+  .hm2 .hm-prof::after{ content:""; position:absolute; left:50%; bottom:-7px; width:11px; height:11px; margin-left:-5.5px; transform:rotate(45deg);
+    background:linear-gradient(135deg,#bff8f0,var(--b-gem) 45%,#0e7f78); border:1.5px solid var(--b-gr); border-radius:2px; }
+
+  /* ---- friends row: invite medal and gold-ringed friend discs ---- */
+  .hm2-fr__add .hm2-fr__av{ border:none !important; color:transparent !important; font-size:0 !important; position:relative; }
+  .hm2-fr__add .hm2-fr__av svg{ width:56%; height:56%; }
+  .hm2-fr__item:not(.hm2-fr__add) .hm2-fr__av{ background:radial-gradient(circle at 50% 35%, #fff8e2, #f1dca6 70%, #d9b66a); color:var(--b-ink);
+    box-shadow:0 0 0 2.5px var(--b-g2), 0 0 0 4px var(--b-gr), 0 4px 0 3px var(--b-gr), 0 6px 9px rgba(0,0,0,.3); border:none; }
+  .hm2-fr__item small{ display:inline-block !important; max-width:100%; box-sizing:border-box; margin-top:1px; padding:0 6px; border-radius:999px; background:rgba(3,24,44,.62);
+    color:var(--b-cr); text-shadow:0 1px 1px rgba(0,0,0,.6); font-weight:800; line-height:1.5; }
+  .hm2-fr__hint{ background:rgba(4,40,48,.66); color:var(--b-cr) !important; box-shadow:inset 0 0 0 1px rgba(243,200,81,.55);
+    border-radius:12px; padding-inline:10px !important; text-shadow:none !important; }
+
+  /* ---- install / iOS banner: turquoise panel, gold rim, cream text, gold CTA ---- */
+  .hm2 .hm-banner{ background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)) !important; border-color:var(--b-g2) !important;
+    box-shadow:0 0 0 1px var(--b-g2), 0 4px 0 1px var(--b-gr), 0 8px 14px rgba(0,0,0,.35) !important; color:var(--b-cr) !important; }
+  .hm2 .hm-banner__txt{ color:var(--b-cr) !important; }
+  .hm2 .hm-banner__ico svg{ width:22px; height:22px; display:block; }
+  .hm2 .hm-banner__cta{ background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)) !important; color:var(--b-ink) !important; border-color:var(--b-gr) !important; box-shadow:0 3px 0 var(--b-gr) !important; }
+  .hm2 .hm-banner__x{ color:var(--b-cr) !important; border:none !important; border-radius:50% !important; }
+
+  /* ---- back to the room: secondary, turquoise with a gold rim ---- */
+  .hm2 .hm-qbtn{ background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 60%,var(--b-t3)) !important; border-color:var(--b-g2) !important; box-shadow:0 0 0 1px var(--b-g2), 0 4px 0 1px var(--b-gr), 0 7px 12px rgba(0,0,0,.35) !important; }
+  .hm2 .hm-qbtn .hm-out{ color:var(--b-cr) !important; -webkit-text-stroke:0 !important; text-shadow:0 2px 0 var(--b-ink) !important; }
+  .hm2 .hm-qbtn .hm-out::before, .hm2 .hm-qbtn .hm-out::after{ display:none !important; }
+
+  /* ---- play: gold with a deep rim, a turquoise disc with a gold triangle, gems at both ends ---- */
+  .hm.hm2 .hm2-play{ background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 42%,var(--b-g3)) !important; border-color:var(--b-gr) !important;
+    box-shadow:0 0 0 2px var(--b-gr), 0 5px 0 2px var(--b-gr), 0 10px 18px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,248,214,.7) !important; }
+  .hm2 .hm2-play::before, .hm2 .hm2-play::after{ content:""; position:absolute; top:50%; width:12px; height:12px; margin-top:-6px; transform:rotate(45deg);
+    background:linear-gradient(135deg,#bff8f0,var(--b-gem) 45%,#0e7f78); border:1.5px solid var(--b-gr); border-radius:2px; z-index:2; }
+  .hm2 .hm2-play::before{ right:14px; } .hm2 .hm2-play::after{ left:14px; }
+  .hm2 .hm2-play__ico{ background:radial-gradient(120% 100% at 50% 20%, var(--b-t2), var(--b-t3)) !important; color:var(--b-g2) !important;
+    box-shadow:0 0 0 2.5px var(--b-gr), inset 0 2px 0 rgba(255,255,255,.25); }
+  .hm2 .hm2-play__ico svg{ filter:drop-shadow(0 1.5px 0 var(--b-gr)); }
+
+  /* ---- continue / join by code: turquoise raised buttons with a gold rim and line icons ---- */
+  .hm2-extra__b{ display:flex; align-items:center; justify-content:center; gap:7px; color:var(--b-cr) !important; border-color:var(--b-g2) !important;
+    background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 60%,var(--b-t3)) !important; box-shadow:0 4px 0 var(--b-gr), 0 7px 12px rgba(0,0,0,.35); text-shadow:0 1.5px 0 var(--b-ink); }
+  .hm2-extra__b:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--b-gr); }
+  .hm2-extra__b .b-ico{ width:20px; height:20px; flex:none; color:var(--b-g2); filter:drop-shadow(0 1px 0 var(--b-ink)); }
+
+  /* ---- carousel dots: cream pearls with a gold rim; the current one a larger turquoise gem (size and colour both tell it) ---- */
+  .hm2 > .hm2-dots{ gap:8px; align-items:center; background:rgba(3,24,44,.62); box-shadow:inset 0 0 0 1px rgba(243,200,81,.55); }
+  .hm2 > .hm2-dots i{ width:8px; height:8px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #fffaf0, #f1dca6); box-shadow:0 0 0 1.5px #b98320; }
+  .hm2 > .hm2-dots i.is-on{ width:14px; height:14px; margin-block:-3px; background:radial-gradient(circle at 40% 35%, #c9fff6, var(--b-gem) 45%, #0b6e68); box-shadow:0 0 0 2px var(--b-g2), 0 0 0 3.5px var(--b-gr); }
+
+  /* ---- bottom bar: turquoise with a gold top edge and gem ends; home in a raised turquoise arch ---- */
+  .hm2 .hm-nav::before{ background:linear-gradient(180deg,var(--b-t2),var(--b-t3) 70%,#05262c); box-shadow:inset 0 2.5px 0 var(--b-g2), 0 -2px 0 var(--b-gr), 0 -8px 18px rgba(0,0,0,.35); }
+  .hm2 .hm-nav::after{ content:""; position:absolute; left:6px; right:6px; bottom:calc(84px - 8px); height:14px; pointer-events:none;
+    background:var(--b-gemsvg) left center/14px 14px no-repeat, var(--b-gemsvg) right center/14px 14px no-repeat; }
+  .hm2{ --b-gemsvg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c9fff6'/%3E%3Cstop offset='.5' stop-color='%232fd3c4'/%3E%3Cstop offset='1' stop-color='%230b6e68'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M7 1l6 6-6 6-6-6z' fill='url(%23g)' stroke='%238a5208' stroke-width='1.2'/%3E%3C/svg%3E"); }
+  .hm2 .hm-nav__item{ color:#bfe3df; }
+  .hm2 .hm-nav__lbl{ color:#d9efec; font-weight:800; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+  .hm2 .hm-nav__item.is-home .hm-nav__ico{ border-radius:30px 30px 18px 18px; color:var(--b-cr);
+    background:radial-gradient(120% 100% at 50% 15%, #1f9a99, var(--b-t1) 45%, var(--b-t2)) !important;
+    box-shadow:0 0 0 2.5px var(--b-g2), 0 0 0 4px var(--b-gr), 0 5px 0 3px var(--b-gr), 0 9px 14px rgba(0,0,0,.4) !important; }
+  .hm2 .hm-nav__item.is-home .hm-nav__ico svg{ filter:drop-shadow(0 1.5px 0 var(--b-ink)); stroke-width:2.4; }
+  .hm2 .hm-nav__item.is-home .hm-nav__lbl{ color:var(--b-g2); }
+
+  /* ---- keyboard focus stays visible ---- */
+  .hm2 button:focus-visible{ outline:3px solid #ffe27a; outline-offset:3px; }
+}
+@media (max-width:600px) and (orientation:portrait) and (prefers-reduced-motion:reduce){ .hm2 .hm2-dots i{ transition:none; } }
+
+/* no overlap on short screens; bottom bar glyphs */
+@media (max-width:600px) and (orientation:portrait){
+  /* home stays the one raised piece, but rises only 16px above the bar (was 32px): the bar and home together fit the 100px kept for them */
+  .hm2 .hm-nav__item.is-home .hm-nav__ico{ top:-16px; width:56px; height:56px; margin-left:-28px; padding:14px; }
+  .hm2 .hm-nav__item.is-home .hm-nav__lbl{ margin-top:41px; }
+  /* the cards give up height only when the screen runs out of room (same size as before otherwise); below 150px the page scrolls instead */
+  .hm.hm2 .hm2-modes{ flex:0 1 auto; min-height:150px; }
+  /* tap targets: at least 44px (bottom buttons, banner buttons) */
+  .hm2-extra__b{ min-height:44px; }
+  .hm2 .hm-nav{ pointer-events:none; }
+  .hm2 .hm-nav__item{ pointer-events:auto; }
+  .hm2 .hm-banner__cta, .hm2 .hm-banner__x{ min-height:44px; min-width:44px; }
+  /* when the page has to scroll, the bar stays put at the bottom of the screen */
+  .hm.hm2.b-scroll{ overflow-y:auto; overscroll-behavior:contain; }
+  .hm.hm2.b-scroll .hm-nav{ position:fixed; }
+
+  /* ---- raised gold glyphs (friends, shop) ---- */
+  .hm2 .hm-nav__item:not(.is-home) .hm-nav__ico{ width:30px; height:30px; filter:drop-shadow(0 2px 0 #3a1f04); }
+}
