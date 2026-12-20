@@ -601,7 +601,7 @@ function render(){
   const keepSel = keepKey ? [ae.selectionStart, ae.selectionEnd] : null;
   document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
-  if(state.screen !== 'home') document.body.classList.remove('hm-bg-on');
+  if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile') document.body.classList.remove('hm-bg-on', 'st2b-bg');
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -623,8 +623,10 @@ function render(){
     requestAnimationFrame(() => { hmFit(); hmBgMount(); });
   } else if(state.screen === 'settings'){
     app.appendChild(renderSettings());
+    requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'profile'){
     app.appendChild(renderProfile());
+    requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'shop'){
     app.appendChild(renderShop());
   } else if(state.screen === 'friends'){
@@ -1778,8 +1780,10 @@ function hmcMarkup(id, iconSvg){
 // the background layers live in <body> (outside #app, so a re-render does not reload the picture); CSS shows them only on the home screen of a portrait phone
 const HM_BG_PETALS = [['#f6a9c4', 9, 8, 15, 0], ['#ec7fa6', 11, 30, 17, 4], ['#fbd0de', 8, 55, 16, 9], ['#e86b95', 10, 74, 15.5, 2], ['#f8b8cf', 9, 92, 16.5, 12]];
 function hmBgMount(){
-  const on = state.screen === 'home' && HM_PHONE.matches;
+  const st2b = (state.screen === 'settings' || state.screen === 'profile') && HM_PHONE.matches;
+  const on = (state.screen === 'home' && HM_PHONE.matches) || st2b;
   document.body.classList.toggle('hm-bg-on', on);
+  document.body.classList.toggle('st2b-bg', st2b);
   if(!on) return;
   let bg = document.querySelector('.hm-bg');
   if(!bg){
@@ -3188,8 +3192,33 @@ function savedLiteMap(){ const v = LS.get('liteMap', null); return v === null ||
 function savedMapFx(){ const v = LS.get('mapFx', null); return v === null || v === undefined ? !savedLiteMap() : v === true; }
 const BOOT_MAP_FX_PREF = savedMapFx();
 const ST2_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4a1a06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+
+const ST2B_I = (d, extra) => `<svg class="b-only st2b-i" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="url(#st2bGold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra || ''}>${d}</svg>`;
+const ST2B_ICO = {
+  sound: ST2B_I('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="url(#st2bGold)"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  music: ST2B_I('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="url(#st2bGold)"/><circle cx="16.5" cy="16" r="2.5" fill="url(#st2bGold)"/>'),
+  haptic: ST2B_I('<rect x="8" y="3.5" width="8" height="17" rx="2"/><path d="M11 17.5h2M4.5 8.5l-1.5 1.5 1.5 1.5-1.5 1.5 1.5 1.5M19.5 8.5l1.5 1.5-1.5 1.5 1.5 1.5-1.5 1.5"/>'),
+  map: ST2B_I('<path d="M3.5 6.5l5-2 7 2.5 5-2v13l-5 2-7-2.5-5 2z"/><path d="M8.5 4.5v13M15.5 7v13"/>'),
+  timer: ST2B_I('<circle cx="12" cy="13.5" r="7"/><path d="M12 9.5v4l2.5 2M10 3h4M12 3v3.5"/>'),
+  lite: ST2B_I('<path d="M19.5 4.5c-7 0-12.5 5-13 12.5l-2 3"/><path d="M19.5 4.5c0 7-5 11.5-12 12.5M10 14l4-4"/>'),
+  fx: ST2B_I('<path d="M12 21v-8M12 13c0-4 2.5-6.5 5-7.5M12 13c0-4-2.5-6.5-5-7.5M12 9.5c0-2.5 0-4.5 0-6"/><path d="M5 21h14M7 17.5h10"/>'),
+  guide: ST2B_I('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6v.5"/><circle cx="12" cy="16.8" r=".6" fill="url(#st2bGold)"/>'),
+  info: ST2B_I('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="url(#st2bGold)"/>'),
+  user: ST2B_I('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>'),
+  note: ST2B_I('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="url(#st2bGold)"/>', ' width="18" height="18"'),
+  trophy: ST2B_I('<path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6h-3c0 3 1.5 4.5 3.3 4.7M16.5 6h3c0 3-1.5 4.5-3.3 4.7M12 13.5V17M8.5 20h7l-.8-3h-5.4z"/>'),
+  edit: ST2B_I('<path d="M4 20l1-4.5L15.5 5a2 2 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
+  key: ST2B_I('<circle cx="8" cy="12" r="3.8"/><path d="M11.8 12H21M17.5 12v3.5M20 12v2.5"/>'),
+  shop: ST2B_I('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/>'),
+  trash: ST2B_I('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>', ' style="stroke:#ffb4a0"'),
+};
+const ST2B_DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="st2bGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".5" stop-color="#f3c851"/><stop offset="1" stop-color="#d89a2a"/></linearGradient><linearGradient id="st2bGrey" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9b4b8"/><stop offset="1" stop-color="#5d6b70"/></linearGradient></defs></svg>';
+// emoji on desktop/tablet/landscape (unchanged), a gold line icon on a portrait phone
+const st2bI = (emoji, key) => `<span class="b-no">${emoji}</span>${ST2B_ICO[key]}`;
+// a heading or button label: the old text exactly as before (desktop), icon + text on the phone
+const st2bT = (emoji, key, text) => `<span class="b-no">${emoji} ${text}</span><span class="b-only st2b-l">${ST2B_ICO[key]}<span>${text}</span></span>`;
 function st2Hud(title, left){
-  const hud = el(`<div class="st2-hud">${left || '<div class="st2-sp"></div>'}<div class="st2-rib"></div><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK}</button></div>`);
+  const hud = el(`<div class="st2-hud">${left || '<div class="st2-sp"></div>'}<div class="st2-rib"></div><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK.replace('<svg ', '<svg class="b-no" ')}<svg class="b-only" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff3d0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>`);
   hud.querySelector('.st2-rib').textContent = title;
   hud.querySelector('.st2-bk').addEventListener('click', goBack);
   return hud;
@@ -3197,7 +3226,8 @@ function st2Hud(title, left){
 function st2Reduced(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
 
 function renderSettings(){
-  const wrap = el(`<div class="st2-pg"></div>`);
+  const wrap = el(`<div class="st2-pg st2b"></div>`);
+  wrap.appendChild(el(ST2B_DEFS));
   wrap.appendChild(st2Hud('تنظیمات'));
   const swHtml = (on) => `<span class="st2-sw ${on ? 'on' : 'off'}" aria-hidden="true"><b>${on ? 'روشن' : 'خاموش'}</b><i></i></span>`;
   const swRow = (icon, label, small, on) => {
@@ -3209,8 +3239,8 @@ function renderSettings(){
   const setSw = (r, on) => { r.setAttribute('aria-checked', String(on)); r.querySelector('.st2-sw').outerHTML = swHtml(on); };
 
   // ---- sound & vibration ----
-  const snd = el(`<section class="st2-card"><h2>🔊 صدا و لرزش</h2></section>`);
-  [['sound', '🔔', 'صدای بازی'], ['music', '🎵', 'موسیقی پس‌زمینه'], ['haptic', '📳', 'لرزش']].forEach(([key, ic, label]) => {
+  const snd = el(`<section class="st2-card"><h2>${st2bT('🔊', 'sound', 'صدا و لرزش')}</h2></section>`);
+  [['sound', st2bI('🔔', 'sound'), 'صدای بازی'], ['music', st2bI('🎵', 'music'), 'موسیقی پس‌زمینه'], ['haptic', st2bI('📳', 'haptic'), 'لرزش']].forEach(([key, ic, label]) => {
     const row = swRow(ic, label, '', !!prefs[key]);
     row.addEventListener('click', () => {
       prefs[key] = !prefs[key];
@@ -3225,7 +3255,7 @@ function renderSettings(){
 
   // ---- the map game: round length and board quality ----
   const MIN = 10, MAX = 180, STEP = 5, OFFICIAL = 90;
-  const map = el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="st2-sub">⏱️ مدت هر راند</div>
+  const map = el(`<section class="st2-card"><h2>${st2bT('🗺️', 'map', 'بازی روی نقشه')}</h2><div class="st2-sub">${st2bT('⏱️', 'timer', 'مدت هر راند')}</div>
     <div class="st2-step">
       <button class="st2-sb" type="button" aria-label="بیشتر" data-d="1"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <div class="st2-val" aria-live="polite"><b></b><span>ثانیه</span></div>
@@ -3252,25 +3282,25 @@ function renderSettings(){
   }));
   paintDur();
 
-  const liteRow = swRow('🪶', 'نقشه‌ی سبک', 'برای گوشی‌های ضعیف‌تر', savedLiteMap());
-  const fxRow = swRow('⛲', 'انیمیشن‌های نقشه', 'فواره، آب، دود', savedMapFx());
+  const liteRow = swRow(st2bI('🪶', 'lite'), 'نقشه‌ی سبک', 'برای گوشی‌های ضعیف‌تر', savedLiteMap());
+  const fxRow = swRow(st2bI('⛲', 'fx'), 'انیمیشن‌های نقشه', 'فواره، آب، دود', savedMapFx());
   map.appendChild(liteRow);
   map.appendChild(fxRow);
-  map.appendChild(el(`<div class="st2-note"><span aria-hidden="true">ℹ️</span><span>تغییرهای نقشه بعد از بستن و باز کردن دوباره‌ی بازی دیده می‌شن.</span></div>`));
+  map.appendChild(el(`<div class="st2-note"><span aria-hidden="true">${st2bI('ℹ️', 'note')}</span><span>تغییرهای نقشه بعد از بستن و باز کردن دوباره‌ی بازی دیده می‌شن.</span></div>`));
   wrap.appendChild(map);
 
   // ---- guide, read-only facts, account, about ----
-  const guide = el(`<section class="st2-card"><h2>📘 راهنما و اطلاعات</h2><button class="st2-link" type="button"><span>قوانین و آموزش بازی</span><i aria-hidden="true">←</i></button></section>`);
+  const guide = el(`<section class="st2-card"><h2>${st2bT('📘', 'guide', 'راهنما و اطلاعات')}</h2><button class="st2-link" type="button"><span>قوانین و آموزش بازی</span><i aria-hidden="true">←</i></button></section>`);
   guide.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'tutorial'; render(); });
   wrap.appendChild(guide);
   wrap.appendChild(el(`<section class="st2-card st2-info" aria-label="اطلاعات نقشه، فقط برای دیدن"><div class="st2-ro">اطلاعات نقشه · فقط برای دیدن</div>
     <div class="st2-kv"><span>خانه‌ها</span><b>${faNum(state.trackLength)}</b></div>
     <div class="st2-kv"><span>خانه‌های ویژه</span><b>${faNum(state.obstacles.length)}</b></div>
     <div class="st2-kv"><span>کلمه‌ها</span><b>${faNum(state.wordSource.length)}</b></div></section>`));
-  const accCard = el(`<section class="st2-card"><h2>👤 حساب</h2><button class="st2-link" type="button"><span>حساب و پروفایل من</span><i aria-hidden="true">←</i></button></section>`);
+  const accCard = el(`<section class="st2-card"><h2>${st2bT('👤', 'user', 'حساب')}</h2><button class="st2-link" type="button"><span>حساب و پروفایل من</span><i aria-hidden="true">←</i></button></section>`);
   accCard.querySelector('.st2-link').addEventListener('click', () => { state.screen = 'profile'; render(); });
   wrap.appendChild(accCard);
-  wrap.appendChild(el(`<section class="st2-card"><h2>ℹ️ درباره</h2><a class="st2-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><i aria-hidden="true">←</i></a>
+  wrap.appendChild(el(`<section class="st2-card"><h2>${st2bT('ℹ️', 'info', 'درباره')}</h2><a class="st2-link" href="privacy.html" target="_blank" rel="noopener"><span>سیاست حریم خصوصی</span><i aria-hidden="true">←</i></a>
     <div class="st2-credit" dir="ltr">Music: “Fun - Fun Music” by andriih (Pixabay Content License)</div></section>`));
   wrap.appendChild(el(`<div class="st2-ver">نخ بده · نسخه‌ی ${faNum(String(self.NB_VERSION || '').replace(/^v/, ''))}</div>`));
 
@@ -3599,14 +3629,39 @@ function openAvatarModal(base, onSave){
 
 // ---------------- PROFILE SCREEN (CL-0068) ----------------
 const MAP_STATS_ZERO = { games:0, rounds:0, correct:0, skip:0, best:0, cells:0 };
+
+// records: one gold icon per mode, in the same order as before (map, word guess, homophones, nakhchin)
+const ST2B_REC = [
+  ST2B_I('<path d="M3.5 6.5l5-2 7 2.5 5-2v13l-5 2-7-2.5-5 2z"/><path d="M8.5 4.5v13M15.5 7v13"/>', ' width="30" height="30"'),
+  ST2B_I('<rect x="3" y="7" width="8" height="10" rx="1.6"/><rect x="13" y="7" width="8" height="10" rx="1.6"/><path d="M5.5 13.5c1 .8 2.5.8 3.5-.5M16.2 10v4.2M15 14.2h2.4"/>', ' width="30" height="30"'),
+  ST2B_I('<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6v.5"/><circle cx="12" cy="16.8" r=".6" fill="url(#st2bGold)"/>', ' width="30" height="30"'),
+  ST2B_I('<path d="M7 4h10M7 20h10M8 4v16M16 4v16"/><path d="M8 8.5l8 2.5M8 12l8 2.5M8 15.5l8-2" stroke-width="1.5"/><path d="M16 17c2 0 3.5 1 4 3"/>', ' width="30" height="30"'),
+];
+// badges: a gold lobed medal with a glyph, in PROFILE_BADGES order; a locked one is grey with a clear lock
+const ST2B_BADGE_G = [
+  '<path d="M15 14.5v11l9-5.5z" fill="currentColor" stroke="none"/>',
+  '<path d="M12 14h6.5a1.5 1.5 0 0 1 1.5 1.5V27h-6.5a1.5 1.5 0 0 1-1.5-1.5zM28 14h-6.5a1.5 1.5 0 0 0-1.5 1.5V27h6.5a1.5 1.5 0 0 0 1.5-1.5z"/>',
+  '<path d="M12 26h16l1.5-10-5 4-4.5-7-4.5 7-5-4z" fill="currentColor" stroke-linejoin="round"/>',
+  '<path d="M22 12l-7.5 9.5H20L18 28l7.5-9.5H20z" fill="currentColor" stroke="none"/>',
+  '<path d="M14 28V12.5M14 13h11l-2.5 3.5L25 20H14" fill="none"/><path d="M14 13h11l-2.5 3.5L25 20H14z" fill="currentColor" opacity=".45" stroke="none"/>',
+  '<circle cx="20" cy="20" r="8"/><path d="M23.5 16.5l-2 5.5-5.5 2 2-5.5z" fill="currentColor"/>',
+];
+const ST2B_LOBE = 'M20 2l3.2 3.4 4.6-1 1.4 4.5 4.5 1.4-1 4.6L36 18.1l-2.3 3.9 2.3 3.9-3.4 3.2 1 4.6-4.5 1.4-1.4 4.5-4.6-1L20 41l-3.2-3.4-4.6 1-1.4-4.5-4.5-1.4 1-4.6L4 24.8l2.3-3.9L4 17l3.4-3.2-1-4.6 4.5-1.4 1.4-4.5 4.6 1z';
+const st2bBadge = (i, got) => `<svg class="b-only st2b-md${got ? '' : ' is-lock'}" viewBox="0 0 40 42" width="40" height="42" aria-hidden="true">`
+  + `<path d="${ST2B_LOBE}" fill="url(#${got ? 'st2bGold' : 'st2bGrey'})" stroke="${got ? '#8a5208' : '#2c383d'}" stroke-width="1.2"/>`
+  + `<circle cx="20" cy="20.5" r="11.5" fill="${got ? '#0d5f66' : '#334247'}" stroke="${got ? '#fff0b0' : '#7d8b90'}" stroke-width="1"/>`
+  + `<g fill="none" stroke="${got ? '#f3c851' : '#9aa7ab'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:${got ? '#f3c851' : '#9aa7ab'}" transform="translate(0 .5)">${ST2B_BADGE_G[i] || ''}</g>`
+  + (got ? '' : `<g transform="translate(26 26)"><circle cx="6" cy="7" r="7.4" fill="#0b1f24" stroke="#fff3d0" stroke-width="1.4"/><rect x="2.6" y="6" width="6.8" height="5.4" rx="1.1" fill="#fff3d0"/><path d="M4 6V4.6a2 2 0 0 1 4 0V6" fill="none" stroke="#fff3d0" stroke-width="1.5"/></g>`)
+  + '</svg>';
 function renderProfile(){
   const p = loadProfile(), s = p.stats;
   const signed = accountIsGoogle(), mail = signed ? (window.FB.account.email_() || window.FB.account.displayName() || '') : '';
-  const wrap = el(`<div class="st2-pg pf2"></div>`);
+  const wrap = el(`<div class="st2-pg pf2 st2b"></div>`);
+  wrap.appendChild(el(ST2B_DEFS));
   wrap.appendChild(st2Hud('پروفایل', `<div class="pf2-coin" aria-label="سکه‌ها: ${faNum(p.coins)}">🪙 ${faNum(p.coins)}</div>`));
 
   // ---- who: cover, picture, name, account ----
-  const hero = el(`<section class="st2-card pf2-hero"><div class="pf2-ban"></div><div class="pf2-av"></div><div class="pf2-nm"></div><div class="pf2-st"></div><div class="pf2-acts"></div></section>`);
+  const hero = el(`<section class="st2-card pf2-hero"><div class="pf2-ban"></div><div class="pf2-avf"><div class="pf2-av"></div></div><div class="pf2-nm"></div><div class="pf2-st"></div><div class="pf2-acts"></div></section>`);
   hero.querySelector('.pf2-ban').innerHTML = NBAvatar.cover(p.cover);
   const av = hero.querySelector('.pf2-av'); av.innerHTML = avatarMarkup(p); av.style.cssText = frameStyle(p);
   hero.querySelector('.pf2-nm').textContent = p.name || 'بازیکن';
@@ -3614,12 +3669,12 @@ function renderProfile(){
   if(signed){ st.classList.add('ok'); st.innerHTML = '✓ حسابت وصله<span class="pf2-mail" dir="ltr"></span>'; st.querySelector('.pf2-mail').textContent = mail; }
   else { st.classList.add('no'); st.textContent = accountReady() ? 'هنوز وارد حساب نشدی' : 'هنوز وارد حساب نشدی · برای ورود، اتصال به اینترنت لازم است.'; }
   const acts = hero.querySelector('.pf2-acts');
-  const edit = el(`<button class="pf2-btn pf2-btn--gr" type="button">✏️ ویرایش پروفایل</button>`);
+  const edit = el(`<button class="pf2-btn pf2-btn--gr" type="button">${st2bT('✏️', 'edit', 'ویرایش پروفایل')}</button>`);
   edit.addEventListener('click', () => openProfileSheet(edit));
   acts.appendChild(edit);
   if(!signed && accountReady()){
     // email works everywhere, also inside the installed app; Google and Apple only on the web
-    const login = el(`<button class="pf2-btn" type="button">🔑 ورود به حساب</button>`);
+    const login = el(`<button class="pf2-btn" type="button">${st2bT('🔑', 'key', 'ورود به حساب')}</button>`);
     login.addEventListener('click', () => { acc.err = ''; state.obReturn = 'profile'; state.obStep = IS_NATIVE ? 'email' : 'login'; state.screen = 'onboard'; render(); });
     acts.appendChild(login);
   }
@@ -3628,9 +3683,9 @@ function renderProfile(){
   // ---- best results in each mode ----
   const ws = dailyStats(), hs = homoStats(), ns = ncStats();
   const rec = [['🗺️', s.best, 'نقشه', 'بهترین راند'], ['🔤', ws.won, 'حدس کلمه', 'بردها'], ['🤔', hs.best, 'کدوم درسته', 'بهترین رکورد'], ['🧵', ns.best, 'نخ‌چین', 'بهترین رکورد']];
-  const recCard = el(`<section class="st2-card"><h2>🏆 رکوردهای من</h2></section>`);
+  const recCard = el(`<section class="st2-card"><h2>${st2bT('🏆', 'trophy', 'رکوردهای من')}</h2></section>`);
   if(rec.some(r => r[1] > 0)){
-    recCard.appendChild(el(`<div class="pf2-modes">${rec.map(([i, n, m, l]) => `<div class="pf2-m"><i aria-hidden="true">${i}</i><div><b>${faNum(n || 0)}</b><span>${m}</span><small>${l}</small></div></div>`).join('')}</div>`));
+    recCard.appendChild(el(`<div class="pf2-modes">${rec.map(([i, n, m, l], k) => `<div class="pf2-m"><i aria-hidden="true"><i class="b-no">${i}</i>${ST2B_REC[k]}</i><div><b>${faNum(n || 0)}</b><span>${m}</span><small>${l}</small></div></div>`).join('')}</div>`));
   } else {
     const em = el(`<div class="pf2-empty"><img src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true"><div><p>هنوز رکوردی نداری! اولین بازی رو شروع کن.</p><button class="pf2-btn pf2-btn--gr" type="button">بزن بریم</button></div></div>`);
     em.querySelector('button').addEventListener('click', () => { state.screen = 'home'; render(); });
@@ -3642,16 +3697,16 @@ function renderProfile(){
   const total = s.correct + s.skip, accu = total ? Math.round(s.correct * 100 / total) : 0;
   const got = PROFILE_BADGES.filter(b => b[2](p)).length;
   const stat = (n, l) => `<div><b>${faNum(n)}</b><span>${l}</span></div>`;
-  wrap.appendChild(el(`<section class="st2-card"><h2>🗺️ بازی روی نقشه</h2><div class="pf2-sec">مخصوص بازی روی نقشه</div>
+  wrap.appendChild(el(`<section class="st2-card"><h2>${st2bT('🗺️', 'map', 'بازی روی نقشه')}</h2><div class="pf2-sec">مخصوص بازی روی نقشه</div>
     <div class="pf2-st6">${stat(s.games, 'بازی کامل')}${stat(s.rounds, 'راند')}${stat(s.correct, 'کلمه‌ی درست')}${stat(s.best, 'بهترین راند')}${stat(accu, 'دقت (٪)')}${stat(s.cells, 'خانه جلو رفتی')}</div>
     <div class="pf2-bdh">نشان‌ها <small>${faNum(got)} از ${faNum(PROFILE_BADGES.length)}</small></div>
-    <div class="pf2-bd">${PROFILE_BADGES.map(([i, l, t]) => `<div class="${t(p) ? '' : 'no'}"><i aria-hidden="true">${i}</i>${l}</div>`).join('')}</div></section>`));
+    <div class="pf2-bd">${PROFILE_BADGES.map(([i, l, t], k) => { const on = !!t(p); return `<div class="${on ? '' : 'no'}"><i aria-hidden="true"><i class="b-no">${i}</i>${st2bBadge(k, on)}</i>${l}<span class="st2b-sr">، ${on ? 'کسب‌شده' : 'قفل'}</span></div>`; }).join('')}</div></section>`));
 
-  const shop = el(`<button class="pf2-btn pf2-btn--cy pf2-mt" type="button">🛍️ رفتن به فروشگاه</button>`);
+  const shop = el(`<button class="pf2-btn pf2-btn--cy pf2-mt" type="button">${st2bT('🛍️', 'shop', 'رفتن به فروشگاه')}</button>`);
   shop.addEventListener('click', () => { state.screen = 'shop'; render(); });
   wrap.appendChild(shop);
   wrap.appendChild(el(`<p class="pf2-note">اگه وارد حسابت باشی، آمار روی حسابت هم ذخیره می‌شه.</p>`));
-  const dz = el(`<button class="pf2-dz" type="button">🗑️ پاک کردن آمار بازی روی نقشه</button>`);
+  const dz = el(`<button class="pf2-dz" type="button">${st2bT('🗑️', 'trash', 'پاک کردن آمار بازی روی نقشه')}</button>`);
   dz.addEventListener('click', () => openResetMapStats(dz));
   wrap.appendChild(dz);
   return wrap;
