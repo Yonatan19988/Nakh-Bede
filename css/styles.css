@@ -3939,3 +3939,141 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
   /* ---- raised gold glyphs (friends, shop) ---- */
   .hm2 .hm-nav__item:not(.is-home) .hm-nav__ico{ width:30px; height:30px; filter:drop-shadow(0 2px 0 #3a1f04); }
 }
+
+/* ================= settings + profile, portrait phones: style B (PROFILE-SETTINGS-PREVIEW-02, isolated preview) ================= */
+.st2b .b-only{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+  .st2b{ --b-t1:#157a80; --b-t2:#0d5f66; --b-t3:#073b42; --b-g1:#fff0b0; --b-g2:#f3c851; --b-g3:#c98a1c; --b-gr:#8a5208; --b-ink:#3a1f04; --b-cr:#fff3d0; --b-gem:#2fd3c4;
+    --b-flower:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='translate(10 10)' stroke='%23c98a1c' stroke-width='.8'%3E%3Cg fill='%23e2546b'%3E%3Cellipse cy='-5' rx='3.2' ry='4.2'/%3E%3Cellipse cy='5' rx='3.2' ry='4.2'/%3E%3Cellipse cx='-5' rx='4.2' ry='3.2'/%3E%3Cellipse cx='5' rx='4.2' ry='3.2'/%3E%3C/g%3E%3Cg fill='%23f6a9c4'%3E%3Cellipse cx='-3.6' cy='-3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='3.6' cy='-3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='-3.6' cy='3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='3.6' cy='3.6' rx='2.4' ry='2.4'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23f3c851'/%3E%3C/g%3E%3Cpath d='M0 10h1.5M18.5 10H20' stroke='%23f3c851'/%3E%3C/svg%3E");
+    color:var(--b-cr); }
+  .st2b .b-no{ display:none; }
+  .st2b .b-only{ display:block; }
+  .st2b .st2b-l{ display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+
+  /* ---- background: the V2-C painting of the home screen, under a darker veil for reading ---- */
+  body.st2b-bg .hm-bg__shade, body.st2b-bg .hm-bg__birds, body.st2b-bg .hm-bg__petal, body.st2b-bg .hm-bg__water{ display:none !important; }
+  body.st2b-bg .hm-bg::after{ content:""; position:absolute; inset:0; background:linear-gradient(to bottom, rgba(3,26,34,.50) 0, rgba(3,26,34,.68) 30%, rgba(3,26,34,.80) 100%); }
+  body.st2b-bg.st2-mode{ background:#062c38; }
+
+  /* ---- top bar: round turquoise back button with a gold rim, turquoise title ribbon with a flower at each end ---- */
+  .st2b .st2-bk{ border:none; border-radius:50%; background:radial-gradient(120% 100% at 50% 20%, var(--b-t1), var(--b-t2) 60%, var(--b-t3));
+    box-shadow:0 0 0 2.5px var(--b-g2), 0 0 0 4px var(--b-gr), 0 4px 0 3px var(--b-gr), 0 7px 10px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25); }
+  .st2b .st2-bk:active{ transform:translateY(2px); box-shadow:0 0 0 2.5px var(--b-g2), 0 0 0 4px var(--b-gr), 0 2px 0 3px var(--b-gr); }
+  .st2b .st2-rib{ position:relative; background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); color:var(--b-cr); text-shadow:0 2px 0 var(--b-ink);
+    border:2.5px solid var(--b-g2); border-radius:16px; box-shadow:0 0 0 1.5px var(--b-gr), 0 4px 0 1.5px var(--b-gr), 0 8px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); padding:2px 26px; }
+  .st2b .st2-rib::before, .st2b .st2-rib::after, .st2b .st2-card h2::before, .st2b .st2-card h2::after{ content:""; position:absolute; top:50%; width:22px; height:22px; margin-top:-11px; background:var(--b-flower) center/contain no-repeat; }
+  .st2b .st2-rib::before, .st2b .st2-card h2::before{ right:-15px; }
+  .st2b .st2-rib::after, .st2b .st2-card h2::after{ left:-15px; }
+  .st2b .pf2-coin{ background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)); border:2px solid var(--b-gr); box-shadow:0 3px 0 var(--b-gr), 0 6px 10px rgba(0,0,0,.3); color:var(--b-ink); }
+
+  /* ---- panels: dark turquoise, thin gold rim, a ribbon heading sitting on the top edge ---- */
+  .st2b .st2-card{ position:relative; margin-top:30px; padding:22px 12px 12px; border-radius:20px; color:var(--b-cr);
+    background:linear-gradient(180deg,rgba(10,66,74,.95),rgba(5,42,50,.95)); border:1.5px solid #d9a63a;
+    box-shadow:0 0 0 1px var(--b-ink), inset 0 0 0 1px rgba(255,240,176,.16), 0 10px 22px rgba(0,0,0,.45); }
+  .st2b .st2-card h2{ position:absolute; top:-17px; left:50%; transform:translateX(-50%); margin:0; max-width:calc(100% - 64px); width:max-content; justify-content:center;
+    padding:2px 20px; border-radius:14px; font-size:18px; line-height:1.5; color:var(--b-cr); text-shadow:0 1.5px 0 var(--b-ink); white-space:nowrap;
+    background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); border:2px solid var(--b-g2); box-shadow:0 0 0 1px var(--b-gr), 0 3px 0 1px var(--b-gr); }
+  .st2b .st2-card h2 .st2b-i{ display:none; }
+
+  /* ---- rows: raised turquoise capsules with a gold line, gold icons ---- */
+  .st2b .st2-card .st2-row, .st2b .st2-card .st2-link{ margin-top:8px; min-height:56px; padding:6px 12px; border:1.5px solid rgba(243,200,81,.8); border-radius:16px; color:var(--b-cr);
+    background:linear-gradient(180deg,#147480,#0c5862 60%,#0a4c56); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 3px 0 #03242a, 0 5px 8px rgba(0,0,0,.28); }
+  .st2b .st2-card .st2-row:active, .st2b .st2-card .st2-link:active{ transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 1px 0 #03242a; }
+  .st2b .st2-card .st2-link i{ color:var(--b-g1); font-weight:900; }
+  .st2b .st2-ic{ background:none; border:none; width:30px; height:30px; }
+  .st2b .st2-ic .st2b-i{ width:26px; height:26px; filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.45)); }
+  .st2b .st2-t small{ opacity:.85; }
+  /* switch: turquoise (on) / grey (off), the small word stays so the state is not told by colour alone */
+  .st2b .st2-sw{ width:82px; height:32px; border:2px solid var(--b-gr); box-shadow:inset 0 2px 3px rgba(0,0,0,.35), 0 0 0 1px rgba(243,200,81,.6); }
+  .st2b .st2-sw.on{ background:linear-gradient(180deg,#5fe8d8,#28b8ad); }
+  .st2b .st2-sw.off{ background:linear-gradient(180deg,#5e6c72,#46545a); }
+  .st2b .st2-sw i{ top:2px; width:24px; height:24px; background:radial-gradient(circle at 40% 35%,#fffaf0,#f1dca6 75%,#d9b66a); border:1.5px solid var(--b-gr); box-shadow:0 1.5px 2px rgba(0,0,0,.35); }
+  .st2b .st2-sw b{ top:5px; font-size:12px; }
+  .st2b .st2-sw.off b{ left:8px; } .st2b .st2-sw.on b{ right:9px; }
+  .st2b .st2-sw.on b{ color:#053a36; }
+  .st2b .st2-sw.off b{ color:#f2f6f7; }
+
+  /* ---- round length ---- */
+  .st2b .st2-sub{ display:flex; align-items:center; gap:6px; color:var(--b-cr); margin:4px 2px 8px; }
+  .st2b .st2-sub .st2b-l{ justify-content:flex-start; }
+  .st2b .st2-sb{ border-radius:50%; background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)); border:2px solid var(--b-gr); box-shadow:0 3px 0 var(--b-gr), 0 6px 10px rgba(0,0,0,.3); }
+  .st2b .st2-sb svg{ stroke:var(--b-ink); }
+  .st2b .st2-sb[aria-disabled=true]{ filter:grayscale(1) brightness(.8); opacity:.55; }
+  .st2b .st2-val b{ color:var(--b-g2); text-shadow:0 2px 0 var(--b-ink); }
+  .st2b .st2-val span{ color:var(--b-cr); }
+  .st2b .st2-chip{ color:var(--b-cr); background:linear-gradient(180deg,#147480,#0b505a); border:1.5px solid rgba(243,200,81,.8); box-shadow:0 3px 0 #03242a; }
+  .st2b .st2-chip.on{ color:var(--b-ink); background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)); border-color:var(--b-gr); box-shadow:0 3px 0 var(--b-gr); }
+  .st2b .st2-chip:active{ box-shadow:0 1px 0 #03242a; }
+  .st2b .st2-hint{ color:var(--b-cr); opacity:1; }
+  .st2b .st2-hint small{ opacity:.85; }
+  .st2b .st2-note{ color:var(--b-cr); background:rgba(47,211,196,.12); border:1px solid rgba(243,200,81,.45); margin-top:10px; align-items:center; }
+  .st2b .st2-note .st2b-i{ width:20px; height:20px; }
+  .st2b .st2-info{ padding-top:12px; background:rgba(3,30,36,.72); border:1.5px dashed rgba(243,200,81,.7); box-shadow:0 0 0 1px rgba(58,31,4,.6); }
+  .st2b .st2-ro{ opacity:.9; }
+  .st2b .st2-kv b{ color:var(--b-g2); }
+  .st2b .st2-credit{ border-top-color:rgba(243,200,81,.35); opacity:.85; margin-top:8px; }
+  .st2b .st2-ver{ color:#d6ece9; }
+  .st2b .st2-toast{ background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); color:var(--b-cr); border:2px solid var(--b-g2); box-shadow:0 0 0 1.5px var(--b-gr), 0 4px 0 1.5px var(--b-gr), 0 10px 20px rgba(0,0,0,.45); }
+
+  /* ---- profile hero: bought cover on top, a lobed gold frame around the picture (the bought ring stays inside), a name plate ---- */
+  .st2b .pf2-hero{ padding:0 0 14px; overflow:hidden; }
+  .st2b .pf2-ban{ height:84px; border-bottom:2px solid var(--b-g2); box-shadow:0 1px 0 var(--b-ink); }
+  .st2b .pf2-avf{ position:relative; isolation:isolate; width:132px; height:132px; margin:-60px auto 0; display:grid; place-items:center; }
+  .st2b .pf2-avf::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 45%,var(--b-g3));
+    -webkit-mask:var(--b-scal) center/contain no-repeat; mask:var(--b-scal) center/contain no-repeat; filter:drop-shadow(0 3px 0 var(--b-gr)) drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+  .st2b .pf2-avf::after{ content:""; position:absolute; inset:0; z-index:-1;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1l6 7-6 7-6-7z' fill='%232fd3c4' stroke='%238a5208' stroke-width='1.4'/%3E%3Cpath d='M8 2.5L5 8h6z' fill='%23bff8f0' opacity='.8'/%3E%3C/svg%3E") 50% 100%/18px 18px no-repeat,
+      radial-gradient(circle closest-side, var(--b-t2) 0 80%, var(--b-g2) 81% 85%, var(--b-gr) 86% 88%, transparent 89%) center/108px 108px no-repeat; }
+  .st2b{ --b-scal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='19'/%3E%3Cg transform='translate(24 24)'%3E%3Ccircle cy='-18' r='5.6'/%3E%3Ccircle cy='18' r='5.6'/%3E%3Ccircle cx='-18' r='5.6'/%3E%3Ccircle cx='18' r='5.6'/%3E%3Ccircle cx='-12.7' cy='-12.7' r='5.6'/%3E%3Ccircle cx='12.7' cy='-12.7' r='5.6'/%3E%3Ccircle cx='-12.7' cy='12.7' r='5.6'/%3E%3Ccircle cx='12.7' cy='12.7' r='5.6'/%3E%3Ccircle cx='-6.9' cy='-16.6' r='4.4'/%3E%3Ccircle cx='6.9' cy='-16.6' r='4.4'/%3E%3Ccircle cx='-6.9' cy='16.6' r='4.4'/%3E%3Ccircle cx='6.9' cy='16.6' r='4.4'/%3E%3Ccircle cx='-16.6' cy='-6.9' r='4.4'/%3E%3Ccircle cx='16.6' cy='-6.9' r='4.4'/%3E%3Ccircle cx='-16.6' cy='6.9' r='4.4'/%3E%3Ccircle cx='16.6' cy='6.9' r='4.4'/%3E%3C/g%3E%3C/svg%3E"); }
+  .st2b .pf2-av{ margin:0; width:94px; height:94px; }
+  .st2b .pf2-nm{ width:fit-content; max-width:calc(100% - 40px); margin:8px auto 0; padding:1px 22px; border-radius:14px; color:var(--b-cr); text-shadow:0 2px 0 var(--b-ink);
+    background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); border:2px solid var(--b-g2); box-shadow:0 0 0 1px var(--b-gr), 0 3px 0 1px var(--b-gr); }
+  .st2b .pf2-st{ color:var(--b-cr); }
+  .st2b .pf2-st.ok{ color:#9af2c8; }
+  .st2b .pf2-st.no{ opacity:.9; }
+  .st2b .pf2-mail{ color:var(--b-cr); }
+
+  /* ---- buttons: gold main action, turquoise secondary ---- */
+  .st2b .pf2-btn{ color:var(--b-cr); border:1.5px solid rgba(243,200,81,.85); background:linear-gradient(180deg,#147480,#0c5862 60%,#0a4c56); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 4px 0 #03242a, 0 6px 10px rgba(0,0,0,.3); }
+  .st2b .pf2-btn::before{ border-color:rgba(255,240,176,.3); }
+  .st2b .pf2-btn:active{ box-shadow:0 1px 0 #03242a; }
+  .st2b .pf2-btn--gr{ color:var(--b-ink) !important; text-shadow:none; background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)); border:2px solid var(--b-gr); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 var(--b-gr), 0 6px 10px rgba(0,0,0,.3); }
+  .st2b .pf2-btn--gr::before{ border-color:rgba(58,31,4,.28); }
+  .st2b .pf2-btn--gr:active{ box-shadow:0 1px 0 var(--b-gr); }
+  .st2b .pf2-btn--gr .st2b-i{ stroke:var(--b-ink); }
+  .st2b .pf2-btn--cy{ color:var(--b-cr) !important; }
+  .st2b .pf2-btn .st2b-i{ width:22px; height:22px; }
+  .st2b .pf2-dz{ color:#ffd2c4; }
+  .st2b .pf2-dz .st2b-l{ gap:6px; }
+  .st2b .pf2-dz .st2b-i{ width:20px; height:20px; }
+
+  /* ---- records, stats, badges: dark tiles with a gold line, numbers in gold ---- */
+  .st2b .pf2-m, .st2b .pf2-st6 div, .st2b .pf2-bd div{ background:linear-gradient(180deg,#0c5a64,#0a4a54); border:1.5px solid rgba(243,200,81,.8); color:var(--b-cr); box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 3px 0 #03242a; }
+  .st2b .pf2-m b, .st2b .pf2-st6 b{ color:var(--b-g2); text-shadow:0 2px 0 var(--b-ink); }
+  .st2b .pf2-m small{ opacity:.85; }
+  .st2b .pf2-empty p{ color:var(--b-cr); }
+  .st2b .pf2-sec{ opacity:.9; }
+  .st2b .pf2-bdh{ color:var(--b-g2); }
+  .st2b .pf2-bdh small{ color:var(--b-cr); opacity:.9; }
+  .st2b .pf2-bd div.no{ opacity:.5; filter:grayscale(1); }
+  .st2b .pf2-note{ color:#d6ece9; }
+
+  /* ---- PREVIEW-03: gold icons for records and badges, a lock on locked badges, easier small text ---- */
+  .st2b .pf2-m > i{ display:grid; place-items:center; width:34px; flex-shrink:0; }
+  .st2b .pf2-m i .st2b-i{ width:30px; height:30px; filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.45)); }
+  .st2b .pf2-bd div > i{ display:flex; justify-content:center; margin-bottom:2px; }
+  .st2b .st2b-md{ width:40px; height:42px; filter:drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+  .st2b .pf2-bd div{ font-size:12.5px; line-height:1.45; padding:6px 3px 7px; }
+  .st2b .pf2-bd div.no{ opacity:1; filter:none; color:#d3dee0; background:linear-gradient(180deg,#24393f,#1a2c31); border-color:rgba(160,174,178,.7); }
+  .st2b .pf2-bd div.no .st2b-md{ opacity:.9; }
+  .st2b .pf2-st6 span, .st2b .pf2-m span{ font-size:12.5px; }
+  .st2b .pf2-m small, .st2b .st2-t small, .st2b .st2-hint small, .st2b .pf2-bdh small, .st2b .pf2-sec, .st2b .st2-ro, .st2b .st2-credit{ opacity:1; color:#e4f1ee; }
+  .st2b .st2-t small, .st2b .pf2-m small{ font-size:12.5px; }
+
+
+  /* v202: keyboard focus never stops at the very edge of the screen, so the whole control and its focus ring stay visible */
+  .st2b button, .st2b a[href], .st2b input, .st2b [tabindex]{ scroll-margin-block:24px; }
+}
+
+/* v202: text only screen readers hear (badge state on the profile) */
+.st2b-sr{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
