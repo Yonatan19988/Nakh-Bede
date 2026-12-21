@@ -929,22 +929,35 @@ function buildNakhiAsk(q){
   b.querySelector('.nk-ask__bub').textContent = q;
   return b;
 }
+// LOCAL-SETUP-B: handmade pictures for the modes (in place of the emoji on a portrait phone); the emoji comes back if a picture fails to load
+const MODE_ART_IDS = ['general','proverbs','idioms','food','places','figures','movies','sports','animals','nowruz','yalda','kids','random','more'];
+const MODE_ART = Object.fromEntries(MODE_ART_IDS.map(id => [id, `assets/persian/icons/modes/${id}.webp`]));
 // the modes: all at once as tiles in two columns — «random» first, the player's modes, «more modes» last
-function buildPackCarousel(selected, onToggle){
-  const box = el(`<div class="tg-box"></div>`);
-  box.appendChild(buildNakhiAsk('با چه کلمه‌هایی بازی کنیم؟'));
+function buildPackCarousel(selected, onToggle, opts){
+  const local = !!(opts && opts.local);
+  const box = el(`<div class="tg-box${local ? ' tg-box--modes' : ''}"></div>`);
+  const ask = buildNakhiAsk('با چه کلمه‌هایی بازی کنیم؟');
+  // LOCAL-SETUP-B: on a portrait phone the local setup shows Nakhi B and gold drawn icons (CSS swaps them); the online lobby keeps the old ones
+  if(local){
+    const nkB = el(`<img class="nk-ask__nkb" src="${NAKHI_B}" alt="" aria-hidden="true" decoding="async" width="350" height="412">`);
+    nkB.addEventListener('error', () => { ask.classList.add('is-nkb-off'); nkB.remove(); });
+    ask.insertBefore(nkB, ask.firstChild);
+  }
+  box.appendChild(ask);
   const grid = el(`<div class="tg-grid"></div>`);
   const packs = WORD_PACKS.filter(p => packOwned(p.id));
-  const tile = (cls, ico, name, sub, label) => {
+  const tile = (cls, ico, name, sub, label, gold) => {
     const b = el(`<button type="button" class="tg-tile ${cls}"><span class="tg-tile__ico" aria-hidden="true"></span><span class="tg-tile__t"></span>${sub ? '<small></small>' : ''}</button>`);
     const ic = b.querySelector('.tg-tile__ico'); if(ico.startsWith('<')) ic.innerHTML = ico; else ic.textContent = ico;
+    if(local && gold){ const gi = el(`<span class="tg-tile__gi" aria-hidden="true"><img src="${gold}" alt="" width="64" height="64" decoding="async"></span>`); gi.firstChild.addEventListener('error', () => gi.remove()); ic.after(gi); }
+    if(local) b.insertAdjacentHTML('beforeend', '<i class="tg-tile__mk" aria-hidden="true"></i>');
     b.querySelector('.tg-tile__t').textContent = name;
     if(sub) b.querySelector('small').textContent = sub;
     if(label) b.setAttribute('aria-label', label);
     grid.appendChild(b); return b;
   };
   if(packs.length > 1){
-    tile('tg-tile--rnd', '🎲', 'تصادفی', 'یک یا دو مود').addEventListener('click', () => {
+    tile('tg-tile--rnd', '🎲', 'تصادفی', 'یک یا دو مود', '', MODE_ART.random).addEventListener('click', () => {
       let ids;
       do {
         const pool = packs.map(p => p.id).sort(() => Math.random() - .5);
@@ -955,7 +968,7 @@ function buildPackCarousel(selected, onToggle){
   }
   packs.forEach(p => {
     const on = selected.includes(p.id);
-    const b = tile(on ? 'is-on' : '', p.icon, p.name, `${faNum(packWordCount(p))} ${p.id === 'proverbs' ? 'ضرب‌المثل' : 'کلمه'}`);
+    const b = tile(on ? 'is-on' : '', p.icon, p.name, `${faNum(packWordCount(p))} ${p.id === 'proverbs' ? 'ضرب‌المثل' : 'کلمه'}`, '', MODE_ART[p.id] || '');
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
       const ids = on ? selected.filter(x => x !== p.id) : selected.concat(p.id);
@@ -963,7 +976,7 @@ function buildPackCarousel(selected, onToggle){
       LS.set('packs', ids); sfxSelect(); onToggle(ids);
     });
   });
-  if(WORD_PACKS.some(p => !packOwned(p.id))) tile('tg-tile--more', '🛍️', 'مودهای بیشتر', '').addEventListener('click', () => openShopFrom('pack'));
+  if(WORD_PACKS.some(p => !packOwned(p.id))) tile('tg-tile--more', '🛍️', 'مودهای بیشتر', '', '', MODE_ART.more).addEventListener('click', () => openShopFrom('pack'));
   box.appendChild(grid);
   return box;
 }
@@ -4164,10 +4177,12 @@ function renderSetup(){
 
   if(step === 2){
   // ---- word packs ----
-  wrap.appendChild(buildPackCarousel(selectedPacks(), () => render()));
+  wrap.appendChild(buildPackCarousel(selectedPacks(), () => render(), { local: true }));
 
   state.customDeck = false;
   wrap.appendChild(buildSetupNav({ onPrev: () => setupGoStep(1), label: 'ادامه', onNext: () => setupGoStep(3) }));
+  // LOCAL-SETUP-B: «حداقل یک مود باید انتخاب باشد» shows on this screen too, not only on home
+  if(state.toast) wrap.appendChild(el(`<div class="home-toast stpb-toast" role="status" aria-live="polite"></div>`)).textContent = state.toast;
   }
 
   return wrap;

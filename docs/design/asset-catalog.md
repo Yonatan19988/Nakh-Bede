@@ -76,7 +76,7 @@ Each city has four versions: the full board (`map-X.webp`), a light version for 
 | `frames/` | Arches, gold rims, stitched borders | SVG or 9-slice WebP |
 | `buttons/` | Button skins when CSS is not enough | Transparent WebP 1x/2x, `-pressed` variants |
 | `mode-cards/` | Home carousel illustrations, one per mode | WebP 600×800 |
-| `icons/` | UI icons | SVG, 24×24 viewBox, `currentColor` |
+| `icons/` | UI icons; `icons/modes/` holds the handmade mode pictures of the local setup | SVG, 24×24 viewBox, `currentColor`; mode pictures WebP 256×256 transparent |
 | `textures/` | Seamless knit, felt, paper, glaze | WebP/SVG 64–256 px |
 | `effects/` | Confetti, sparkles, glows, strands | Transparent WebP/SVG or Lottie |
 | `characters/` | Nakhi and other characters as cut-outs | Transparent WebP |
@@ -100,6 +100,20 @@ Add a row below for every file you put there.
 | `assets/persian/intro/curtain-left-open.webp` | Opening motion: left curtain tied back with its tassel (724×2172) | 211 KB | js/app.js |
 | `assets/persian/intro/curtain-right-open.webp` | Opening motion: right curtain tied back (724×2172) | 187 KB | js/app.js |
 | (inline in `css/styles.css`, `.io-pre .l` / `.io-pre .r`) | Opening motion: blurred stand-in for the closed curtains while they load (two 48×133 WebP q45 data URIs made from the closed curtains; v198) | 3.4 + 3.3 KB (9.2 KB CSS, 7.0 KB gzip) | css/styles.css, js/app.js (`introPre`) |
+| `assets/persian/icons/modes/general.webp` | Local setup mode picture, «کلمه‌های عمومی»: a red felt die with stitched dots and an embroidered flower, transparent (256×256, shown at 64px; CL-0128, v204) | 19 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/proverbs.webp` | Local setup mode picture, «ضرب‌المثل‌ها»: a rolled paper scroll with a felt ribbon and a wax seal, transparent (256×256, shown at 64px; CL-0128, v204) | 17 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/idioms.webp` | Local setup mode picture, «کنایه‌ها و اصطلاحات»: two stitched felt speech bubbles, transparent (256×256, shown at 64px; CL-0128, v204) | 17 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/food.webp` | Local setup mode picture, «غذاهای ایرانی»: a hammered copper pot of stew with its lid, transparent (256×256, shown at 64px; CL-0128, v204) | 18 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/places.webp` | Local setup mode picture, «شهرها و جاهای ایران»: a Persepolis double-bull column capital in stone, transparent (256×256, shown at 64px; CL-0128, v204) | 18 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/figures.webp` | Local setup mode picture, «شاعران، دانشمندان و قهرمانان»: embroidered books and a painted pen, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/movies.webp` | Local setup mode picture, «فیلم، سریال و کارتون»: a wooden clapperboard, transparent (256×256, shown at 64px; CL-0128, v204) | 17 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/sports.webp` | Local setup mode picture, «ورزش و ورزشکاران»: a crocheted football, transparent (256×256, shown at 64px; CL-0128, v204) | 20 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/animals.webp` | Local setup mode picture, «حیوانات»: a fabric lion face with a round mane, transparent (256×256, shown at 64px; CL-0128, v204) | 20 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/nowruz.webp` | Local setup mode picture, «نوروز»: sabzeh in a painted bowl with a red ribbon, transparent (256×256, shown at 64px; CL-0128, v204) | 24 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/yalda.webp` | Local setup mode picture, «شب یلدا»: a pomegranate and a slice of watermelon, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/kids.webp` | Local setup mode picture, «کودکانه»: a knitted teddy bear with a bow, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/random.webp` | Local setup mode picture, «تصادفی»: a cloth draw bag with three tokens, transparent (256×256, shown at 64px; CL-0128, v204) | 22 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/more.webp` | Local setup mode picture, «مودهای بیشتر»: a painted wooden chest, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
 
 ## Drawn in code
 
