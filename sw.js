@@ -6,7 +6,9 @@ const CACHE = 'nakh-bede-' + self.NB_VERSION;
 // The board image is fetched by the page itself (it picks the full or the lite size)
 // and stored the first time it is used; nothing to prefetch here.
 const LAZY = ['./assets/persian/backgrounds/home/base-v2-c.webp', './assets/persian/mode-cards/card-local-saadi.webp', './assets/persian/mode-cards/card-online-hafez.webp',
-  './assets/persian/mode-cards/card-quick-khayyam.webp', './assets/persian/mode-cards/card-nakhchin-rumi.webp', './assets/persian/mode-cards/card-homo-parvin.webp', './assets/persian/mode-cards/card-daily-ferdowsi.webp'];
+  './assets/persian/mode-cards/card-quick-khayyam.webp', './assets/persian/mode-cards/card-nakhchin-rumi.webp', './assets/persian/mode-cards/card-homo-parvin.webp', './assets/persian/mode-cards/card-daily-ferdowsi.webp',
+  // the mode pictures of the local game setup (portrait phones)
+  './assets/persian/icons/modes/general.webp', './assets/persian/icons/modes/proverbs.webp', './assets/persian/icons/modes/idioms.webp', './assets/persian/icons/modes/food.webp', './assets/persian/icons/modes/places.webp', './assets/persian/icons/modes/figures.webp', './assets/persian/icons/modes/movies.webp', './assets/persian/icons/modes/sports.webp', './assets/persian/icons/modes/animals.webp', './assets/persian/icons/modes/nowruz.webp', './assets/persian/icons/modes/yalda.webp', './assets/persian/icons/modes/kids.webp', './assets/persian/icons/modes/random.webp', './assets/persian/icons/modes/more.webp'];
 const FONT_CACHE = 'nakh-bede-fonts-v1';
 const CORE = [
   './', './index.html',
