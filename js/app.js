@@ -601,7 +601,8 @@ function render(){
   const keepSel = keepKey ? [ae.selectionStart, ae.selectionEnd] : null;
   document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
-  if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile') document.body.classList.remove('hm-bg-on', 'st2b-bg');
+  if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile' && state.screen !== 'setup') document.body.classList.remove('hm-bg-on', 'st2b-bg');
+  document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -637,6 +638,7 @@ function render(){
     app.appendChild(renderTutorial());
   } else if(state.screen === 'setup'){
     app.appendChild(renderSetup());
+    requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'online-home'){
     app.appendChild(renderOnlineHome());
   } else if(state.screen === 'online-create'){
@@ -1780,7 +1782,7 @@ function hmcMarkup(id, iconSvg){
 // the background layers live in <body> (outside #app, so a re-render does not reload the picture); CSS shows them only on the home screen of a portrait phone
 const HM_BG_PETALS = [['#f6a9c4', 9, 8, 15, 0], ['#ec7fa6', 11, 30, 17, 4], ['#fbd0de', 8, 55, 16, 9], ['#e86b95', 10, 74, 15.5, 2], ['#f8b8cf', 9, 92, 16.5, 12]];
 function hmBgMount(){
-  const st2b = (state.screen === 'settings' || state.screen === 'profile') && HM_PHONE.matches;
+  const st2b = (state.screen === 'settings' || state.screen === 'profile' || state.screen === 'setup') && HM_PHONE.matches;
   const on = (state.screen === 'home' && HM_PHONE.matches) || st2b;
   document.body.classList.toggle('hm-bg-on', on);
   document.body.classList.toggle('st2b-bg', st2b);
@@ -4052,7 +4054,7 @@ function renderSetup(){
   // a fresh setup starts at step 1 with the custom-words box empty
   if(!state.setupStep){ state.setupStep = 1; state.customDeck = false; state.customText = ''; }
   const step = state.setupStep;
-  const wrap = el(`<div class="setup-page setup-page--step"></div>`);
+  const wrap = el(`<div class="setup-page setup-page--step stpb"></div>`);
 
   // ---- header ----
   const header = el(`<div class="setup-head"></div>`);
@@ -4064,7 +4066,12 @@ function renderSetup(){
   if(step === 1){
   // ---- team cards: side by side, the first two face each other ----
   const vsGrid = el(`<div class="vs-grid"></div>`);
-  vsGrid.appendChild(buildVsBadge());
+  // LOCAL-SETUP-A (NAKHI-B-05): on a portrait phone the referee is Nakhi B; the old picture stays for every other view (CSS swaps them), and comes back if B fails to load
+  const vsBadge = buildVsBadge();
+  const nkB = el(`<img class="vs-badge__nkb" src="${NAKHI_B}" alt="" decoding="async" loading="lazy" width="350" height="412">`);
+  nkB.addEventListener('error', () => { vsBadge.classList.add('is-nkb-off'); nkB.remove(); });
+  vsBadge.insertBefore(nkB, vsBadge.firstChild);
+  vsGrid.appendChild(vsBadge);
   wrap.appendChild(vsGrid);
   state.teams.forEach((team, ti) => {
     const block = el(`<div class="team-card vs-team" style="--tc:${team.color}"></div>`);
@@ -4075,7 +4082,7 @@ function renderSetup(){
     nameInput.setAttribute('aria-label', 'نام تیم');
     head.appendChild(nameInput);
     head.appendChild(el(`<span class="team-card__color"><span class="team-card__swatch" style="background:${team.color}"></span><span>رنگ تیم روی نقشه</span></span>`));
-    const removeTeamBtn = el(`<button class="team-card__x" title="حذف تیم"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`);
+    const removeTeamBtn = el(`<button class="team-card__x" title="حذف تیم" aria-label="حذف تیم"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`);
     removeTeamBtn.disabled = state.teams.length <= 2;
     removeTeamBtn.addEventListener('click', () => {
       if(state.teams.length <= 2) return;
@@ -4093,7 +4100,7 @@ function renderSetup(){
       inp.addEventListener('input', e => { team.members[mi] = e.target.value; });
       cell.appendChild(inp);
       if(team.members.length > 2){
-        const del = el(`<button class="player-cell__x" title="حذف بازیکن"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`);
+        const del = el(`<button class="player-cell__x" title="حذف بازیکن" aria-label="حذف ${escHtml(String(m))}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>`);
         del.addEventListener('click', () => { team.members.splice(mi,1); render(); });
         cell.appendChild(del);
       }
@@ -4122,7 +4129,7 @@ function renderSetup(){
     if(team.members.length < 10){
       const addMember = el(`<button class="team-card__add">+ افزودن بازیکن</button>`);
       addMember.addEventListener('click', () => {
-        team.members.push('بازیکن ' + (team.members.length + 1));
+        team.members.push('بازیکن ' + faNum(team.members.length + 1));
         render();
       });
       block.appendChild(addMember);
@@ -4136,7 +4143,7 @@ function renderSetup(){
     addTeam.addEventListener('click', () => {
       const idx = state.teams.length;
       state.teams.push({
-        id: idx+1, name:'تیم ' + (idx+1), color: TEAM_COLORS[idx % TEAM_COLORS.length], icon: TEAM_ICONS[idx % TEAM_ICONS.length],
+        id: idx+1, name:'تیم ' + faNum(idx+1), color: TEAM_COLORS[idx % TEAM_COLORS.length], icon: TEAM_ICONS[idx % TEAM_ICONS.length],
         members:['بازیکن ۱','بازیکن ۲'], position:0, score:0, describerIdx:0, timerOverride:null, mods:{}
       });
       render();
@@ -4144,6 +4151,8 @@ function renderSetup(){
     wrap.appendChild(addTeam);
   }
   wrap.appendChild(buildSetupNav({ label: 'تایید و ادامه', onNext: () => setupGoStep(2) }));
+  // LOCAL-SETUP-A: the short notices of this step («این تیم پر است») show on this screen too, not only on home
+  if(state.toast) wrap.appendChild(el(`<div class="home-toast stpb-toast" role="status" aria-live="polite"></div>`)).textContent = state.toast;
   }
 
   // ---- board ----

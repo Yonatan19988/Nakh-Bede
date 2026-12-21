@@ -4077,3 +4077,92 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 
 /* v202: text only screen readers hear (badge state on the profile) */
 .st2b-sr{ position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; border:0; }
+
+/* ================= local game setup, portrait phones: style B frame + step 1 (LOCAL-SETUP-A, v203) ================= */
+.vs-badge__nkb{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+  .stpb{ --b-t1:#157a80; --b-t2:#0d5f66; --b-t3:#073b42; --b-g1:#fff0b0; --b-g2:#f3c851; --b-g3:#c98a1c; --b-gr:#8a5208; --b-ink:#3a1f04; --b-cr:#fff3d0;
+    --b-flower:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='translate(10 10)' stroke='%23c98a1c' stroke-width='.8'%3E%3Cg fill='%23e2546b'%3E%3Cellipse cy='-5' rx='3.2' ry='4.2'/%3E%3Cellipse cy='5' rx='3.2' ry='4.2'/%3E%3Cellipse cx='-5' rx='4.2' ry='3.2'/%3E%3Cellipse cx='5' rx='4.2' ry='3.2'/%3E%3C/g%3E%3Cg fill='%23f6a9c4'%3E%3Cellipse cx='-3.6' cy='-3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='3.6' cy='-3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='-3.6' cy='3.6' rx='2.4' ry='2.4'/%3E%3Cellipse cx='3.6' cy='3.6' rx='2.4' ry='2.4'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23f3c851'/%3E%3C/g%3E%3Cpath d='M0 10h1.5M18.5 10H20' stroke='%23f3c851'/%3E%3C/svg%3E");
+    color:var(--b-cr); }
+  /* ---- background: the home painting under the same reading veil as profile/settings ---- */
+  body.st2b-bg.setup-mode{ background:#062c38; }
+
+  /* ---- back: round turquoise button with a gold rim, 44px ---- */
+  body.stpb-mode .app-back{ width:44px; height:44px; border:none; color:var(--b-cr,#fff3d0);
+    background:radial-gradient(120% 100% at 50% 20%, #157a80, #0d5f66 60%, #073b42);
+    box-shadow:0 0 0 2.5px #f3c851, 0 0 0 4px #8a5208, 0 4px 0 3px #8a5208, 0 7px 10px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25); }
+  body.stpb-mode .app-back:active{ transform:translateY(2px); box-shadow:0 0 0 2.5px #f3c851, 0 0 0 4px #8a5208, 0 2px 0 3px #8a5208; }
+
+  /* ---- title: turquoise ribbon with a flower at each end, the line under it in cream ---- */
+  .stpb .stp-head{ text-align:center; margin:6px 0 6px; }
+  .stpb .stp-head h2{ position:relative; display:inline-block; max-width:calc(100% - 48px); padding:2px 26px; border-radius:16px; font-size:22px; line-height:1.5; color:var(--b-cr); text-shadow:0 2px 0 var(--b-ink);
+    background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); border:2.5px solid var(--b-g2);
+    box-shadow:0 0 0 1.5px var(--b-gr), 0 4px 0 1.5px var(--b-gr), 0 8px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+  .stpb .stp-head h2::before, .stpb .stp-head h2::after{ content:""; position:absolute; top:50%; width:22px; height:22px; margin-top:-11px; background:var(--b-flower) center/contain no-repeat; }
+  .stpb .stp-head h2::before{ right:-15px; } .stpb .stp-head h2::after{ left:-15px; }
+  .stpb .stp-head p{ margin:10px 0 0; font-size:13px; color:#e4f1ee; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+
+  /* ---- VS: a gold medal with Nakhi as the referee ---- */
+  .stpb .vs-badge__vs{ background:radial-gradient(120% 100% at 50% 25%, var(--b-t1), var(--b-t2) 60%, var(--b-t3)); border:4px solid var(--b-g2); color:var(--b-g1); text-shadow:0 2px 0 var(--b-ink);
+    box-shadow:0 0 0 2px var(--b-gr), 0 4px 0 2px var(--b-gr), 0 8px 14px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.25); }
+
+  /* Nakhi B as the referee (NAKHI-B-05): the same picture as the profile/settings toast, feet on the medal */
+  .stpb .vs-badge:not(.is-nkb-off) .vs-badge__nk{ display:none; }
+  .stpb .vs-badge__nkb{ display:block; width:58px; height:auto; margin-bottom:-10px; position:relative; z-index:1; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+  /* ---- team cards: the team colour stays the card, a gold frame around it ---- */
+  /* option B (LOCAL-SETUP-A-V203-06): every card as tall as its own content, the tops in line */
+  .stpb .vs-grid{ gap:14px; align-items:start; }
+  .stpb .vs-grid .vs-team{ position:relative; padding:12px 9px; border:2px solid var(--b-g2); border-radius:20px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--tc) 92%, #fff 8%), color-mix(in srgb, var(--tc) 60%, #03242a));
+    box-shadow:0 0 0 1.5px var(--b-ink), 0 4px 0 1.5px var(--b-gr), 0 10px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+  .stpb .vs-grid .vs-team .team-card__name{ height:44px; padding:0 8px; border-radius:999px; font-size:19px; color:var(--b-ink); text-overflow:ellipsis;
+    background:linear-gradient(180deg,#fffaf0,#f3dfa8); border:1.5px solid var(--b-gr); box-shadow:0 2px 0 var(--b-gr), inset 0 1px 0 #fff; }
+  .stpb .vs-grid .vs-team .team-card__name:focus{ box-shadow:0 2px 0 var(--b-gr), 0 0 0 3px rgba(255,240,176,.75); }
+  /* remove team: 44px round red with a gold rim */
+  .stpb .vs-grid .vs-team .team-card__x{ width:44px; height:44px; top:-14px; left:-12px; border-radius:50%; color:#fff3d0;
+    background:radial-gradient(120% 100% at 50% 25%, #e8604a, #b8321f 65%, #7d1d10); border:2px solid var(--b-g2); box-shadow:0 0 0 1.5px var(--b-ink), 0 3px 0 1.5px var(--b-gr); }
+  .stpb .vs-grid .vs-team .team-card__x svg{ width:16px; height:16px; }
+  /* the cards in the right-hand column (team 1, 3, …) carry it on their outer corner, clear of the VS medal */
+  .stpb .vs-grid .vs-team:nth-child(even) .team-card__x{ left:auto; right:-12px; }
+
+  /* players: one per row, a cream capsule; remove sits inside the capsule as a 44px target */
+  .stpb .team-card__players{ gap:8px; }
+  .stpb .player-cell{ width:100%; flex:0 0 100%; }
+  .stpb .vs-grid .vs-team .player-cell__input{ height:44px; padding:0 12px; border-radius:999px; font-size:14.5px; font-weight:700; color:var(--b-ink); text-overflow:ellipsis;
+    background:linear-gradient(180deg,#fffaf0,#f3e3b6); border:1.5px solid rgba(138,82,8,.85); box-shadow:0 2px 0 rgba(58,31,4,.55); }
+  .stpb .vs-grid .vs-team .player-cell__input:focus{ box-shadow:0 2px 0 rgba(58,31,4,.55), 0 0 0 3px rgba(255,240,176,.75); }
+  .stpb .player-cell:has(.player-cell__x) .player-cell__input{ padding-left:40px; }
+  .stpb .player-cell__x{ top:0; left:0; width:44px; height:44px; border:none; border-radius:0; background:none; color:#fff3d0; }
+  .stpb .player-cell__x::before{ content:""; position:absolute; top:50%; left:50%; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%;
+    background:radial-gradient(120% 100% at 50% 25%, #e8604a, #b8321f 65%, #7d1d10); border:1.5px solid var(--b-g2); box-shadow:0 1.5px 0 var(--b-ink); }
+  .stpb .player-cell__x svg{ position:relative; width:11px; height:11px; }
+
+  /* friends: 44px chips, gold line */
+  .stpb .vs-grid .vs-team .frn-pick{ font-size:12px; color:var(--b-cr); gap:6px; text-shadow:0 1px 1px rgba(0,0,0,.5); }
+  .stpb .frn-pick__chip{ height:44px; max-width:100%; padding:0 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--b-cr); font-size:13.5px;
+    background:rgba(3,30,36,.5); border:1.5px solid var(--b-g2); box-shadow:0 2px 0 rgba(58,31,4,.7); }
+  .stpb .frn-pick__chip:active{ transform:translateY(1px); box-shadow:none; }
+
+  /* add player: dashed cream line */
+  .stpb .vs-grid .vs-team .team-card__add{ height:44px; border-radius:999px; font-size:14px; color:var(--b-cr); background:rgba(3,30,36,.32); border:1.5px dashed rgba(255,243,208,.85); text-shadow:0 1px 1px rgba(0,0,0,.5); }
+
+  /* add team: raised turquoise capsule with a gold line */
+  .stpb .setup-addteam{ height:52px; border-radius:18px; color:var(--b-cr); font-size:17px; text-shadow:0 1.5px 0 var(--b-ink);
+    background:linear-gradient(180deg,#147480,#0c5862 60%,#0a4c56); border:1.5px solid rgba(243,200,81,.9);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 4px 0 #03242a, 0 6px 10px rgba(0,0,0,.3); }
+  .stpb .setup-addteam:active{ transform:translateY(2px); box-shadow:0 1px 0 #03242a; }
+
+  /* ---- bottom buttons: no lighter strip behind them; gold main, turquoise back ---- */
+  .stpb .stp-nav{ background:none; }
+  .stpb .stp-nav__next{ color:var(--b-ink); text-shadow:0 1px 0 rgba(255,255,255,.45); border:2px solid var(--b-gr);
+    background:linear-gradient(180deg,var(--b-g1),var(--b-g2) 50%,var(--b-g3)); box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 var(--b-gr), 0 6px 10px rgba(0,0,0,.3); }
+  .stpb .stp-nav__next:active{ box-shadow:0 1px 0 var(--b-gr); }
+  .stpb .stp-nav__prev{ color:var(--b-cr); border:1.5px solid rgba(243,200,81,.85); background:linear-gradient(180deg,#147480,#0c5862 60%,#0a4c56); box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 4px 0 #03242a; }
+  .stpb .stp-nav__prev:active{ transform:translateY(2px); box-shadow:0 1px 0 #03242a; }
+  .stpb .setup-note{ color:#e4f1ee; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+
+  /* ---- notice: above the bottom buttons, turquoise with a gold rim ---- */
+  .stpb .stpb-toast{ bottom:calc(92px + env(safe-area-inset-bottom,0px)); max-width:calc(100% - 32px); white-space:nowrap; color:var(--b-cr);
+    background:linear-gradient(180deg,var(--b-t1),var(--b-t2) 55%,var(--b-t3)); border:2px solid var(--b-g2); box-shadow:0 0 0 1.5px var(--b-gr), 0 4px 0 1.5px var(--b-gr), 0 10px 20px rgba(0,0,0,.45); }
+  .stpb button, .stpb input{ scroll-margin-block:24px 100px; }
+}
