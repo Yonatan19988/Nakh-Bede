@@ -980,15 +980,30 @@ function buildPackCarousel(selected, onToggle, opts){
   box.appendChild(grid);
   return box;
 }
+// LOCAL-SETUP-C: the handmade «random» / «more» pictures of step 2 on the map tiles too; the emoji comes back if a picture fails to load
+function mapArt(tile, src){
+  const ic = tile.querySelector('.tg-tile__ico');
+  const gi = el(`<span class="tg-tile__gi" aria-hidden="true"><img src="${src}" alt="" width="64" height="64" decoding="async"></span>`);
+  gi.firstChild.addEventListener('error', () => gi.remove()); ic.after(gi);
+}
 // the maps: postcards in two columns — «random» first, the player's maps, «more maps» last
-function buildMapViewer(selectedId, onPick){
-  const box = el(`<div class="tg-box"></div>`);
-  box.appendChild(buildNakhiAsk('سفر به کدوم شهر؟'));
+function buildMapViewer(selectedId, onPick, opts){
+  const local = !!(opts && opts.local);
+  const box = el(`<div class="tg-box${local ? ' tg-box--maps' : ''}"></div>`);
+  const ask = buildNakhiAsk('سفر به کدوم شهر؟');
+  // LOCAL-SETUP-C: on a portrait phone the local setup shows Nakhi B, the map pictures framed with their name and route below, and a ring/tick like step 2 (CSS swaps them); the online lobby keeps the old look
+  if(local){
+    const nkB = el(`<img class="nk-ask__nkb" src="${NAKHI_B}" alt="" aria-hidden="true" decoding="async" width="350" height="412">`);
+    nkB.addEventListener('error', () => { ask.classList.add('is-nkb-off'); nkB.remove(); });
+    ask.insertBefore(nkB, ask.firstChild);
+  }
+  box.appendChild(ask);
   const grid = el(`<div class="tg-grid tg-grid--maps"></div>`);
   const maps = MAPS.filter(m => mapOwned(m.id));
   const pick = (id) => { LS.set('mapId', id); setActiveMap(id); sfxSelect(); onPick(id); };
   if(maps.length > 1){
     const r = el(`<button type="button" class="tg-tile tg-tile--rnd"><span class="tg-tile__ico" aria-hidden="true">🎲</span><span class="tg-tile__t">تصادفی</span><small>یکی از شهرهای تو</small></button>`);
+    if(local) mapArt(r, MODE_ART.random);
     r.addEventListener('click', () => { const others = maps.filter(x => x.id !== selectedId); pick(others[Math.floor(Math.random() * others.length)].id); });
     grid.appendChild(r);
   }
@@ -997,12 +1012,14 @@ function buildMapViewer(selectedId, onPick){
     const b = el(`<button type="button" class="tg-card ${on ? 'is-on' : ''}" aria-pressed="${on}"><img alt="" decoding="async" loading="lazy"><span class="tg-card__t"></span></button>`);
     b.querySelector('img').src = m.hero || m.preview || m.lite;
     b.querySelector('.tg-card__t').textContent = m.name;
+    if(local){ const bl = el(`<small class="tg-card__b" aria-hidden="true"></small>`); bl.textContent = m.blurb; b.appendChild(bl); b.insertAdjacentHTML('beforeend', '<i class="tg-tile__mk" aria-hidden="true"></i>'); }
     b.setAttribute('aria-label', m.name + ' — ' + m.blurb);
     b.addEventListener('click', () => { if(!on) pick(m.id); });
     grid.appendChild(b);
   });
   if(MAPS.some(x => !mapOwned(x.id))){
     const mo = el(`<button type="button" class="tg-tile tg-tile--more"><span class="tg-tile__ico" aria-hidden="true">🗺️</span><span class="tg-tile__t">شهرهای بیشتر</span></button>`);
+    if(local) mapArt(mo, MODE_ART.more);
     mo.addEventListener('click', () => openShopFrom('map'));
     grid.appendChild(mo);
   }
@@ -4170,7 +4187,7 @@ function renderSetup(){
 
   // ---- board ----
   if(step === 3){
-    wrap.appendChild(buildMapViewer(selectedMapId(), () => render()));
+    wrap.appendChild(buildMapViewer(selectedMapId(), () => render(), { local: true }));
     wrap.appendChild(buildSetupNav({ onPrev: () => setupGoStep(2), label: 'شروع بازی', start: true, onNext: startGame }));
     wrap.appendChild(el(`<div class="setup-note">بعد از شروع بازی، از منوی «دیدن به‌عنوان» می‌تونی چیزی که هر بازیکن می‌بینه رو ببینی.</div>`));
   }

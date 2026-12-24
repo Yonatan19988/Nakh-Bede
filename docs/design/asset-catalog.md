@@ -112,8 +112,8 @@ Add a row below for every file you put there.
 | `assets/persian/icons/modes/nowruz.webp` | Local setup mode picture, «نوروز»: sabzeh in a painted bowl with a red ribbon, transparent (256×256, shown at 64px; CL-0128, v204) | 24 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
 | `assets/persian/icons/modes/yalda.webp` | Local setup mode picture, «شب یلدا»: a pomegranate and a slice of watermelon, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
 | `assets/persian/icons/modes/kids.webp` | Local setup mode picture, «کودکانه»: a knitted teddy bear with a bow, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
-| `assets/persian/icons/modes/random.webp` | Local setup mode picture, «تصادفی»: a cloth draw bag with three tokens, transparent (256×256, shown at 64px; CL-0128, v204) | 22 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
-| `assets/persian/icons/modes/more.webp` | Local setup mode picture, «مودهای بیشتر»: a painted wooden chest, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
+| `assets/persian/icons/modes/random.webp` | Local setup mode picture, «تصادفی»: a cloth draw bag with three tokens, transparent (256×256, shown at 64px; CL-0128, v204) | 22 KB | js/app.js (`MODE_ART`, local setup steps 2 and 3 on portrait phones), sw.js |
+| `assets/persian/icons/modes/more.webp` | Local setup mode picture, «مودهای بیشتر»: a painted wooden chest, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup steps 2 and 3 on portrait phones), sw.js |
 
 ## Drawn in code
 

@@ -4207,3 +4207,49 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
   .stpb .tg-box--modes .tg-tile--more{ background:rgba(3,30,36,.45); border:2px dashed var(--b-g2); box-shadow:none; }
   .stpb .tg-box--modes .tg-tile--more .tg-tile__t{ color:var(--b-g1); }
 }
+
+/* ================= local game setup, portrait phones: step 3, the maps (LOCAL-SETUP-C) ================= */
+.tg-card__b{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+  /* Nakhi B asks, in the same cream bubble as step 2 */
+  .stpb .tg-box--maps .nk-ask:not(.is-nkb-off) .nk-ask__nk{ display:none; }
+  .stpb .tg-box--maps .nk-ask__nkb{ display:block; width:66px; height:auto; flex:none; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+  .stpb .tg-box--maps .nk-ask__bub{ color:var(--b-ink); background:linear-gradient(180deg,#fffaf0,#f3e3b6); border:2px solid var(--b-g2);
+    box-shadow:0 0 0 1.5px var(--b-gr), 0 4px 0 1.5px var(--b-gr), 0 10px 18px rgba(0,0,0,.35); text-shadow:none; }
+  .stpb .tg-box--maps .nk-ask__bub::after{ background:#f6e7bd; border-top:2px solid var(--b-g2); border-right:2px solid var(--b-g2); right:-9px; }
+
+  /* map cards: the picture framed on top, the name and its route on a turquoise band below (no longer over the picture) */
+  .stpb .tg-box--maps .tg-grid{ gap:12px; margin-top:8px; }
+  .stpb .tg-box--maps .tg-card{ display:flex; flex-direction:column; min-height:0; padding:5px 5px 0; color:var(--b-cr);
+    background:linear-gradient(180deg,#167d84,#0c5660 60%,#08414a); border:2px solid rgba(243,200,81,.55);
+    box-shadow:0 0 0 1.5px #03242a, 0 4px 0 1.5px #03242a, 0 8px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+  .stpb .tg-box--maps .tg-card img{ position:static; width:100%; height:auto; aspect-ratio:720/440; object-fit:cover; border-radius:12px;
+    border:1.5px solid rgba(243,200,81,.7); box-shadow:0 2px 0 rgba(3,36,42,.8); background:#0b3a4b; }
+  .stpb .tg-box--maps .tg-card__t{ position:static; padding:7px 6px 0; background:none; text-align:center; font-size:17px; line-height:1.25;
+    color:var(--b-cr); text-shadow:0 1.5px 0 var(--b-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stpb .tg-box--maps .tg-card__b{ display:block; padding:2px 6px 9px; font-size:11.5px; line-height:1.45; color:#d9ece8; text-align:center;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .stpb .tg-box--maps .tg-card:focus-visible, .stpb .tg-box--maps .tg-tile:focus-visible{ outline:3px solid var(--b-g1); outline-offset:3px; }
+
+  /* chosen or not: a ring in the picture corner, gold with a tick when chosen, and a thicker gold frame — as in step 2 */
+  .stpb .tg-box--maps .tg-tile__mk{ display:block; position:absolute; top:11px; left:11px; z-index:2; width:26px; height:26px; border-radius:50%;
+    border:2px solid rgba(255,243,208,.9); background:rgba(3,30,36,.5); }
+  .stpb .tg-box--maps .tg-card:has(.tg-tile__mk).is-on::after{ display:none; }
+  .stpb .tg-box--maps .tg-card.is-on{ border:3px solid var(--b-g2); background:linear-gradient(180deg,#21a0a3,#11707a 60%,#0b525c);
+    box-shadow:0 0 0 2px var(--b-gr), 0 4px 0 2px var(--b-gr), 0 0 18px rgba(243,200,81,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+  .stpb .tg-box--maps .tg-card.is-on .tg-tile__mk{ border-color:var(--b-gr); background:radial-gradient(120% 100% at 50% 25%, var(--b-g1), var(--b-g2) 55%, var(--b-g3)); box-shadow:0 2px 0 var(--b-ink); }
+  .stpb .tg-box--maps .tg-card.is-on .tg-tile__mk::before{ content:""; position:absolute; inset:0;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%233a1f04' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; }
+
+  /* «random» (an action) and «more cities» (to the shop): the step-2 tiles and pictures, no ring */
+  .stpb .tg-box--maps .tg-tile{ min-height:0; padding:14px 8px 12px; gap:5px; color:var(--b-cr); border:2px solid rgba(243,200,81,.55);
+    box-shadow:0 0 0 1.5px #03242a, 0 4px 0 1.5px #03242a, 0 8px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2); }
+  .stpb .tg-box--maps .tg-tile:has(.tg-tile__gi) .tg-tile__ico{ display:none; }
+  .stpb .tg-box--maps .tg-tile__gi{ display:block; line-height:0; }
+  .stpb .tg-box--maps .tg-tile__gi img{ display:block; width:64px; height:64px; filter:drop-shadow(0 3px 3px rgba(2,24,28,.55)); }
+  .stpb .tg-box--maps .tg-tile__t{ font-size:15px; color:var(--b-cr); text-shadow:0 1.5px 0 var(--b-ink); }
+  .stpb .tg-box--maps .tg-tile small{ font-size:12px; color:#d9ece8; }
+  .stpb .tg-box--maps .tg-tile--rnd{ background:linear-gradient(180deg,#2fa57f,#16725a 60%,#0e5544); }
+  .stpb .tg-box--maps .tg-tile--more{ background:rgba(3,30,36,.45); border:2px dashed var(--b-g2); box-shadow:none; }
+  .stpb .tg-box--maps .tg-tile--more .tg-tile__t{ color:var(--b-g1); }
+}
