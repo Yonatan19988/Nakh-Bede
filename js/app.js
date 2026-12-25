@@ -3998,7 +3998,7 @@ function handleAppBack(){
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
   // painted scenes: the phone's back key asks first, like the button on the screen
-  if(state.screen === 'board' && !state.winner && skinShown()){ state.skSheet = state.skSheet ? null : 'exit'; render(); return true; }
+  if(state.screen === 'board' && !state.winner && skinShown()){ stopPrep(); state.skSheet = state.skSheet ? null : 'exit'; render(); return true; }
   if(state.screen === 'home'){
     // the browser already consumed one entry, so the next press really exits;
     // say so instead of leaving the game by accident
@@ -4041,7 +4041,7 @@ function goBack(){
       onlineLeaveRoom();
     }
   } else if(s === 'board'){
-    stopTimerInterval();
+    stopPrep(); stopTimerInterval();
     state.screen = 'home';
     render();
   } else {
@@ -4240,7 +4240,8 @@ function startGame(){
   state.viewerKey = describerKey();
   saveLocalGame();
   state.screen = 'board';
-  render();
+  stopPrep();
+  if(skinShown()) startPrep(); else render();      // the first turn counts down by itself
 }
 
 function currentTeam(){ return state.teams[state.currentTeamIdx]; }
@@ -4271,7 +4272,7 @@ function resumeLocalGame(){
     state.hasActiveGame = true;
     state.winner = null;
   }
-  stopTimerInterval();
+  stopPrep(); stopTimerInterval();
   // an unfinished round is replayed from its start
   state.roundEnded = false; state.timerRunning = false; state.timeLeft = state.roundDuration;
   state.correctCount = 0; state.skipCount = 0; state.foulCount = 0; state.foulPending = false;
@@ -4470,9 +4471,10 @@ function renderBoard(){
   const timerView = renderPlayTimer();
 
   // ---- main word card (visual focus) ----
-  const cardViewEl = renderCardView(isDescriber, isTurnTeam);
-  if(state.flashFeedback === 'correct') cardViewEl.classList.add('flash-correct');
-  if(state.flashFeedback === 'wrong') cardViewEl.classList.add('flash-wrong');
+  const wv = skinShown();
+  const cardViewEl = wv && !state.timerRunning ? prepCard() : renderCardView(isDescriber, isTurnTeam);
+  if(!wv && state.flashFeedback === 'correct') cardViewEl.classList.add('flash-correct');
+  if(!wv && state.flashFeedback === 'wrong') cardViewEl.classList.add('flash-wrong');
   applyScene(wrap);
   wrap.appendChild(sceneStage(timerView, cardViewEl));
 
@@ -4507,26 +4509,75 @@ function renderBoard(){
 
 // ---- the painted scene (phone portrait, local game, word view only) ----
 const clockText = s => faNum(Math.floor(s / 60)) + ':' + faNum(String(s % 60).padStart(2, '0'));
-function paintSkinClock(){
-  const c = timerEl && timerEl.querySelector('.sk-clock'); if(!c) return;
-  const total = Math.max(1, currentTeam().timerOverride || state.roundDuration, state.skTotal || 0);
-  c.querySelector('b').textContent = clockText(state.timeLeft);
-  c.querySelector('.sk-clock__p').style.strokeDashoffset = 100 - 100 * Math.max(0, Math.min(1, state.timeLeft / total));
+let prepT = null;
+function stopPrep(){ if(prepT){ clearInterval(prepT); clearTimeout(prepT); prepT = null; } if(state.prep){ state.prep = 0; return true; } return false; }
+// five seconds to hold the phone, before the turn; the turn's own time starts after it
+function startPrep(){
+  if(prepT || state.timerRunning || state.foulPending || state.roundEnded || state.animating || state.actionPickActive || state.winner) return;
+  if(!skinShown()){ startTimer(); return; }
+  state.skSheet = null; state.prep = 5; sfxTick(); render();
+  prepT = setInterval(() => {
+    if(state.screen !== 'board' || document.hidden || !skinShown()){ if(stopPrep()) render(); return; }
+    state.prep -= 1;
+    if(state.prep <= 0){      // a short «شروع!», then the turn with its whole time
+      clearInterval(prepT); state.prep = 'go'; render();
+      prepT = setTimeout(() => { stopPrep(); if(state.screen === 'board' && !document.hidden) startTimer(); else if(state.screen === 'board') render(); }, 600); return;
+    }
+    sfxTick();
+    const n = document.querySelector('.wv-cd__n'); if(n){ n.textContent = faNum(state.prep); n.classList.remove('is-new'); void n.offsetWidth; n.classList.add('is-new'); } else render();
+  }, 1000);
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden && stopPrep()) render(); });
+{ const m = matchMedia('(max-width:600px) and (orientation:portrait)'); if(m.addEventListener) m.addEventListener('change', () => { if(state.screen === 'board'){ stopPrep(); render(); } }); }
+function prepCard(){
+  const t = currentTeam(), k = el(`<div class="play-card play-card--prep"><div class="wv-prep"></div></div>`), b = k.firstChild;
+  const n = el(`<strong></strong>`); n.textContent = 'نوبت ' + t.name; b.appendChild(n);
+  const s = el(`<span></span>`); s.textContent = 'گوشی دست ' + t.members[t.describerIdx % t.members.length] + ' باشه'; b.appendChild(s);
+  return k;
+}
+// the countdown: only the team, the number and «آماده باش» on the scene's own background
+function buildCount(){
+  const go = state.prep === 'go', d = el(`<div class="wv-cd ${go ? 'is-go' : ''}"><div class="wv-pl"></div><div class="wv-cd__c"><svg viewBox="-100 -100 200 200" aria-hidden="true">${Array.from({length:20}, (_, i) => `<path d="M0 ${i % 2 ? -74 : -70}V${i % 2 ? -84 : -96}" transform="rotate(${i * 18})"/>`).join('')}</svg><b class="wv-cd__n" role="status" aria-live="assertive">${go ? 'شروع!' : faNum(state.prep)}</b></div><div class="wv-pl wv-pl--s"><i></i>آماده باش<i></i></div></div>`);
+  d.firstElementChild.textContent = 'نوبت ' + currentTeam().name; return d;
+}
+const WV_RING = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="in" cx="60" cy="60" r="55"/><circle class="tr" cx="60" cy="60" r="48"/><circle class="pr" cx="60" cy="60" r="48" pathLength="100" transform="rotate(-90 60 60)"/></svg><b></b>`;
+function paintTurnClock(){
+  const c = timerEl && timerEl.querySelector('.wv-t'); if(!c) return;
+  const full = currentTeam().timerOverride || state.roundDuration, left = state.timerRunning ? state.timeLeft : full, total = state.timerRunning ? Math.max(1, state.skTotal || full) : full, f = Math.max(0, Math.min(1, left / total));
+  c.querySelector('b').textContent = clockText(left); c.style.setProperty('--f', f);
+  c.querySelector('.wv-end').textContent = state.timerRunning && left <= 10 ? '۱۰ ثانیه‌ی آخر' : 'رو به پایان';
+}
+// three sizes of the same card, by the measured width of the text; a short text may grow a little, never past the flowers
+function fitCard(card){
+  const w = card.querySelector('.play-card__word'); if(!w || !card.isConnected) return;
+  const cs = getComputedStyle(w), fs = parseFloat(cs.fontSize), full = card.offsetWidth;
+  const lines = Math.round((w.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / (parseFloat(cs.lineHeight) || fs * 1.5));
+  if(lines > 1) return;
+  const x = (fitCard.cv || (fitCard.cv = document.createElement('canvas'))).getContext('2d'); x.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
+  const need = x.measureText(w.textContent).width, k = [.62, .8].find(k => need <= full * k * .64 && full * k >= 200);
+  if(!k) return;
+  w.style.fontSize = Math.min(fs * 1.2, fs * full * k * .64 / need).toFixed(1) + 'px'; w.style.padding = '0'; w.style.whiteSpace = 'nowrap'; card.style.padding = '0'; card.style.width = `calc(var(--cardW) * ${k})`;
+}
+function dressTurn(wrap, timerView, x){
+  wrap.classList.add('wv'); if(!state.timerRunning) wrap.classList.add(state.prep ? 'is-count' : 'is-ready');
+  timerView.appendChild(el(`<div class="wv-t" role="timer" aria-label="زمان مانده">${WV_RING}<span class="wv-end"></span></div>`)); paintTurnClock();
+  if(state.flashFeedback) (state.flashFeedback === 'correct' ? x.ok : x.skip).classList.add('is-hit');
+  if(!state.timerRunning){
+    const go = el(`<button class="play-act play-act--start"><span>آماده‌ایم</span></button>`); go.addEventListener('click', startPrep); x.start.replaceWith(go); if(state.prep) wrap.appendChild(buildCount());
+  } else { const card = wrap.querySelector('.play-card'); requestAnimationFrame(() => fitCard(card)); }
 }
 function dressBoard(wrap, header, timerView, x){
   wrap.classList.add('sk', 'sk-' + SKINS[sceneValue()], state.foulPending ? 'is-foul' : state.timerRunning ? 'is-run' : 'is-idle');
   header.appendChild(el(`<button class="sk-ico sk-info" aria-label="تیم‌ها، امتیازها و انتخاب بازیکن"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg></button>`));
   header.appendChild(el(`<button class="sk-ico sk-exit" aria-label="بازگشت به خانه"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.5 4.5 12 11 18.5"/></svg></button>`));
-  header.querySelector('.sk-info').addEventListener('click', () => { state.skSheet = 'info'; render(); });
-  header.querySelector('.sk-exit').addEventListener('click', () => { state.skSheet = 'exit'; render(); });
+  header.querySelector('.sk-info').addEventListener('click', () => { stopPrep(); state.skSheet = 'info'; render(); });
+  header.querySelector('.sk-exit').addEventListener('click', () => { stopPrep(); state.skSheet = 'exit'; render(); });
   header.querySelector('.sk-exit').disabled = !!state.foulPending;      // the same moments in which the phone's back key does nothing
-  timerView.appendChild(el(`<div class="sk-clock" role="timer" aria-label="زمان مانده"><svg class="sk-clock__r" viewBox="0 0 220 60" preserveAspectRatio="none" aria-hidden="true"><path class="sk-clock__p" pathLength="100" d="M110 5H190A25 25 0 0 1 190 55H30A25 25 0 0 1 30 5H110"/></svg><svg class="sk-clock__i" viewBox="0 0 32 36" width="30" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="21" r="12"/><path d="M16 21v-6M16 21h4M12.5 3h7M16 3v5M26.5 9l-2 2"/></svg><b dir="ltr"></b></div>`));
-  paintSkinClock();
+  if(skinShown()) dressTurn(wrap, timerView, x);
   x.ok.setAttribute('aria-label', 'درست گفت');
   x.skip.setAttribute('aria-label', x.blocked ? 'رد شد؛ در این نوبت قفل است' : 'رد شد');
   x.skip.classList.toggle('is-locked', !!x.blocked);
   if(state.foulPending) [x.ok, x.skip].forEach(b => b.setAttribute('aria-disabled', 'true'));
-  if(!state.timerRunning && !state.foulPending){ const h = el(`<div class="sk-turn">نوبت <b></b></div>`); h.querySelector('b').textContent = currentTeam().name; wrap.appendChild(h); }
   if(state.skSheet) wrap.appendChild(buildSkinSheet(x));
 }
 function buildSkinSheet(x){
@@ -4622,7 +4673,7 @@ function tickTimerOnly(){
   timerEl.classList.add('is-' + tier);
   ring.style.background = `conic-gradient(${colour} ${deg}deg, var(--sc-track, rgba(255,255,255,.10)) ${deg}deg)`;
   face.textContent = faNum(left);
-  paintSkinClock();
+  paintTurnClock();
   if(state.timerRunning && left !== lastTimerSecond){
     void timerEl.offsetWidth;
     timerEl.classList.add('is-tick');
@@ -5503,6 +5554,7 @@ function renderScoreboard(){
 
 // ---------------- TIMER LOGIC ----------------
 function startTimer(){
+  stopPrep(); if(state.timerRunning) return;
   const t = currentTeam();
   if(t.timerOverride){
     state.timeLeft = t.timerOverride;
