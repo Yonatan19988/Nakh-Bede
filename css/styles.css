@@ -4372,11 +4372,11 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 /* very short phones: a slightly smaller ring and card, so the end sign keeps clear of the card */
 @media (max-width:600px) and (orientation:portrait) and (max-height:600px){ .play-screen.sk.wv{ --cardW:46svh; --ring:96px; } }
 
-/* ===== v208 (CL-0147): the word card has one width and three heights; an answered card leaves up and to its side ===== */
+/* ===== v208, v209 (CL-0147, CL-0150): the word card has one width and three heights; a guessed card leaves up and right, a passed one down and left, both behind the clock and the buttons ===== */
 @media (max-width:600px) and (orientation:portrait){
 .play-screen.sk.wv .play-card.is-l1:not(.play-card--hidden){ aspect-ratio:1200/502; background-image:url(../assets/persian/scenes/card-c1.webp); }
 .play-screen.sk.wv .play-card.is-l2:not(.play-card--hidden){ aspect-ratio:1200/657; background-image:url(../assets/persian/scenes/card-c2.webp); }
-.wv{ overflow-x:hidden; overflow-x:clip; } .wv .play-timer{ z-index:1; }
+.wv{ overflow-x:hidden; overflow-x:clip; } .wv .play-timer,.wv .play-actions,.wv .foul-row{ z-index:1; }
 .play-screen.sk.wv .play-card.wv-ghost{ position:absolute; grid-area:auto; align-self:start; justify-self:start; z-index:0; margin:0; max-width:none; aspect-ratio:auto; pointer-events:none; animation:wvAway var(--out) cubic-bezier(.35,0,.8,.7) forwards; }
 .play-screen.sk.wv .play-card.is-in{ animation:wvNew var(--in) ease-out var(--wait) backwards; } .play-screen.sk.wv .play-card.is-in.is-calm-in{ animation-name:wvFade; }
 }

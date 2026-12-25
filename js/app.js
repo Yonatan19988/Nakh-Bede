@@ -4561,7 +4561,7 @@ function fitCard(card){
   }
   card.classList.toggle('is-l1', n <= 1); card.classList.toggle('is-l2', n === 2);
 }
-// an answered card leaves to its side (up and right: guessed, up and left: passed) and the next one appears in the middle.
+// an answered card leaves to its side (up and right: guessed, down and left: passed) and the next one appears in the middle.
 // Only a picture of the old card moves: the count, the clock and the next word are settled before it starts.
 const SLIDE = { out:160, wait:140, in:120, x:.62, y:.44, turn:12 };      // x, y: share of the card's width
 let slideLock = 0, flashT = null;
@@ -4585,7 +4585,7 @@ function answerCard(dir){
     const a = old.getBoundingClientRect(), b = old.closest('.play-screen').getBoundingClientRect();
     ghost = old.cloneNode(true); ghost.classList.remove('is-flip', 'is-in'); ghost.classList.add('wv-ghost');
     ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
-    ghost.style.cssText += `;left:${a.left - b.left}px;top:${a.top - b.top}px;width:${a.width}px;height:${a.height}px;--out:${SLIDE.out}ms;--dx:${dir * a.width * SLIDE.x}px;--dy:${-a.width * SLIDE.y}px;--turn:${-dir * SLIDE.turn}deg`;
+    ghost.style.cssText += `;left:${a.left - b.left}px;top:${a.top - b.top}px;width:${a.width}px;height:${a.height}px;--out:${SLIDE.out}ms;--dx:${dir * a.width * SLIDE.x}px;--dy:${-dir * a.width * SLIDE.y}px;--turn:${-SLIDE.turn}deg`;
   }
   drawCard(); render();
   const s = document.querySelector('.play-screen.wv'), k = s && s.querySelector('.play-card:not(.wv-ghost)'); if(!k) return;
