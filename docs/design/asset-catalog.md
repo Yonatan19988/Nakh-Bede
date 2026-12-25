@@ -114,6 +114,11 @@ Add a row below for every file you put there.
 | `assets/persian/icons/modes/kids.webp` | Local setup mode picture, «کودکانه»: a knitted teddy bear with a bow, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup step 2 on portrait phones), sw.js |
 | `assets/persian/icons/modes/random.webp` | Local setup mode picture, «تصادفی»: a cloth draw bag with three tokens, transparent (256×256, shown at 64px; CL-0128, v204) | 22 KB | js/app.js (`MODE_ART`, local setup steps 2 and 3 on portrait phones), sw.js |
 | `assets/persian/icons/modes/more.webp` | Local setup mode picture, «مودهای بیشتر»: a painted wooden chest, transparent (256×256, shown at 64px; CL-0128, v204) | 21 KB | js/app.js (`MODE_ART`, local setup steps 2 and 3 on portrait phones), sw.js |
+| `assets/persian/scenes/bg-c.webp` | Local game scene «طاق فیروزه‌ای», background: a tiled turquoise arch with painted flowers, no text or logo (1290×2796); CL-0138, v206 | 285 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
+| `assets/persian/scenes/card-c.webp` | Local game scene «طاق فیروزه‌ای», the empty word card, cream with a gold edge and a small flower at each side, transparent (1200×800); CL-0138, v206 | 73 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
+| `assets/persian/scenes/btn-c-ok.webp` | Local game scene «طاق فیروزه‌ای», the green ✓ button, transparent (480×480); CL-0138, v206 | 40 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
+| `assets/persian/scenes/btn-c-no.webp` | Local game scene «طاق فیروزه‌ای», the red ✕ button, transparent (480×480); CL-0138, v206 | 39 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
+| `assets/persian/scenes/orn.webp` | Local game scene «طاق فیروزه‌ای», the ornament on the left of the clock, mirrored in CSS for the right, transparent (200×220); CL-0138, v206 | 10 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
 
 ## Drawn in code
 
