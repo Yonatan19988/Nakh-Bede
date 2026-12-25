@@ -4515,6 +4515,7 @@ function stopPrep(){ if(prepT){ clearInterval(prepT); clearTimeout(prepT); prepT
 function startPrep(){
   if(prepT || state.timerRunning || state.foulPending || state.roundEnded || state.animating || state.actionPickActive || state.winner) return;
   if(!skinShown()){ startTimer(); return; }
+  ['card-c1', 'card-c2'].forEach(n => { new Image().src = 'assets/persian/scenes/' + n + '.webp'; });
   state.skSheet = null; state.prep = 5; sfxTick(); render();
   prepT = setInterval(() => {
     if(state.screen !== 'board' || document.hidden || !skinShown()){ if(stopPrep()) render(); return; }
@@ -4527,7 +4528,7 @@ function startPrep(){
     const n = document.querySelector('.wv-cd__n'); if(n){ n.textContent = faNum(state.prep); n.classList.remove('is-new'); void n.offsetWidth; n.classList.add('is-new'); } else render();
   }, 1000);
 }
-document.addEventListener('visibilitychange', () => { if(document.hidden && stopPrep()) render(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ document.querySelectorAll('.wv-ghost').forEach(g => g.remove()); document.querySelectorAll('.wv .is-in').forEach(k => k.classList.remove('is-in')); if(stopPrep()) render(); } });
 { const m = matchMedia('(max-width:600px) and (orientation:portrait)'); if(m.addEventListener) m.addEventListener('change', () => { if(state.screen === 'board'){ stopPrep(); render(); } }); }
 function prepCard(){
   const t = currentTeam(), k = el(`<div class="play-card play-card--prep"><div class="wv-prep"></div></div>`), b = k.firstChild;
@@ -4547,16 +4548,51 @@ function paintTurnClock(){
   c.querySelector('b').textContent = clockText(left); c.style.setProperty('--f', f);
   c.querySelector('.wv-end').textContent = state.timerRunning && left <= 10 ? '۱۰ ثانیه‌ی آخر' : 'رو به پایان';
 }
-// three sizes of the same card, by the measured width of the text; a short text may grow a little, never past the flowers
+// one width for every word; only the height follows the number of lines (three frames of the same card, none of them stretched)
 function fitCard(card){
   const w = card.querySelector('.play-card__word'); if(!w || !card.isConnected) return;
-  const cs = getComputedStyle(w), fs = parseFloat(cs.fontSize), full = card.offsetWidth;
-  const lines = Math.round((w.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / (parseFloat(cs.lineHeight) || fs * 1.5));
-  if(lines > 1) return;
-  const x = (fitCard.cv || (fitCard.cv = document.createElement('canvas'))).getContext('2d'); x.font = `${cs.fontWeight} ${fs}px ${cs.fontFamily}`;
-  const need = x.measureText(w.textContent).width, k = [.62, .8].find(k => need <= full * k * .64 && full * k >= 200);
-  if(!k) return;
-  w.style.fontSize = Math.min(fs * 1.2, fs * full * k * .64 / need).toFixed(1) + 'px'; w.style.padding = '0'; w.style.whiteSpace = 'nowrap'; card.style.padding = '0'; card.style.width = `calc(var(--cardW) * ${k})`;
+  const cs = getComputedStyle(w), base = parseFloat(cs.fontSize), prov = card.classList.contains('is-prov');
+  const lines = () => Math.round((w.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5));
+  let n = lines();
+  if(prov){ let k = 1.25; do { w.style.fontSize = (base * k).toFixed(1) + 'px'; n = lines(); k -= .05; } while((n > 3 || w.scrollWidth > w.clientWidth + 1) && k >= 1); }      // a proverb may take a third line instead of small letters
+  else if(n <= 1){      // one line: a little larger when short, always clear of the flowers
+    const x = (fitCard.cv || (fitCard.cv = document.createElement('canvas'))).getContext('2d'); x.font = `${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+    w.style.fontSize = Math.min(base * 1.2, base * card.offsetWidth * .62 / x.measureText(w.textContent).width).toFixed(1) + 'px'; w.style.whiteSpace = 'nowrap';
+  }
+  card.classList.toggle('is-l1', n <= 1); card.classList.toggle('is-l2', n === 2);
+}
+// an answered card leaves to its side (up and right: guessed, up and left: passed) and the next one appears in the middle.
+// Only a picture of the old card moves: the count, the clock and the next word are settled before it starts.
+const SLIDE = { out:160, wait:140, in:120, x:.62, y:.44, turn:12 };      // x, y: share of the card's width
+let slideLock = 0, flashT = null;
+const slideBusy = () => slideLock > 0;
+// the marks answer again only after a frame in which the next card is really on the screen, however slow the phone is
+function holdMarks(){
+  const me = slideLock = Date.now() + Math.random(), end = performance.now() + SLIDE.wait + SLIDE.in; let seen = 0;
+  const step = () => {
+    if(slideLock !== me) return;
+    const k = document.querySelector('.play-screen.wv .play-card:not(.wv-ghost)');
+    const moving = k && (k.getAnimations ? k.getAnimations().some(a => a.playState !== 'finished') : performance.now() < end);
+    seen = moving ? 0 : seen + 1;
+    if(!state.timerRunning || seen > 1) slideLock = 0; else requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function answerCard(dir){
+  const old = document.querySelector('.play-screen.wv .play-card'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let ghost = null;
+  if(old && !calm){
+    const a = old.getBoundingClientRect(), b = old.closest('.play-screen').getBoundingClientRect();
+    ghost = old.cloneNode(true); ghost.classList.remove('is-flip', 'is-in'); ghost.classList.add('wv-ghost');
+    ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+    ghost.style.cssText += `;left:${a.left - b.left}px;top:${a.top - b.top}px;width:${a.width}px;height:${a.height}px;--out:${SLIDE.out}ms;--dx:${dir * a.width * SLIDE.x}px;--dy:${-a.width * SLIDE.y}px;--turn:${-dir * SLIDE.turn}deg`;
+  }
+  drawCard(); render();
+  const s = document.querySelector('.play-screen.wv'), k = s && s.querySelector('.play-card:not(.wv-ghost)'); if(!k) return;
+  const wait = ghost ? SLIDE.wait : 0;
+  k.style.setProperty('--in', SLIDE.in + 'ms'); k.style.setProperty('--wait', wait + 'ms'); k.classList.add('is-in', ...(ghost ? [] : ['is-calm-in']));
+  if(ghost){ s.appendChild(ghost); setTimeout(() => ghost.remove(), SLIDE.out + 20); }
+  holdMarks();
 }
 function dressTurn(wrap, timerView, x){
   wrap.classList.add('wv'); if(!state.timerRunning) wrap.classList.add(state.prep ? 'is-count' : 'is-ready');
@@ -5589,13 +5625,13 @@ function stopTimerInterval(){
 
 function onCorrect(){
   if(!state.timerRunning || state.foulPending) return;
+  const wv = skinShown(); if(wv && slideBusy()) return;      // the next word is not on the screen yet
   state.correctCount += 1;
   state.streak += 1;
   state.flashFeedback = 'correct';
   sfxCorrect();
-  drawCard();
-  render();
-  setTimeout(() => { state.flashFeedback = null; render(); }, 350);
+  if(wv) answerCard(1); else { drawCard(); render(); }
+  clearTimeout(wv ? flashT : 0); flashT = setTimeout(() => { state.flashFeedback = null; render(); }, 350);
 }
 function onFoul(){
   if(!state.timerRunning || state.foulPending) return;
@@ -5632,13 +5668,13 @@ function resumeTimer(){
 
 function onSkip(){
   if(!state.timerRunning || state.foulPending) return;
+  const wv = skinShown(); if(wv && slideBusy()) return;      // the next word is not on the screen yet
   state.skipCount += 1;
   state.streak = 0;
   state.flashFeedback = 'wrong';
   sfxWrong();
-  drawCard();
-  render();
-  setTimeout(() => { state.flashFeedback = null; render(); }, 350);
+  if(wv) answerCard(-1); else { drawCard(); render(); }
+  clearTimeout(wv ? flashT : 0); flashT = setTimeout(() => { state.flashFeedback = null; render(); }, 350);
 }
 
 function finishRound(){
