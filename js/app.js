@@ -4336,6 +4336,10 @@ function resumeLocalGame(){
   state.viewerKey = describerKey();
   state.screen = 'board';
   if(state.turnPhase === 'won'){ showLocalWin(); return; }
+  // before v210 a card could put a team on the last cell without a win; such a game goes to the winner's page. The prize is paid
+  // by the same receipt, once. Two or more teams there: who came first is not in the save, so the game goes on as it did.
+  const done = state.teams.filter(t => t.position >= state.trackLength - 1);
+  if(done.length === 1){ state.currentTeamIdx = state.teams.indexOf(done[0]); winLocalGame(); return; }
   if(state.turnPhase !== 'play'){
     state.roundEnded = state.turnPhase === 'result';
     if(Number.isInteger(card)) openActionCard(card);
@@ -4587,7 +4591,12 @@ function startPrep(){
   }, 1000);
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden){ document.querySelectorAll('.wv-ghost').forEach(g => g.remove()); document.querySelectorAll('.wv .is-in').forEach(k => k.classList.remove('is-in')); if(stopPrep()) render(); } });
-{ const m = matchMedia('(max-width:600px) and (orientation:portrait)'); if(m.addEventListener) m.addEventListener('change', () => { if(state.screen === 'board'){ stopPrep(); render(); } }); }
+{ const m = matchMedia('(max-width:600px) and (orientation:portrait)'); if(m.addEventListener) m.addEventListener('change', () => {
+  if(state.screen !== 'board') return;
+  // an open turn-result card stays: css swaps the two cards, a redraw would hide them for seconds
+  if(state.roundEnded && document.querySelector('.tc-ov.is-in')){ if(mapCamEl && mapWorldEl) requestAnimationFrame(() => positionMapCamera(mapCamEl, mapWorldEl)); return; }
+  stopPrep(); render();
+}); }
 function prepCard(){
   const t = currentTeam(), k = el(`<div class="play-card play-card--prep"><div class="wv-prep"></div></div>`), b = k.firstChild;
   const n = el(`<strong></strong>`); n.textContent = 'نوبت ' + t.name; b.appendChild(n);
@@ -4783,13 +4792,15 @@ function computeRoundOutcome(team, correctCount, skipCount, foulCount){
   // an illegal hint is a rule break, not a failed description: the score
   // shield forgives a skip but never a foul
   let scoreChange = correctCount - skipCount*skipPenalty - fouls;
-  if(mods.shieldNegative && skipCount > 0){ scoreChange += skipPenalty; }
-  if(mods.doubleFirstCorrect && correctCount > 0){ scoreChange += 1; }
+  const fx = {};
+  if(skipPenalty > 1 && skipCount > 0) fx.skip = skipPenalty;
+  if(mods.shieldNegative && skipCount > 0){ scoreChange += skipPenalty; fx.shield = 1; }
+  if(mods.doubleFirstCorrect && correctCount > 0){ scoreChange += 1; fx.first = 1; }
   let moved = scoreChange;
-  if(mods.bonusThreshold !== undefined && scoreChange >= mods.bonusThreshold){ moved += (mods.bonusAmount||0); }
+  if(mods.bonusThreshold !== undefined && scoreChange >= mods.bonusThreshold){ moved += (mods.bonusAmount||0); if(mods.bonusAmount) fx.bonus = mods.bonusAmount; }
   // a lock only holds a team back; it must never cancel a move backwards
-  if(mods.blockMoveThreshold !== undefined && scoreChange < mods.blockMoveThreshold && moved > 0){ moved = 0; }
-  return {scoreChange, moved};
+  if(mods.blockMoveThreshold !== undefined && scoreChange < mods.blockMoveThreshold && moved > 0){ moved = 0; fx.lock = 1; delete fx.bonus; }
+  return {scoreChange, moved, fx};
 }
 
 function clearOneRoundMods(team){
@@ -5249,6 +5260,90 @@ function fitPackWord(card, wordEl, pack){
   if(fs < fit.size) fit.size = fs;
 }
 
+// ---------------- «کارنامه‌ی نوبت»: the turn-result card of the local game on portrait phones (CL-0155) ----------------
+const TC_ICONS = {pt:'<path d="M12 2.4l3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.200-6.700L2.300 9.500l6.700-1z" fill="#f5b92a" stroke="#4a1a06" stroke-width="1.6"/>',mv:'<path d="M20 5l-7 7 7 7M11 5l-7 7 7 7" fill="none" stroke="#d9601a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',bk:'<path d="M4 5l7 7-7 7M13 5l7 7-7 7" fill="none" stroke="#b3261e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',st:'<path d="M5 9h14M5 15h14" stroke="#7a6a55" stroke-width="3.6" stroke-linecap="round"/>',pos:'<path d="M12 22s7-7.600 7-12.600A7 7 0 0 0 5 9.400C5 14.400 12 22 12 22z" fill="#c8323a" stroke="#4a1a06" stroke-width="1.600"/><circle cx="12" cy="9.400" r="2.700" fill="#fff3d0"/>',sp:'<path d="M12 1.500l3 5.500 6-1-1 6 3 4-6 1.500L12 22.500 7 17.500 1 16l3-4-1-6 6 1z" fill="#a3263f" stroke="#4a1a06" stroke-width="1.400"/><circle cx="12" cy="12" r="3" fill="#ffe27a"/>'};
+// dark or light text on a team's colour, whichever reads better
+function inkOn(hex){
+  const lum = h => { const v = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const l = lum(hex), on = (x) => { const y = lum(x); return (Math.max(l, y) + .05) / (Math.min(l, y) + .05); };
+  return on('#2b0d02') >= on('#fffdf4') ? '#2b0d02' : '#fffdf4';
+}
+function buildTurnCard(onNext, special){
+  const s = state.lastRoundSummary || {}, fx = s.fx || {};
+  const n = v => Number.isFinite(v) ? v : 0;
+  const ok = n(s.correct), no = n(s.skip), foul = n(s.foul), score = n(s.scoreChange), at = n(s.landedCell);
+  const steps = Number.isFinite(s.real) ? s.real : n(s.moved);      // a result saved by v210 has no true steps
+  const team = currentTeam(), last = state.trackLength - 1;      // the turn has not passed on yet: found by its place, never by its name
+  const colour = t => /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#ffcc4d';
+  const sign = v => v > 0 ? '+' + faNum(v) : v < 0 ? '−' + faNum(-v) : faNum(0);
+  const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : 'ze';
+  const ico = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${TC_ICONS[k]}</svg>`;
+  const total = ok + no + foul, next = state.obstacles.filter(o => o > at).sort((x, y) => x - y)[0];
+  const praise = ok >= 8 ? 'فوق‌العاده!' : ok >= 5 ? 'عالی!' : ok >= 2 ? 'خوب بود' : ok === 0 ? 'سخت بود' : 'ادامه بده!';
+  const whyScore = [fx.first && 'اولین پاسخ درست: ۲ امتیاز', fx.shield && 'یک رد بدون جریمه', fx.skip && `هر رد: ${faNum(fx.skip)} امتیاز منفی`].filter(Boolean).join('، ');
+  const whyMove = fx.lock ? 'مسیر قفل بود' : fx.bonus ? `${faNum(score)} امتیاز + ${faNum(fx.bonus)} خانه پاداش` : (steps === 0 && n(s.moved) < 0) ? 'در خانه‌ی اول ماندی' : '';
+  const frac = p => Math.max(0, Math.min(1, p / last)).toFixed(4);
+  const ranked = state.teams.slice().sort((x, y) => (y.position - x.position) || (y.score - x.score));
+  const name = escHtml(team.name), tile = (v, l, c) => `<div class="c"><b class="${c}">${v}</b><small>${l}</small></div>`;
+  const ov = el(`<div class="tc-ov" role="dialog" aria-modal="true" aria-label="کارنامه‌ی نوبت"><div class="tc ${state.teams.length < 4 ? 'few' : ''}">
+    <header class="band"><h1 tabindex="-1">کارنامه‌ی نوبت</h1></header>
+    <main class="pap">
+      <div class="who"><div class="lf"><div class="plq">${PAWN_SVG(colour(team)).replace('<svg ', '<svg aria-hidden="true" ')}<b class="${team.name.length > 16 ? 'ln' : ''}">${name}</b></div><div class="bub">${praise}</div></div><img src="${NAKHI_B}" alt=""></div>
+      <div class="facts">
+        <div class="f">${ico('pt')}<span>امتیاز نوبت</span><em class="${whyScore ? 'w' : 'pz'}">${whyScore || praise}</em><b class="ltr ${cls(score)}">${sign(score)}</b></div>
+        <div class="f">${ico(steps > 0 ? 'mv' : steps < 0 ? 'bk' : 'st')}<span>حرکت مهره</span><em class="w">${whyMove}</em><b class="${cls(steps)}">${steps ? faNum(Math.abs(steps)) + (steps > 0 ? ' خانه جلو' : ' خانه عقب') : 'بدون حرکت'}</b></div>
+        <div class="f">${ico('pos')}<span>جای مهره</span><em>${mapCities()[cityOf(at)]}</em><b>خانه‌ی ${faNum(at + 1)}</b></div>
+      </div>
+      <div class="cnt">${tile(faNum(ok), 'درست', 'up')}${tile(faNum(no), 'رد شده', 'dn')}${foul ? tile(faNum(foul), 'خطا', 'dn') : ''}${total ? tile(faNum(Math.round(ok * 100 / total)) + '٪', 'دقت', '') : ''}${n(s.coins) ? tile('+' + faNum(s.coins), 'سکه', 'ltr co') : ''}</div>
+      <div class="way"><div class="trk" aria-hidden="true"><i style="width:${frac(at) * 100}%"></i>${cityStart().map(x => `<s style="--f:${frac(x)}"></s>`).join('')}${state.teams.map(t => `<u class="${t === team ? 'me' : ''}" style="--f:${frac(t.position)};background:${colour(t)}"></u>`).join('')}</div>
+        <div class="txt"><span><b>${faNum(Math.max(0, last - at))}</b> خانه تا ${curMap().finish}</span>${next !== undefined ? `<span class="nx">ویژه‌ی بعدی: <b>${faNum(next + 1)}</b></span>` : ''}</div></div>
+      ${special ? `<div class="spc">${ico('sp')}روی خانه‌ی ویژه افتادی! یک کارت در انتظار توست.</div>` : ''}
+      <section class="tb" aria-label="جدول تیم‌ها"><div class="th"><b>جدول تیم‌ها</b><b>خانه</b><b>امتیاز</b></div><div class="rows">${ranked.map((t, i) => `<div class="r ${t === team ? 'me' : ''}" data-i="${state.teams.indexOf(t)}" ${t === team ? `aria-current="true" style="--tc:${colour(t)};--ti:${inkOn(colour(t))}"` : ''}><span class="k ${i ? '' : 'g'}">${faNum(i + 1)}</span><span class="d" style="background:${colour(t)}"></span><button type="button" class="t" aria-expanded="false">${escHtml(t.name)}</button><span class="n">${faNum(Math.min(t.position, last) + 1)}</span><span class="n">${t.score < 0 ? '−' + faNum(-t.score) : faNum(t.score)}</span></div>`).join('')}</div></section>
+    </main>
+    <footer class="ft"><button type="button" class="tc-next">${special ? 'برو سراغ گردونه' : 'ادامه – نوبت بعدی'}<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></footer>
+  </div></div>`);
+  const q = x => ov.querySelector(x), rows = q('.rows'), tb = q('.tb'), pz = q('.pz');
+  q('.tc-next').addEventListener('click', onNext);
+  // the table is the only part that scrolls: whole rows, the playing team in view, and a thin bar that shows there is more
+  const bar = () => {
+    let b = tb.querySelector('.sb');
+    if(rows.scrollHeight <= rows.clientHeight + 1){ if(b) b.remove(); return; }
+    if(!b){ b = el('<div class="sb" aria-hidden="true"><i></i></div>'); tb.appendChild(b); }
+    b.style.top = rows.offsetTop + 3 + 'px'; b.style.height = rows.clientHeight - 6 + 'px';
+    b.firstChild.style.height = rows.clientHeight / rows.scrollHeight * 100 + '%'; b.firstChild.style.top = rows.scrollTop / rows.scrollHeight * 100 + '%';
+  };
+  const fit = () => {
+    if(!ov.getClientRects().length) return;
+    if(pz) pz.textContent = q('.bub').offsetHeight ? '' : praise;      // the praise is said once: by Nakhi, or in the row
+    rows.style.height = rows.style.flex = '';
+    // the space comes from the frame, not from the rows: with reduced motion their own height settles a moment later
+    const me = q('.r.me'), rh = (q('.r:not(.op)') || me).offsetHeight, room = tb.clientHeight - q('.th').offsetHeight;
+    if(rows.scrollHeight > room + 1){
+      const seen = Math.max(1, Math.floor(room / rh));
+      rows.style.height = seen * rh + 'px'; rows.style.flex = 'none';
+      rows.scrollTop = Math.max(0, me.offsetTop - Math.floor((seen - 1) / 2) * rh);
+    }
+    bar();
+  };
+  rows.addEventListener('scroll', bar, { passive: true });
+  rows.addEventListener('click', (e) => {
+    const b = e.target.closest('button.t'); if(!b) return;
+    b.setAttribute('aria-expanded', b.parentNode.classList.toggle('op')); bar();
+  });
+  ov.addEventListener('keydown', (e) => {      // the board under the card is not reachable with Tab
+    if(e.key !== 'Tab') return;
+    const f = [...ov.querySelectorAll('button')], d = document.activeElement;
+    if(e.shiftKey ? (d === f[0] || d === q('h1')) : d === f[f.length - 1]){ e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+  });
+  const onSize = () => { if(ov.isConnected) requestAnimationFrame(fit); else window.removeEventListener('resize', onSize); };
+  window.addEventListener('resize', onSize);
+  requestAnimationFrame(fit);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  // the heading takes the focus, so a screen reader starts at the card
+  ov._show = () => { ov.classList.add('is-in'); fit(); requestAnimationFrame(() => { if(ov.getClientRects().length) q('h1').focus({ preventScroll: true }); }); };
+  return ov;
+}
+
 function buildRoundResult(onNext, label){
   const s = state.lastRoundSummary || {};
   const correct = s.correct ?? 0, skip = s.skip ?? 0, foul = s.foul ?? 0;
@@ -5316,6 +5411,9 @@ function buildRoundResult(onNext, label){
     </div>
   </div>`);
   overlay.querySelector('.st-next').addEventListener('click', onNext);
+  // the local game has its own card on portrait phones; css shows one of the two, so turning the phone needs no redraw
+  const tc = state.screen === 'board' ? buildTurnCard(onNext, !!label) : null;
+  if(tc) box.appendChild(tc);
   box.appendChild(overlay);
 
   // the card appears once the camera has eased back; a fallback covers boards that never zoom
@@ -5325,6 +5423,7 @@ function buildRoundResult(onNext, label){
     shown = true;
     box.classList.add('is-stats');
     overlay.classList.add('is-in');
+    if(tc) tc._show();
     const fromCell = cell0 - moved;
     const newCity = moved > 0 && cityOf(cell0) > cityOf(fromCell);
     const goal = landed >= state.trackLength;
@@ -5756,7 +5855,9 @@ function finishRound(){
     foul: state.foulCount,
     scoreChange: scoreChange,
     moved: moved,
-    landedCell: toPos
+    landedCell: toPos,
+    // what really happened, for the words on the card: the true steps, and only the effects that changed this turn
+    real: toPos - fromPos, fx: outcome.fx
   };
   state.due.push({ g: state.gameId, t: state.turnNo, coins, ok: state.correctCount, no: state.skipCount, cells: Math.max(0, moved) });
   if(won) dueWin();
