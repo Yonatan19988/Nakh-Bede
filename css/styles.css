@@ -4382,3 +4382,165 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 }
 @keyframes wvAway{ 45%{ opacity:.95; } to{ transform:translate(var(--dx),var(--dy)) rotate(var(--turn)); opacity:0; } }
 @keyframes wvNew{ from{ opacity:0; transform:scale(.95); } } @keyframes wvFade{ from{ opacity:.2; } }
+
+/* ---------------- the turn-result card of the local game on portrait phones («کارنامه‌ی نوبت», CL-0155) ---------------- */
+.tc-ov{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+.tc-ov{ display:block; position:fixed; inset:0; z-index:61; background:#6d1428; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .5s ease; }
+.tc-ov.is-in{ opacity:1; visibility:visible; pointer-events:auto; }
+.tc-ov ~ .stats-overlay{ display:none; }
+.tc, .tc *{ box-sizing:border-box; margin:0; }
+.tc{ font-family:'Vazirmatn',sans-serif; font-weight:700; font-size:16px; line-height:normal; color:#4a1a06; text-align:right; direction:rtl; }
+.tc h1:focus{ outline:none; }
+.tc{ height:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;position:relative;--g:6px;--rh:36px;--p:12px }
+@media(min-height:760px){
+.tc{ --g:9px;--rh:42px;--p:14px }
+}
+.tc .band{ flex:none;height:60px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;background:url(../assets/persian/textures/kilim-band.webp) center 0/480px 64px;box-shadow:inset 0 -14px 14px -8px rgba(30,4,8,.55),0 3px 7px rgba(60,20,0,.45) }
+.tc .band::after{ content:"";position:absolute;inset:auto 0 0;height:8px;background:repeating-linear-gradient(115deg,#ffd46b 0 3px,#e29a1d 3px 7px,#9a5a08 7px 9px);border-block:1.5px solid #4a1a06 }
+.tc .band h1{ position:relative;font:400 23px/1 'Lalezar','Vazirmatn',sans-serif;width:214px;height:47px;display:grid;place-items:center;margin-top:-7px;background:url(../assets/persian/scenes/card-c1.webp) center/100% 100%;filter:drop-shadow(0 2px 2px rgba(40,5,5,.55));padding-bottom:1px;color:#6b1420 }
+.tc .pap{ flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--g);padding:var(--g) var(--p) calc(var(--g) + 9px);background:radial-gradient(120% 60% at 50% 0,rgba(255,253,244,.75),transparent 70%),url(../assets/persian/textures/paper.webp) 0 0/320px;position:relative;box-shadow:inset 0 0 34px rgba(140,80,15,.34) }
+.tc .who{ flex:none;display:flex;align-items:center;gap:8px;min-height:62px }
+.tc .plq{ flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:50px;padding:0 12px;border-radius:15px;background:linear-gradient(#ab2943,#74132a),url(../assets/persian/textures/linen.webp) 0 0/64px;background-blend-mode:multiply;border:2.5px solid #4a1a06;box-shadow:0 3px 0 #4a1a06,inset 0 0 0 2px #e9b94c,inset 0 0 12px 3px rgba(40,0,10,.5);color:#FFF3D0 }
+.tc .plq svg{ flex:none;height:35px;width:auto;filter:drop-shadow(0 0 1.5px #fff3d0) drop-shadow(0 0 1px #fff3d0) }
+.tc .plq b{ font:400 21px/1.45 'Lalezar','Vazirmatn',sans-serif;overflow:hidden;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere }
+.tc .plq b.ln{ font-size:15.5px;line-height:1.35 }
+.tc.few .pap{ flex:0 1 auto }
+.tc.few .ft{ flex:1 0 auto }
+.tc .lf{ flex:1;min-width:0;display:flex;flex-direction:column;gap:9px }
+.tc .bub{ display:none }
+.tc .who img{ flex:none;height:64px;margin:-3px 0 -2px }
+.tc .pr{ flex:none;font-size:12.5px;padding:2px 9px;border-radius:99px;background:#fffaf0;border:1.5px solid #c98f2b;color:#7a3a06 }
+.tc .facts{ flex:none;display:grid;gap:5px }
+.tc .f{ display:flex;align-items:center;gap:9px;min-height:var(--rh);padding:2px 12px;border-radius:12px;background:linear-gradient(#FFFDF4,#F9EBC6);border:1.5px solid #c98f2b;box-shadow:0 2px 0 #d9b76c }
+.tc .f svg.i{ flex:none;width:21px;height:21px }
+.tc .f span{ font-size:14px;white-space:nowrap }
+.tc .f em{ margin-inline-start:auto;font-style:normal;text-align:left;font-size:12px;font-weight:700;color:#7a4a1e;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.tc .f em.w{ color:#8d1c33;font-weight:900 }
+.tc .ltr{ direction:ltr;unicode-bidi:isolate }
+.tc .f b{ flex:none;font:400 21px/1 'Lalezar','Vazirmatn',sans-serif;white-space:nowrap }
+.tc .f em+b{ margin:0 }
+.tc .f span+b{ margin-inline-start:auto }
+.tc .up{ color:#157a33 }
+.tc .dn{ color:#b3261e }
+.tc .ze{ color:#5a4a3a }
+.tc .cnt{ flex:none;display:flex;gap:5px }
+.tc .c{ flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px 3px;border-radius:11px;background:rgba(255,253,244,.72);border:1.5px solid #dcbd7c }
+.tc .c b{ font:400 19px/1.1 'Lalezar','Vazirmatn',sans-serif }
+
+.tc .c .co{ color:#9a5b00 }
+.tc .c small{ font-size:12px;line-height:1.3 }
+.tc .way{ flex:none;padding:3px 6px 0 }
+.tc .trk{ position:relative;height:8px;margin:7px 7px 0;border-radius:9px;background:#e2c78c;border:1.5px solid #8a5a1c }
+.tc .trk i{ position:absolute;inset:0 0 0 auto;border-radius:9px;background:linear-gradient(90deg,#f7a81b,#0f7a78) }
+.tc .trk s{ position:absolute;top:50%;right:calc(var(--f)*100%);width:7px;height:7px;transform:translate(50%,-50%) rotate(45deg);background:#fffaf0;border:1.5px solid #8a5a1c }
+.tc .trk u{ position:absolute;top:50%;right:calc(var(--f)*100%);width:13px;height:13px;border-radius:50%;transform:translate(50%,-50%);border:2px solid #fff;outline:1.5px solid #4a1a06 }
+.tc .trk u.me{ width:19px;height:19px;z-index:3;border-width:3px }
+.tc .txt{ margin-top:9px;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6a3b12 }
+.tc .txt span{ white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.tc .txt b{ font-weight:900;color:#8d1c33 }
+.tc .txt .nx{ flex:none }
+.tc .spc{ flex:none;display:flex;align-items:center;gap:8px;padding:5px 11px;border-radius:12px;background:linear-gradient(#ffe9a6,#f8c653);border:2px dashed #8a4b05;font-size:13px;line-height:1.45 }
+.tc .spc svg{ flex:none;width:21px;height:21px }
+.tc .tb{ flex:0 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:14px;border:2px solid #0b5a5c;background:#fff9e8;overflow:hidden }
+.tc .th, .tc .r{ display:grid;grid-template-columns:25px 16px 1fr 44px 48px;align-items:center;gap:6px;padding:0 9px }
+.tc .th{ flex:none;height:26px;background:linear-gradient(#14787a,#0b5a5c);color:#FFF3D0;font-size:12px;padding-inline-end:16px }
+.tc .th b:first-child{ grid-column:1/4;font:400 15.5px/1 'Lalezar','Vazirmatn',sans-serif }
+.tc .th b:not(:first-child), .tc .r .n{ text-align:center }
+.tc .rows{ overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:none;position:relative }
+.tc .rows::-webkit-scrollbar{ display:none }
+.tc .tb .sb{ position:absolute;left:3px;width:5px;border-radius:9px;background:rgba(74,26,6,.16) }
+.tc .tb .sb i{ position:absolute;inset-inline:0;border-radius:9px;background:#0b5a5c }
+.tc .tb{ position:relative }
+.tc .r{ height:31px;font-size:14px;border-bottom:1px solid #ecd9a8;padding-inline-end:16px }
+.tc .r:last-child{ border:0 }
+.tc .r .k{ width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:#ecd9a8 }
+.tc .r .k.g{ background:#f5b92a }
+.tc .r .d{ width:15px;height:15px;border-radius:50%;border:2px solid #fff;outline:1.5px solid #4a1a06 }
+.tc .r .t{ white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.tc .r .n{ font-weight:900;direction:ltr;unicode-bidi:isolate }
+.tc .r.me{ background:var(--tc);color:var(--ti);box-shadow:inset 0 0 0 2px #4a1a06,inset 0 0 0 3.5px rgba(255,253,244,.75);font-weight:900 }
+.tc .r.me .k{ color:#4a1a06;background:#fffdf4 }
+.tc .r.me .d{ outline-width:2px }
+.tc .r button.t{ all:unset;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer }
+.tc .r button.t:focus-visible{ outline:2px solid #0b5a5c;border-radius:4px }
+.tc .r.op{ height:auto;min-height:31px;padding-block:5px }
+.tc .r.op button.t{ white-space:normal;overflow-wrap:anywhere;line-height:1.45 }
+.tc .ft{ flex:none;position:relative;padding:20px var(--p) calc(14px + env(safe-area-inset-bottom));background:url(../assets/persian/textures/kilim-rug.webp) center 0/480px auto;box-shadow:0 -3px 7px rgba(60,20,0,.4);display:flex;align-items:flex-end }
+.tc .ft::before{ content:"";position:absolute;inset:-9px 0 auto;height:10px;background:repeating-linear-gradient(90deg,#f6e3b4 0 2px,#c79a4d 2px 3px,transparent 3px 6px) }
+.tc .ft button{ position:relative;width:100%;height:52px;border-radius:17px;border:3px solid #4a2405;background:linear-gradient(#128285,#07494f),url(../assets/persian/textures/linen.webp) 0 0/64px;background-blend-mode:multiply;box-shadow:0 4px 0 #3a1a04,0 7px 14px rgba(0,0,0,.55),inset 0 0 0 3px #e9b94c,inset 0 0 0 4.5px #8a5a10,inset 0 6px 14px rgba(255,255,255,.12);color:#FFF6DC;font:400 21px/1 'Lalezar','Vazirmatn',sans-serif;text-shadow:0 2px 2px rgba(0,25,30,.75);display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer }
+.tc .ft button:active{ transform:translateY(3px);box-shadow:0 1px 0 #3a1a04,inset 0 0 0 3px #e9b94c,inset 0 0 0 4.5px #8a5a10 }
+.tc .ft button::before, .tc .ft button::after{ content:"";position:absolute;top:50%;width:26px;height:29px;margin-top:-14.5px;background:url(../assets/persian/scenes/orn.webp) center/contain no-repeat }
+.tc .ft button::before{ right:13px;transform:scaleX(-1) }
+.tc .ft button::after{ left:13px }
+.tc .ft button svg{ width:19px;height:19px }
+@media(min-height:760px){
+.tc .who{ flex:1 1 74px;max-height:158px;min-height:64px;container-type:size }
+.tc .who img{ height:min(100%,150px) }
+.tc .facts{ gap:7px }
+.tc .f b{ font-size:23px }
+.tc .f span{ font-size:15px }
+.tc .f em{ font-size:13px }
+.tc.few .pap{ flex:0 1 auto }
+.tc.few .ft{ flex:1 0 98px }
+.tc.few{ --rh:50px }
+.tc.few .r{ height:46px;font-size:16px }
+.tc.few .r .n{ font-size:17px }
+.tc.few .c{ padding:8px 1px 7px }
+.tc.few .c b{ font-size:23px }
+.tc.few .c small{ font-size:13px }
+.tc.few .th{ height:33px }
+.tc.few .txt{ font-size:13px }
+.tc.few .spc{ padding:9px 12px;font-size:14px }
+.tc.few .way{ padding-top:6px }
+.tc.few .who{ flex-basis:158px }
+.tc .ft button{ height:58px;font-size:23px }
+.tc .band{ height:68px;background-size:480px 64px }
+@container (min-height:104px){
+.tc .bub{ display:block;align-self:flex-start;position:relative;max-width:100%;padding:5px 16px;border-radius:15px;background:#fffdf4;border:2.5px solid #4a1a06;font:400 18px/1.4 'Lalezar','Vazirmatn',sans-serif;color:#7a1529 }
+.tc .bub::after{ content:"";position:absolute;left:-9px;top:10px;width:12px;height:12px;background:#fffdf4;border:solid #4a1a06;border-width:0 0 2.5px 2.5px;transform:rotate(45deg) }
+}
+}
+@media(min-height:900px){
+.tc{ --g:12px }
+.tc.few{ --rh:56px }
+.tc .who{ max-height:186px }
+.tc.few .who{ flex-basis:186px }
+.tc .who img{ height:min(100%,178px) }
+.tc.few .r{ height:52px }
+}
+@media(max-width:340px){
+.tc .f{ padding-inline:9px;gap:6px }
+.tc .f span{ font-size:13px }
+.tc .f b{ font-size:18px }
+.tc .f em{ letter-spacing:-.2px }
+.tc .cnt{ gap:4px }
+.tc .c small{ letter-spacing:-.3px }
+}
+@media(max-height:599px){
+.tc{ --g:4px;--rh:31px }
+.tc .band{ height:50px }
+.tc .band h1{ height:41px;font-size:20px;width:190px }
+.tc .who{ min-height:46px }
+.tc .who img{ height:50px }
+.tc .plq{ height:42px }
+.tc .plq svg{ height:29px }
+.tc .c{ flex-direction:row;justify-content:center;gap:5px;padding:2px }
+.tc .c b{ font-size:17px }
+.tc .c:first-child:nth-last-child(5), .tc .c:first-child:nth-last-child(5) ~ .c{ gap:3px }
+.tc .c:first-child:nth-last-child(5) b, .tc .c:first-child:nth-last-child(5) ~ .c b{ font-size:15px }
+.tc .ft{ padding:14px var(--p) 9px }
+.tc .ft button{ height:46px }
+.tc .way{ padding-top:0 }
+.tc .txt{ margin-top:7px }
+.tc .r{ height:29px }
+.tc .spc{ padding:3px 9px;font-size:12px }
+}
+.tc .band{ height:calc(var(--bh) + env(safe-area-inset-top, 0px)); padding-top:env(safe-area-inset-top, 0px); }
+.tc{ --bh:60px; } @media(min-height:760px){ .tc{ --bh:68px; } } @media(max-height:599px){ .tc{ --bh:50px; } }
+.tc .f em{ white-space:normal; line-height:1.3; }
+.tc .r button.t{ padding-block:4px; line-height:1.4; } .tc .r.r.op{ height:auto; }
+.tc .rows:focus-visible, .tc .ft button:focus-visible{ outline:3px solid #ffd46b; outline-offset:-3px; }
+}
+/* the global .01ms rule would pass «visible» down one level per frame */
+@media (prefers-reduced-motion: reduce){ .tc-ov, .tc-ov *{ transition:none !important; } }

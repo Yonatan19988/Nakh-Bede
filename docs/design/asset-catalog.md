@@ -121,6 +121,10 @@ Add a row below for every file you put there.
 | `assets/persian/scenes/btn-c-ok.webp` | Local game scene «طاق فیروزه‌ای», the green ✓ button, transparent (480×480); CL-0138, v206 | 40 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
 | `assets/persian/scenes/btn-c-no.webp` | Local game scene «طاق فیروزه‌ای», the red ✕ button, transparent (480×480); CL-0138, v206 | 39 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
 | `assets/persian/scenes/orn.webp` | Local game scene «طاق فیروزه‌ای», the ornament on the left of the clock, mirrored in CSS for the right, transparent (200×220); CL-0138, v206 | 10 KB | css/styles.css (`.sk-c`, portrait phones), sw.js |
+| `assets/persian/textures/kilim-band.webp` | Kilim strip with stepped diamonds, woven stitch by stitch (1440×192); made for this game by a script, no outside picture; CL-0155, v211 | 66 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
+| `assets/persian/textures/kilim-rug.webp` | Kilim rug with a border and the same diamonds (1440×768); made for this game by a script, no outside picture; CL-0155, v211 | 249 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
+| `assets/persian/textures/linen.webp` | Fine linen, grey, for multiply blending (192×192, seamless); made for this game by a script, no outside picture; CL-0155, v211 | 3 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
+| `assets/persian/textures/paper.webp` | Cream aged paper (512×512, seamless); made for this game by a script, no outside picture; CL-0155, v211 | 4 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
 
 ## Drawn in code
 
