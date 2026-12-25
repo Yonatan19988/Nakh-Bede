@@ -5,7 +5,7 @@ const TEAM_ICONS = ['🦁','🐯','🐻','🦊','🐼','🐨','🐸','🦉','�
 // (private window, site data cleared) and the game must still run without it.
 const LS = {
   get(k, d){ try{ const v = localStorage.getItem('nb_' + k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem('nb_' + k, JSON.stringify(v)); }catch(e){} },
+  set(k, v){ try{ localStorage.setItem('nb_' + k, JSON.stringify(v)); return true; }catch(e){ return false; } },   // false: nothing was written
   del(k){ try{ localStorage.removeItem('nb_' + k); }catch(e){} },
 };
 const prefs = { sound: LS.get('sound', true) !== false, music: LS.get('music', true) !== false, haptic: LS.get('haptic', true) !== false };
@@ -424,6 +424,7 @@ function onlineLeaveRoom(){
 let state = {
   screen: 'splash', // splash | welcome | home | setup | board | settings
   hasActiveGame: false,
+  gameId: '', turnNo: 1, turnPhase: 'play', due: [],      // the local game's saved turn, see saveLocalGame
   showAbout: false,
   homeSheet: false,
   toast: null,
@@ -463,7 +464,6 @@ let state = {
   animating: false,
   mapFit: false,
   flashFeedback: null,
-  pendingSummary: null,
   lastRoundSummary: null,
   winner: null,
   wordSource: WORD_LIST.slice(),   // what the game draws from (the built-in list, or the player's own)
@@ -1069,6 +1069,14 @@ const PROFILE_BADGES = [
   ['🧭','۱۰ بازی کامل',    p => p.stats.games >= 10],
 ];
 function keepIds(p){ return [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => typeof id === 'string' && id.length <= 24 && !SHOP_ITEMS.some(i => i.id === id)).slice(0, 40); }
+// Receipts of the local game's coins: { game id: last turn paid }. They sit in the profile so that one write
+// stores the coins and their receipt together; only the newest few games are kept.
+const PAID_GAMES = 4, WON_TURN = 1e6;      // the end-of-game prize closes the game: nothing after it is paid
+function paidTurns(o){
+  const out = {};
+  if(o && typeof o === 'object') Object.keys(o).filter(k => /^[gL][a-z0-9]{1,14}$/.test(k) && Number.isInteger(o[k]) && o[k] > 0).slice(-PAID_GAMES).forEach(k => { out[k] = o[k]; });
+  return out;
+}
 function loadProfile(){
   const p = LS.get('profile', null) || {};
   // the old default scene was saved into every profile; move those players to the new default once
@@ -1080,6 +1088,7 @@ function loadProfile(){
   const s = p.stats || {};
   return {
     sceneV: 2,
+    paid: paidTurns(p.paid),
     keep: keepIds(p),      // purchases this version does not know: kept in the profile, never treated as owned
     name: typeof p.name === 'string' ? p.name.slice(0, 14) : '',
     avatar: (AVATARS.includes(p.avatar) || SHOP_ITEMS.some(i => i.kind === 'avatar' && i.value === p.avatar)) ? p.avatar : '',
@@ -1156,20 +1165,32 @@ function frameStyle(p){
   const c = ringColor(p);
   return `border-color:${c}; box-shadow:0 0 0 3px ${c}55, 0 8px 20px rgba(0,0,0,.35);`;
 }
-function saveProfile(p){ LS.set('profile', p); if(typeof accountTouch === 'function') accountTouch(); }
-function recordRound(sum){
-  try{
-    const p = loadProfile(), s = p.stats;
-    const newCity = sum.to !== undefined && sum.from !== undefined && sum.to > sum.from && cityOf(sum.to) > cityOf(sum.from);
-    sum.earned = coinsForRound(sum.correct || 0, sum.moved || 0, newCity);
-    p.coins += sum.earned;
-    s.rounds++; s.correct += sum.correct || 0; s.skip += sum.skip || 0;
-    s.best = Math.max(s.best, sum.correct || 0); s.cells += Math.max(0, sum.moved || 0);
-    saveProfile(p);
-  }catch(e){}
+function saveProfile(p){ const ok = LS.set('profile', p); if(typeof accountTouch === 'function') accountTouch(); return ok; }
+// ---- paying a turn of the local game, once ----
+// A turn's coins and stats first wait in state.due, saved inside the game (see saveLocalGame). settleDue moves them
+// to the profile with the receipt. Closing the app between the two writes neither loses nor repeats a payment.
+function roundCoins(correct, moved, from, to){ return coinsForRound(correct, moved, to > from && cityOf(to) > cityOf(from)); }
+function turnPaid(gid, turn){ return (loadProfile().paid[gid] || 0) >= turn; }
+function cleanDue(list){
+  const n = v => Number.isInteger(v) && v >= 0 && v <= 5000;
+  return (Array.isArray(list) ? list : []).filter(d => d && typeof d.g === 'string' && Number.isInteger(d.t) && ['coins', 'ok', 'no', 'cells'].every(k => n(d[k])));
 }
-function recordGameFinished(){
-  try{ const p = loadProfile(); p.stats.games++; p.coins += COINS_PER_GAME; saveProfile(p); }catch(e){}
+function settleDue(){
+  if(!state.due.length) return true;
+  const p = loadProfile(), s = p.stats;
+  let changed = false;
+  state.due.slice().sort((x, y) => x.t - y.t).forEach(d => {
+    if((p.paid[d.g] || 0) >= d.t) return;
+    p.coins += d.coins;
+    if(d.t === WON_TURN) s.games++;
+    else { s.rounds++; s.correct += d.ok; s.skip += d.no; s.best = Math.max(s.best, d.ok); s.cells += d.cells; }
+    delete p.paid[d.g]; p.paid[d.g] = d.t;      // newest last
+    changed = true;
+  });
+  p.paid = paidTurns(p.paid);
+  if(changed && !saveProfile(p)) return false;      // storage full or closed: it stays due and is tried again
+  state.due = [];
+  return true;
 }
 
 let resumeMsgDismissed = false;
@@ -4235,8 +4256,14 @@ function startGame(){
   state.actionPickActive = false;
   state.actionRevealedIdx = null;
   state.actionChosenCard = null;
+  // coins a finished turn could not store yet are never dropped by a new game
+  state.due = state.due.concat(cleanDue((storedLocalGame() || {}).due));
+  settleDue();
   state.hasActiveGame = true;
+  state.turnNo = 1;
+  state.turnPhase = 'play';
   drawCard();
+  state.gameId = newGameId();
   state.viewerKey = describerKey();
   saveLocalGame();
   state.screen = 'board';
@@ -4244,13 +4271,25 @@ function startGame(){
   if(skinShown()) startPrep(); else render();      // the first turn counts down by itself
 }
 
+function newGameId(){ return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function currentTeam(){ return state.teams[state.currentTeamIdx]; }
 
-// A local game is saved at the start of every turn, so closing the app
-// between rounds loses nothing.
+// A local game is saved at the start of every turn, and again the moment a turn's result is known, before the token moves.
+// phase: play (a turn not finished yet, replayed from its start), result (the result card is next, with the card of a
+// special cell when there is one), card (the wheel), won. Positions in the save are final; the movement is only a picture.
 function saveLocalGame(){
-  if(!state.hasActiveGame || state.winner){ LS.del('game'); return; }
-  LS.set('game', { v:1, mapId: activeMapId, teams: JSON.parse(JSON.stringify(state.teams)), currentTeamIdx: state.currentTeamIdx, roundDuration: state.roundDuration, at: Date.now() });
+  if(!state.hasActiveGame || state.winner){ LS.del('game'); return false; }
+  const g = { v:1, mapId: activeMapId, teams: JSON.parse(JSON.stringify(state.teams)), currentTeamIdx: state.currentTeamIdx, roundDuration: state.roundDuration, at: Date.now(),
+    gid: state.gameId, turn: state.turnNo, phase: state.turnPhase };
+  if(state.turnPhase !== 'play') g.sum = state.lastRoundSummary;
+  if(state.actionChosenIdx !== null && state.actionChosenIdx !== undefined && (state.turnPhase === 'result' || state.turnPhase === 'card')) g.card = state.actionChosenIdx;
+  if(state.due.length) g.due = state.due;
+  return LS.set('game', g);
+}
+// the order matters: the game with what is due, then the profile with coins and receipt, then the game without it
+function commitTurn(){
+  saveLocalGame();
+  if(state.due.length && settleDue()) saveLocalGame();
 }
 function storedLocalGame(){
   const g = LS.get('game', null);
@@ -4265,6 +4304,15 @@ function resumeLocalGame(){
   if(!(state.hasActiveGame && !state.winner)){
     const g = storedLocalGame();
     if(!g){ LS.del('game'); toastHome('بازی ذخیره‌شده پیدا نشد'); return; }
+    // a game saved before v210 has no id: one is made from its save time, so it is the same on every opening
+    const known = typeof g.gid === 'string' && /^[gL][a-z0-9]{1,14}$/.test(g.gid) && Number.isInteger(g.turn) && g.turn > 0;
+    state.gameId = known ? g.gid : g.at > 0 ? ('L' + Math.floor(g.at).toString(36)).slice(0, 15) : newGameId();
+    state.turnNo = known ? g.turn : 1;
+    const sumOk = g.sum && typeof g.sum === 'object', cardOk = Number.isInteger(g.card) && !!ACTION_CARDS[g.card];
+    state.turnPhase = known && sumOk && (g.phase === 'result' || g.phase === 'won' || (g.phase === 'card' && cardOk)) ? g.phase : 'play';
+    state.lastRoundSummary = sumOk ? g.sum : null;
+    state.actionChosenIdx = cardOk && state.turnPhase !== 'play' ? g.card : null;
+    state.due = state.due.concat(cleanDue(g.due));
     state.teams = g.teams;
     setActiveMap(g.mapId || 'iran');
     state.currentTeamIdx = Math.min(Math.max(g.currentTeamIdx || 0, 0), g.teams.length - 1);
@@ -4272,11 +4320,14 @@ function resumeLocalGame(){
     state.hasActiveGame = true;
     state.winner = null;
   }
+  if(state.animating){ state.screen = 'board'; render(); return; }      // the token is still on its way
   stopPrep(); stopTimerInterval();
-  // an unfinished round is replayed from its start
+  if(state.due.length && settleDue()) saveLocalGame();
+  // an unfinished round is replayed from its start; a finished one goes on from its saved step below
   state.roundEnded = false; state.timerRunning = false; state.timeLeft = state.roundDuration;
   state.correctCount = 0; state.skipCount = 0; state.foulCount = 0; state.foulPending = false;
-  state.animating = false; state.actionPickActive = false; state.actionChosenCard = null;
+  const card = state.turnPhase === 'play' ? null : state.actionChosenIdx;
+  state.animating = false; state.actionPickActive = false; state.actionChosenCard = null; state.actionChosenIdx = null;
   state.actionRevealedIdx = null;
   state.teams.forEach(t => { if(t.mods){ delete t.mods.forcedNumber; delete t.mods.predictNumber; delete t.mods.predictBonus; } });
   state.deck = [];
@@ -4284,6 +4335,11 @@ function resumeLocalGame(){
   drawCard();
   state.viewerKey = describerKey();
   state.screen = 'board';
+  if(state.turnPhase === 'won'){ showLocalWin(); return; }
+  if(state.turnPhase !== 'play'){
+    state.roundEnded = state.turnPhase === 'result';
+    if(Number.isInteger(card)) openActionCard(card);
+  }
   render();
 }
 function describerKey(){
@@ -4411,7 +4467,7 @@ function renderBoard(){
       state.roundEnded = false;
       // when a special cell is pending, the action phase is what ends the turn —
       // advancing here too would skip the next team
-      if(pendingAction){ render(); return; }
+      if(pendingAction){ state.turnPhase = 'card'; saveLocalGame(); render(); return; }
       nextTurn();
       render();
     }, pendingAction ? 'روی خونه‌ی ویژه افتادی — برو سراغ گردونه' : null));
@@ -4457,6 +4513,8 @@ function renderBoard(){
       state.actionChosenCard = null;
       state.actionChosenIdx = null;
       resetWheel();
+      // «پرش ناگهانی» can reach the last cell: that is a win like any other
+      if(effect && effect.type === 'moveNow' && t.position >= state.trackLength - 1){ winLocalGame(); return; }
       nextTurn();
       render();
     });
@@ -5686,10 +5744,12 @@ function finishRound(){
   const toPos = Math.max(0, Math.min(t.position + moved, state.trackLength - 1));
   t.score += scoreChange;
   clearOneRoundMods(t);
-  const earnedSum = { correct: state.correctCount, skip: state.skipCount, moved: moved, from: fromPos, to: toPos };
-  recordRound(earnedSum);
-  state.pendingSummary = {
-    coins: earnedSum.earned || 0,
+  const coins = roundCoins(state.correctCount, moved, fromPos, toPos);
+  const won = toPos >= state.trackLength - 1;
+  // the special cell's card is drawn now, so closing the app cannot draw another one
+  const card = !won && state.obstacles.includes(toPos) ? drawActionCard() : null;
+  state.lastRoundSummary = {
+    coins: turnPaid(state.gameId, state.turnNo) ? 0 : coins,      // the same turn finished in a second tab earns nothing
     teamName: t.name,
     correct: state.correctCount,
     skip: state.skipCount,
@@ -5698,14 +5758,48 @@ function finishRound(){
     moved: moved,
     landedCell: toPos
   };
+  state.due.push({ g: state.gameId, t: state.turnNo, coins, ok: state.correctCount, no: state.skipCount, cells: Math.max(0, moved) });
+  if(won) dueWin();
+  state.turnPhase = won ? 'won' : 'result';
+  state.actionChosenIdx = card;
+  t.position = toPos;
+  commitTurn();
+  t.position = fromPos;      // from here on the movement is only shown
   state.animating = true;
   render();
   animateMove(t, fromPos, toPos, () => {
     state.animating = false;
+    if(won){ showLocalWin(); return; }
     state.roundEnded = true;
-    state.lastRoundSummary = state.pendingSummary;
-    checkWinOrObstacle();
+    if(card !== null) openActionCard(card);
+    render();
   });
+}
+function dueWin(){ state.due.push({ g: state.gameId, t: WON_TURN, coins: COINS_PER_GAME, ok: 0, no: 0, cells: 0 }); }
+// the current team reached the last cell with a card
+function winLocalGame(){
+  state.turnPhase = 'won';
+  dueWin();
+  commitTurn();
+  showLocalWin();
+}
+function showLocalWin(){
+  stopTimerInterval();
+  state.timerRunning = false;
+  state.winner = currentTeam();
+  sfxVictory();
+  render();
+}
+function openActionCard(idx){
+  stopTimerInterval();
+  state.timerRunning = false;
+  state.actionPickActive = true;
+  state.actionRevealedIdx = null;
+  state.actionChosenIdx = idx;
+  state.actionChosenCard = ACTION_CARDS[idx];
+  state.actionEffectTarget = null;
+  state.actionEffectNumber = null;
+  resetWheel();
 }
 
 function animateMove(team, fromPos, toPos, onDone){
@@ -5732,32 +5826,6 @@ function animateMove(team, fromPos, toPos, onDone){
   }, 800);
 }
 
-function checkWinOrObstacle(){
-  const t = currentTeam();
-  if(t.position >= state.trackLength - 1){
-    stopTimerInterval();
-    state.timerRunning = false;
-    state.winner = t;
-    recordGameFinished();
-    sfxVictory();
-    render();
-    return;
-  }
-  if(state.obstacles.includes(t.position)){
-    stopTimerInterval();
-    state.timerRunning = false;
-    state.actionPickActive = true;
-    state.actionRevealedIdx = null;
-    const _ai = drawActionCard();
-    state.actionChosenIdx = _ai;
-    state.actionChosenCard = ACTION_CARDS[_ai];
-    state.actionEffectTarget = null;
-    state.actionEffectNumber = null;
-    resetWheel();
-  }
-  render();
-}
-
 function nextTurn(){
   resetMapCamera();
   const t = currentTeam();
@@ -5768,12 +5836,15 @@ function nextTurn(){
   state.timeLeft = state.roundDuration;
   state.timerRunning = false;
   state.viewerKey = describerKey();
-  saveLocalGame();
+  state.turnNo++;
+  state.turnPhase = 'play';
+  commitTurn();
 }
 
 function renderWinner(){
   const w = state.winner;
-  LS.del('game');
+  // a local win whose coins could not be stored yet keeps its save, so the next opening can pay them
+  if(state.screen === 'online-board' || !state.due.length) LS.del('game');
   const wrap = el(`<div></div>`);
   const confetti = el(`<div style="position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:50;"></div>`);
   const confColors = [TEAM_COLORS[0],TEAM_COLORS[1],TEAM_COLORS[2],TEAM_COLORS[3],'var(--gold)','var(--teal)'];
