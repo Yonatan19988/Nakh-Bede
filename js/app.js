@@ -180,6 +180,7 @@ function avatarHtmlFor(av, name){
   const ch = Array.from(String(name || '؟'))[0] || '؟';
   return `<span class="pav pav--letter">${escHtml(ch)}</span>`;
 }
+// names of teams and players come from other phones and from saves: in markup they always go through this
 function escHtml(t){ return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 
 let presenceUnsub = null;
@@ -1198,7 +1199,7 @@ function resumeBanner(){
   if(resumeMsgDismissed || !hasSavedGame()) return null;
   const g = (state.hasActiveGame && !state.winner && state.teams.length >= 2) ? { teams: state.teams } : storedLocalGame();
   const lead = g && g.teams ? g.teams.reduce((m, t) => (t.position || 0) > (m.position || 0) ? t : m, g.teams[0]) : null;
-  const where = lead ? ` (${lead.name} روی خانه‌ی ${faNum(Math.min((lead.position || 0) + 1, state.trackLength))} از ${faNum(state.trackLength)})` : '';
+  const where = lead ? ` (${escHtml(lead.name)} روی خانه‌ی ${faNum(Math.min((lead.position || 0) + 1, state.trackLength))} از ${faNum(state.trackLength)})` : '';
   return { kind:'resume', icon:'▶️', text:`بازی نیمه‌کاره‌ات منتظرته${where}. برای ادامه، همین پیام را لمس کن.`, cta:'',
     go(){ resumeLocalGame(); }, close(){ resumeMsgDismissed = true; } };
 }
@@ -2500,7 +2501,7 @@ function renderOnlineLobby(){
     const block = el(`<div class="team-card lobby-team ${wiz ? 'vs-team' : ''} ${mine ? 'is-mine' : ''}" style="--tc:${t.color}"></div>`);
     block.appendChild(el(`<div class="team-card__head lobby-team__head">
       <span class="team-card__swatch" style="background:${t.color}"></span>
-      <b class="lobby-team__name">${t.name}</b>
+      <b class="lobby-team__name">${escHtml(t.name)}</b>
       <span class="lobby-team__count">${faNum(t.memberIds.length)} نفر</span>
     </div>`));
     const chips = el(`<div class="lobby-chips"></div>`);
@@ -3147,7 +3148,7 @@ function renderOnlineBoard(){
   else if(isTurnTeam) roleLabel = 'هم‌تیمی توضیح‌دهنده';
 
   const header = el(`<div class="play-head"></div>`);
-  header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${t.name}</span></div>`));
+  header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${escHtml(t.name)}</span></div>`));
   header.appendChild(el(`<div class="play-brand play-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
   wrap.appendChild(header);
 
@@ -3173,14 +3174,14 @@ function renderOnlineBoard(){
     const s = state.lastRoundSummary || {};
     wrap.appendChild(renderMapFullScreen());
     wrap.appendChild(el(`<div class="action-banner" style="border-color:var(--teal); background:rgba(51,201,181,.12); text-align:right; margin-bottom:10px;">
-      <div class="cardtag" style="color:var(--teal);">خلاصه‌ی این راند — ${s.teamName || ''}</div>
+      <div class="cardtag" style="color:var(--teal);">خلاصه‌ی این راند — ${escHtml(s.teamName || '')}</div>
       <p style="margin:0 0 4px;">✓ درست: ${faNum(s.correct ?? 0)} &nbsp; | &nbsp; ✕ رد شده: ${faNum(s.skip ?? 0)}</p>
       <p style="margin:0;">تغییر امتیاز: ${(s.scoreChange ?? 0) >= 0 ? '+' : '−'}${faNum(Math.abs(s.scoreChange ?? 0))} — حرکت: ${(s.moved ?? 0) >= 0 ? '+' : '−'}${faNum(Math.abs(s.moved ?? 0))} خانه</p>
     </div>`));
     const backdrop = el(`<div class="card-modal-backdrop"></div>`);
     const modal = el(`<div class="card-modal"></div>`);
     if(!state.wheelDone){
-      modal.appendChild(el(`<div class="act-lead">تیم «${t.name}» روی خونه‌ی کارت ویژه فرود اومد!</div>`));
+      modal.appendChild(el(`<div class="act-lead">تیم «${escHtml(t.name)}» روی خونه‌ی کارت ویژه فرود اومد!</div>`));
       modal.appendChild(renderWheelStage(room.actionChosenCardIdx || 0, state.wheelSpun, isTurnTeam, () => {
         sfxHop();
         window.FB.update(fbRoomRef(), { wheelSpun: true });
@@ -3201,7 +3202,7 @@ function renderOnlineBoard(){
       });
       modal.appendChild(choiceUI);
     } else {
-      modal.appendChild(el(`<div style="color:#F3D37A; font-size:13px; text-align:center; margin-top:10px;">منتظر تیم «${t.name}» بمون…</div>`));
+      modal.appendChild(el(`<div style="color:#F3D37A; font-size:13px; text-align:center; margin-top:10px;">منتظر تیم «${escHtml(t.name)}» بمون…</div>`));
     }
     backdrop.appendChild(modal);
     wrap.appendChild(backdrop);
@@ -3236,7 +3237,7 @@ function renderOnlineBoard(){
   } else if(isTurnTeam){
     wrap.appendChild(el(`<div class="play-note">🙈 نوبت تیمته؛ فقط توضیح‌دهنده دکمه‌ها رو می‌زنه.</div>`));
   } else {
-    wrap.appendChild(el(`<div class="play-note">منتظر بمون، نوبت تیم «${t.name}»ه.</div>`));
+    wrap.appendChild(el(`<div class="play-note">منتظر بمون، نوبت تیم «${escHtml(t.name)}»ه.</div>`));
   }
 
   wrap.appendChild(buildPlayScore());
@@ -4143,7 +4144,7 @@ function renderSetup(){
     const block = el(`<div class="team-card vs-team" style="--tc:${team.color}"></div>`);
 
     const head = el(`<div class="team-card__head"></div>`);
-    const nameInput = el(`<input class="team-card__name" type="text" value="${team.name}" />`);
+    const nameInput = el(`<input class="team-card__name" type="text" value="${escHtml(team.name)}" />`);
     nameInput.addEventListener('input', e => { team.name = e.target.value; syncScoreLabelsOnly(); });
     nameInput.setAttribute('aria-label', 'نام تیم');
     head.appendChild(nameInput);
@@ -4161,7 +4162,7 @@ function renderSetup(){
     const grid = el(`<div class="team-card__players"></div>`);
     team.members.forEach((m, mi) => {
       const cell = el(`<div class="player-cell"></div>`);
-      const inp = el(`<input class="player-cell__input" type="text" value="${m}" />`);
+      const inp = el(`<input class="player-cell__input" type="text" value="${escHtml(m)}" />`);
       inp.setAttribute('aria-label', 'نام بازیکن ' + faNum(mi + 1));
       inp.addEventListener('input', e => { team.members[mi] = e.target.value; });
       cell.appendChild(inp);
@@ -4337,9 +4338,11 @@ function resumeLocalGame(){
   state.screen = 'board';
   if(state.turnPhase === 'won'){ showLocalWin(); return; }
   // before v210 a card could put a team on the last cell without a win; such a game goes to the winner's page. The prize is paid
-  // by the same receipt, once. Two or more teams there: who came first is not in the save, so the game goes on as it did.
+  // by the same receipt, once. Who came first is not in the save: of several teams there, the one with the highest score wins,
+  // and when the highest score is shared the game goes on as it did.
   const done = state.teams.filter(t => t.position >= state.trackLength - 1);
-  if(done.length === 1){ state.currentTeamIdx = state.teams.indexOf(done[0]); winLocalGame(); return; }
+  const best = done.filter(t => done.every(o => o === t || t.score > o.score));
+  if(best.length === 1){ state.currentTeamIdx = state.teams.indexOf(best[0]); winLocalGame(); return; }
   if(state.turnPhase !== 'play'){
     state.roundEnded = state.turnPhase === 'result';
     if(Number.isInteger(card)) openActionCard(card);
@@ -4434,7 +4437,7 @@ function renderBoard(){
 
   // ---- compact header: back + brand + turn pill ----
   const header = el(`<div class="play-head"></div>`);
-  header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${currentTeam().name}</span></div>`));
+  header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${escHtml(currentTeam().name)}</span></div>`));
   header.appendChild(el(`<div class="play-brand play-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
   wrap.appendChild(header);
 
@@ -4445,10 +4448,10 @@ function renderBoard(){
   status.appendChild(el(`<div class="play-status__item play-status__role">${roleLabel}</div>`));
   const select = el(`<select class="play-status__select" aria-label="دیدن صفحه به‌عنوان کدام بازیکن"></select>`);
   state.teams.forEach((team, ti) => {
-    const optGroup = el(`<optgroup label="${team.name}"></optgroup>`);
+    const optGroup = el(`<optgroup label="${escHtml(team.name)}"></optgroup>`);
     team.members.forEach((m, mi) => {
       const key = ti+':'+mi;
-      const opt = el(`<option value="${key}">${m}</option>`);
+      const opt = el(`<option value="${key}">${escHtml(m)}</option>`);
       if(key === state.viewerKey) opt.selected = true;
       optGroup.appendChild(opt);
     });
@@ -4488,7 +4491,7 @@ function renderBoard(){
     }
     wrap.appendChild(renderMapFullScreen());
     wrap.appendChild(el(`<div class="action-banner" style="border-color:var(--teal); background:rgba(51,201,181,.12); text-align:right; margin-bottom:10px;">
-      <div class="cardtag" style="color:var(--teal);">خلاصه‌ی این راند — ${s.teamName || ''}</div>
+      <div class="cardtag" style="color:var(--teal);">خلاصه‌ی این راند — ${escHtml(s.teamName || '')}</div>
       <p style="margin:0 0 4px;">✓ درست: ${faNum(s.correct ?? 0)} &nbsp; | &nbsp; ✕ رد شده: ${faNum(s.skip ?? 0)}</p>
       <p style="margin:0;">تغییر امتیاز: ${(s.scoreChange ?? 0) >= 0 ? '+' : '−'}${faNum(Math.abs(s.scoreChange ?? 0))} — حرکت: ${(s.moved ?? 0) >= 0 ? '+' : '−'}${faNum(Math.abs(s.moved ?? 0))} خانه</p>
     </div>`));
@@ -4710,7 +4713,7 @@ function buildPlayScore(){
   state.teams.forEach((t, i) => {
     if(i > 0) sb.appendChild(el(`<span class="play-score__sep"></span>`));
     sb.appendChild(el(`<div class="play-score__team ${t===currentTeam()?'is-active':''}">
-      <div class="play-score__name"><span class="play-score__dot" style="background:${t.color}"></span>${t.name}</div>
+      <div class="play-score__name"><span class="play-score__dot" style="background:${t.color}"></span>${escHtml(t.name)}</div>
       <div class="play-score__vals">امتیاز: ${faNum(t.score)} | خانه ${faNum(t.position+1)}</div>
     </div>`));
   });
@@ -4880,7 +4883,7 @@ function buildEffectChoiceUI(effect, selfTeamId, onConfirm){
   box.appendChild(el(`<div style="color:#fdf6e3; font-size:13px; margin-bottom:8px;">یه تیم رقیب رو انتخاب کن:</div>`));
   const row = el(`<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:10px;"></div>`);
   state.teams.filter(x => x.id !== selfTeamId).forEach(x => {
-    const b = el(`<button class="btn btn-ghost" style="width:auto; padding:8px 14px; border-color:${x.color};">${x.name}</button>`);
+    const b = el(`<button class="btn btn-ghost" style="width:auto; padding:8px 14px; border-color:${x.color};">${escHtml(x.name)}</button>`);
     b.addEventListener('click', () => {
       chosenTarget = x.id;
       Array.from(row.children).forEach(c => c.style.background = 'transparent');
@@ -5373,7 +5376,7 @@ function buildRoundResult(onNext, label){
   const rows = ranked.map((t, i) => `<div class="st-row ${t === team ? 'is-me' : ''}">
       <span class="st-row__rank">${faNum(i + 1)}</span>
       <i class="st-row__dot" style="background:${t.color}"></i>
-      <span class="st-row__name">${t.name}</span>
+      <span class="st-row__name">${escHtml(t.name)}</span>
       <span class="st-row__cell">خانه ${faNum(Math.min(t.position, state.trackLength - 1) + 1)}</span>
       <b class="st-row__score">${faNum(t.score)}</b>
     </div>`).join('');
@@ -5385,7 +5388,7 @@ function buildRoundResult(onNext, label){
     <div class="stats-card">
       <div class="st-head">
         <span class="st-head__badge" style="background:${team ? team.color : '#E9B94C'}"></span>
-        <div><small>نتیجه راند</small><h2>${s.teamName || ''}</h2></div>
+        <div><small>نتیجه راند</small><h2>${escHtml(s.teamName || '')}</h2></div>
         <span class="st-head__praise">${praise}</span>
       </div>
       <div class="st-move ${dirCls}">
@@ -5721,7 +5724,7 @@ function renderTrack(){
   const posList = el(`<div class="scoreboard"></div>`);
   state.teams.forEach((t) => {
     const row = el(`<div class="score-row ${t===currentTeam()?'active':''}">
-      <div class="score-name"><span class="swatch" style="background:${t.color}"></span>${t.name}</div>
+      <div class="score-name"><span class="swatch" style="background:${t.color}"></span>${escHtml(t.name)}</div>
       <div class="score-vals">خونه‌ی ${t.position+1} از ${state.trackLength}</div>
     </div>`);
     posList.appendChild(row);
@@ -5736,7 +5739,7 @@ function renderScoreboard(){
   const board = el(`<div class="scoreboard"></div>`);
   state.teams.forEach((t, ti) => {
     const row = el(`<div class="score-row ${ti===state.currentTeamIdx?'active':''}">
-      <div class="score-name"><span class="swatch" style="background:${t.color}"></span>${t.name}</div>
+      <div class="score-name"><span class="swatch" style="background:${t.color}"></span>${escHtml(t.name)}</div>
       <div class="score-vals">امتیاز ${t.score} · خانه ${t.position+1}</div>
     </div>`);
     board.appendChild(row);
@@ -5962,7 +5965,7 @@ function renderWinner(){
   wrap.appendChild(confetti);
   const box = el(`<div class="card winner">
     <div class="big">🏆</div>
-    <h2 style="font-size:20px; margin:10px 0 4px;">${w.name} برنده شد!</h2>
+    <h2 style="font-size:20px; margin:10px 0 4px;">${escHtml(w.name)} برنده شد!</h2>
     <p style="color:var(--text-dim); font-size:13px;">امتیاز نهایی: ${w.score}</p>
   </div>`);
   const again = el(`<button class="btn btn-primary">بازی جدید</button>`);
