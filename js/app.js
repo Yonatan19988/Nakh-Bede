@@ -820,6 +820,7 @@ const SHOP_ITEMS = [
   { id:'cf_persian',kind:'confetti', name:'جشن ایرانی',   value:['#2ED3C6','#1D6FB8','#FFD15C','#FFF6E3','#0FA3B1'], price:100 },
   { id:'cf_rose',   kind:'confetti', name:'جشن گل سرخ',   value:['#FF4D5E','#FF8FA3','#FFD15C','#FFF6E3','#C23B33'], price:100 },
   { id:'cf_night',  kind:'confetti', name:'جشن شبانه',    value:['#FFFFFF','#B8C7FF','#8FB8FF','#FFD15C','#B58CFF'], price:130 },
+  { id:'sc_arch',   kind:'scene', name:'طاق فیروزه‌ای', value:'arch',   price:0,   free:true },
   { id:'sc_fill',   kind:'scene', name:'تایمر بزرگ', value:'fill',  price:0,   free:true },
   { id:'sc_ring',   kind:'scene', name:'حلقه‌ی زمان',  value:'ring',    price:0,   free:true },
   { id:'sc_classic',kind:'scene', name:'کارت کلاسیک',  value:'classic', price:0,   free:true },
@@ -1067,17 +1068,24 @@ const PROFILE_BADGES = [
   ['🏁','اولین بازی کامل', p => p.stats.games >= 1],
   ['🧭','۱۰ بازی کامل',    p => p.stats.games >= 10],
 ];
+function keepIds(p){ return [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => typeof id === 'string' && id.length <= 24 && !SHOP_ITEMS.some(i => i.id === id)).slice(0, 40); }
 function loadProfile(){
   const p = LS.get('profile', null) || {};
   // the old default scene was saved into every profile; move those players to the new default once
   if(p.scene === 'sc_ring' && !LS.get('sceneFill', false)){ p.scene = 'sc_fill'; LS.set('sceneFill', true); LS.set('profile', p); }
+  // the default scene changed: once, players on the old default move to the new one (the old one stays free in the shop)
+  // (the mark travels with the profile too, so a second phone never overrides a later choice)
+  if(p.scene === 'sc_fill' && !p.sceneV && !LS.get('sceneArch', false)){ p.scene = 'sc_arch'; p.sceneV = 2; LS.set('profile', p); }
+  if(!LS.get('sceneArch', false)) LS.set('sceneArch', true);
   const s = p.stats || {};
   return {
+    sceneV: 2,
+    keep: keepIds(p),      // purchases this version does not know: kept in the profile, never treated as owned
     name: typeof p.name === 'string' ? p.name.slice(0, 14) : '',
     avatar: (AVATARS.includes(p.avatar) || SHOP_ITEMS.some(i => i.kind === 'avatar' && i.value === p.avatar)) ? p.avatar : '',
     photo: validPhoto(p.photo) ? p.photo : '',
     coins: p.coins === undefined ? 50 : Math.max(0, p.coins|0),       // a welcome gift of 50 for new players
-    owned: Array.isArray(p.owned) ? p.owned.filter(id => SHOP_ITEMS.some(i => i.id === id)) : [],
+    owned: [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => SHOP_ITEMS.some(i => i.id === id)),
     frame: typeof p.frame === 'string' ? p.frame : '',
     confetti: typeof p.confetti === 'string' ? p.confetti : '',
     scene: sceneIdOf(p),
@@ -1131,14 +1139,19 @@ function avatarMarkup(p){ if(p.photo) return `<img class="av-photo" src="${p.pho
 function sceneIdOf(p){
   const it = SHOP_ITEMS.find(i => i.kind === 'scene' && i.id === p.scene);
   const owned = Array.isArray(p.owned) && it && p.owned.includes(it.id);
-  return it && (it.free || owned) ? it.id : 'sc_fill';
+  return it && (it.free || owned) ? it.id : 'sc_arch';
 }
 function wheelIdOf(p){
   const it = SHOP_ITEMS.find(i => i.kind === 'wheel' && i.id === p.wheel);
   const owned = Array.isArray(p.owned) && it && p.owned.includes(it.id);
   return it && (it.free || owned) ? it.id : 'wh_lamp_red';
 }
-function sceneName(){ const it = SHOP_ITEMS.find(i => i.id === loadProfile().scene); return it ? it.value : 'fill'; }
+// a painted scene is a layer over «تایمر بزرگ»: where the layer does not apply (online, landscape, wide screens) that look stays
+const SKINS = { arch:'c' };
+function sceneValue(){ const it = SHOP_ITEMS.find(i => i.id === loadProfile().scene); return it ? it.value : 'arch'; }
+function sceneName(){ const v = sceneValue(); return SKINS[v] ? 'fill' : v; }
+function skinOn(){ return !!SKINS[sceneValue()]; }
+function skinShown(){ return skinOn() && matchMedia('(max-width:600px) and (orientation:portrait)').matches; }
 function frameStyle(p){
   const c = ringColor(p);
   return `border-color:${c}; box-shadow:0 0 0 3px ${c}55, 0 8px 20px rgba(0,0,0,.35);`;
@@ -3984,6 +3997,8 @@ function handleAppBack(){
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
+  // painted scenes: the phone's back key asks first, like the button on the screen
+  if(state.screen === 'board' && !state.winner && skinShown()){ state.skSheet = state.skSheet ? null : 'exit'; render(); return true; }
   if(state.screen === 'home'){
     // the browser already consumed one entry, so the next press really exits;
     // say so instead of leaving the game by accident
@@ -4382,6 +4397,7 @@ function renderBoard(){
   status.appendChild(select);
   wrap.appendChild(status);
 
+  if(state.animating || state.roundEnded || state.actionPickActive) state.skSheet = null;
   if(state.animating){
     wrap.appendChild(renderMapFullScreen());
     wrap.appendChild(el(`<div class="pick-intro">در حال حرکت روی نقشه…</div>`));
@@ -4484,8 +4500,55 @@ function renderBoard(){
   wrap.appendChild(actions);
 
   wrap.appendChild(buildPlayScore());
+  if(skinOn()) dressBoard(wrap, header, timerView, { ok: correctBtn, skip: skipBtn, start: startBtn, blocked, roleLabel, select });
 
   return wrap;
+}
+
+// ---- the painted scene (phone portrait, local game, word view only) ----
+const clockText = s => faNum(Math.floor(s / 60)) + ':' + faNum(String(s % 60).padStart(2, '0'));
+function paintSkinClock(){
+  const c = timerEl && timerEl.querySelector('.sk-clock'); if(!c) return;
+  const total = Math.max(1, currentTeam().timerOverride || state.roundDuration, state.skTotal || 0);
+  c.querySelector('b').textContent = clockText(state.timeLeft);
+  c.querySelector('.sk-clock__p').style.strokeDashoffset = 100 - 100 * Math.max(0, Math.min(1, state.timeLeft / total));
+}
+function dressBoard(wrap, header, timerView, x){
+  wrap.classList.add('sk', 'sk-' + SKINS[sceneValue()], state.foulPending ? 'is-foul' : state.timerRunning ? 'is-run' : 'is-idle');
+  header.appendChild(el(`<button class="sk-ico sk-info" aria-label="تیم‌ها، امتیازها و انتخاب بازیکن"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg></button>`));
+  header.appendChild(el(`<button class="sk-ico sk-exit" aria-label="بازگشت به خانه"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.5 4.5 12 11 18.5"/></svg></button>`));
+  header.querySelector('.sk-info').addEventListener('click', () => { state.skSheet = 'info'; render(); });
+  header.querySelector('.sk-exit').addEventListener('click', () => { state.skSheet = 'exit'; render(); });
+  header.querySelector('.sk-exit').disabled = !!state.foulPending;      // the same moments in which the phone's back key does nothing
+  timerView.appendChild(el(`<div class="sk-clock" role="timer" aria-label="زمان مانده"><svg class="sk-clock__r" viewBox="0 0 220 60" preserveAspectRatio="none" aria-hidden="true"><path class="sk-clock__p" pathLength="100" d="M110 5H190A25 25 0 0 1 190 55H30A25 25 0 0 1 30 5H110"/></svg><svg class="sk-clock__i" viewBox="0 0 32 36" width="30" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="21" r="12"/><path d="M16 21v-6M16 21h4M12.5 3h7M16 3v5M26.5 9l-2 2"/></svg><b dir="ltr"></b></div>`));
+  paintSkinClock();
+  x.ok.setAttribute('aria-label', 'درست گفت');
+  x.skip.setAttribute('aria-label', x.blocked ? 'رد شد؛ در این نوبت قفل است' : 'رد شد');
+  x.skip.classList.toggle('is-locked', !!x.blocked);
+  if(state.foulPending) [x.ok, x.skip].forEach(b => b.setAttribute('aria-disabled', 'true'));
+  if(!state.timerRunning && !state.foulPending){ const h = el(`<div class="sk-turn">نوبت <b></b></div>`); h.querySelector('b').textContent = currentTeam().name; wrap.appendChild(h); }
+  if(state.skSheet) wrap.appendChild(buildSkinSheet(x));
+}
+function buildSkinSheet(x){
+  const exit = state.skSheet === 'exit', close = () => { state.skSheet = null; render(); };
+  const back = el(`<div class="sk-sheet"><div class="sk-sheet__box" role="dialog" aria-modal="true" aria-labelledby="skT"></div></div>`), box = back.firstElementChild;
+  if(exit){
+    box.appendChild(el(`<h2 id="skT">از بازی بیرون می‌ری؟</h2>`));
+    box.appendChild(el(`<p>امتیازها و جای مهره‌ها تا اول این نوبت ذخیره است. وقتی برگردی، همین نوبت از اول شروع می‌شه.</p>`));
+    const stay = el(`<button class="sk-btn sk-btn--main">ادامه‌ی بازی</button>`), out = el(`<button class="sk-btn">خروج به خانه</button>`);
+    stay.addEventListener('click', close); out.addEventListener('click', () => { state.skSheet = null; goBack(); });
+    box.append(stay, out);
+  } else {
+    box.appendChild(el(`<h2 id="skT">تیم‌ها و امتیازها</h2>`));
+    const t = el(`<p class="sk-sheet__now">نوبت <b></b><span>${x.roleLabel}</span></p>`); t.querySelector('b').textContent = currentTeam().name; box.appendChild(t);
+    box.appendChild(buildPlayScore());
+    const l = el(`<label class="sk-sheet__sel"><span>دیدن صفحه به‌عنوان</span></label>`); l.appendChild(x.select); box.appendChild(l);
+    const ok = el(`<button class="sk-btn sk-btn--main">برگشت به بازی</button>`); ok.addEventListener('click', close); box.appendChild(ok);
+  }
+  back.addEventListener('click', e => { if(e.target === back) close(); });
+  back.addEventListener('keydown', e => { if(e.key === 'Escape') close(); });
+  requestAnimationFrame(() => { [...(back.parentNode ? back.parentNode.children : [])].forEach(c => { if(c !== back) c.inert = true; }); const b = box.querySelector('.sk-btn--main'); if(b) b.focus({ preventScroll: true }); });
+  return back;
 }
 
 function buildPlayScore(){
@@ -4559,6 +4622,7 @@ function tickTimerOnly(){
   timerEl.classList.add('is-' + tier);
   ring.style.background = `conic-gradient(${colour} ${deg}deg, var(--sc-track, rgba(255,255,255,.10)) ${deg}deg)`;
   face.textContent = faNum(left);
+  paintSkinClock();
   if(state.timerRunning && left !== lastTimerSecond){
     void timerEl.offsetWidth;
     timerEl.classList.add('is-tick');
@@ -5010,8 +5074,9 @@ const packFitCache = {};
 function fitPackWord(card, wordEl, pack){
   const cs = getComputedStyle(card);
   const inner = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const avail = inner * .88;                         // the word keeps 6% clear on each side
-  const key = pack.id + ':' + Math.round(inner);
+  const sk = skinShown() && !!card.closest('.sk');
+  const avail = inner * (sk ? .81 : .88);            // the word keeps 6% clear on each side (more on the card with side flowers)
+  const key = pack.id + ':' + Math.round(inner) + (sk ? 's' : '');
   let fit = packFitCache[key];
   if(!fit){
     const ctx = (fitPackWord.cv || (fitPackWord.cv = document.createElement('canvas'))).getContext('2d');
@@ -5021,7 +5086,7 @@ function fitPackWord(card, wordEl, pack){
       longest = Math.max(longest, ctx.measureText(w).width);
       w.split(/\s+/).forEach(part => { longestPart = Math.max(longestPart, ctx.measureText(part).width); });
     });
-    const gen = Math.min(80, inner * .116);           // the size the general list uses on this card
+    const gen = Math.min(80, inner * (sk ? .124 : .116));  // the size the general list uses on this card
     const one = avail / longest * 100 * .96;
     fit = one >= gen * .72
       ? { lines: 1, size: Math.min(gen, one) }
@@ -5445,6 +5510,7 @@ function startTimer(){
   } else {
     state.timeLeft = state.roundDuration;
   }
+  state.skTotal = state.timeLeft;
   state.timerRunning = true;
   state.correctCount = 0;
   state.skipCount = 0;
