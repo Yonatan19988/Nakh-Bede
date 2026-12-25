@@ -38,6 +38,12 @@ function accountRestore(cloud){
   let obj = null;
   try{ obj = JSON.parse(cloud.p); }catch(e){}
   if(!obj || typeof obj !== 'object') return false;
+  // the receipts of coins this phone already paid stay: a copy written by an older version does not carry them
+  if(obj.profile && typeof obj.profile === 'object'){
+    const here = paidTurns((LS.get('profile', null) || {}).paid), paid = paidTurns(obj.profile.paid);
+    Object.keys(here).forEach(k => { const t = Math.max(here[k], paid[k] || 0); delete paid[k]; paid[k] = t; });
+    obj.profile.paid = paidTurns(paid);
+  }
   ACCOUNT_KEYS.forEach(k => { if(obj[k] !== undefined) LS.set(k, obj[k]); else LS.del(k); });
   LS.set('profileAt', cloud.at || srvNow());
   LS.set('cloudAt', cloud.at || srvNow());
