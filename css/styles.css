@@ -4346,9 +4346,9 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 .wv .is-warm .wv-end,.wv .is-hot .wv-end{ visibility:visible; } .wv .is-hot .wv-end{ color:#fff; background:#a8202f; border-color:#ffd76a; }
 /* the ring: gold frame, dark face, a band that shortens with the real time */
 .wv .play-timer{ margin-top:max(0px,calc((100svh - 700px)*.22)); } .wv .wv-t{ width:var(--ring,clamp(108px,17.2svh,146px)); } .wv .wv-t b{ font-size:clamp(28px,4.4svh,37px); }
-/* the card: always the same picture, only scaled; its centre never moves */
+/* the card: one width; its centre never moves */
 .wv .play-card,.play-screen[class*="sc-"].sk.wv:not(.sc-classic) .play-card--hidden{ grid-row:2; grid-column:1; order:0; align-self:center; justify-self:center; width:var(--cardW); max-width:none; height:auto; aspect-ratio:3/2; padding:0 8%; margin:0; animation:none; }
-.wv .play-card.is-flip .play-card__word{ animation:wvIn .14s ease-out; } @keyframes wvIn{ from{ opacity:.25; } }
+.wv .play-card.is-flip .play-card__word{ animation:none; }
 .wv .play-card .score-pop,.wv .play-card .streak-badge{ display:none; } .wv .play-card.is-streak{ box-shadow:none; }
 /* the countdown: nothing else is on the screen */
 .wv.is-count>*:not(.wv-cd),.wv.is-count .play-head>*,.wv.is-count .sc-stage>*{ display:none !important; }
@@ -4371,3 +4371,14 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 }
 /* very short phones: a slightly smaller ring and card, so the end sign keeps clear of the card */
 @media (max-width:600px) and (orientation:portrait) and (max-height:600px){ .play-screen.sk.wv{ --cardW:46svh; --ring:96px; } }
+
+/* ===== v208 (CL-0147): the word card has one width and three heights; an answered card leaves up and to its side ===== */
+@media (max-width:600px) and (orientation:portrait){
+.play-screen.sk.wv .play-card.is-l1:not(.play-card--hidden){ aspect-ratio:1200/502; background-image:url(../assets/persian/scenes/card-c1.webp); }
+.play-screen.sk.wv .play-card.is-l2:not(.play-card--hidden){ aspect-ratio:1200/657; background-image:url(../assets/persian/scenes/card-c2.webp); }
+.wv{ overflow-x:hidden; overflow-x:clip; } .wv .play-timer{ z-index:1; }
+.play-screen.sk.wv .play-card.wv-ghost{ position:absolute; grid-area:auto; align-self:start; justify-self:start; z-index:0; margin:0; max-width:none; aspect-ratio:auto; pointer-events:none; animation:wvAway var(--out) cubic-bezier(.35,0,.8,.7) forwards; }
+.play-screen.sk.wv .play-card.is-in{ animation:wvNew var(--in) ease-out var(--wait) backwards; } .play-screen.sk.wv .play-card.is-in.is-calm-in{ animation-name:wvFade; }
+}
+@keyframes wvAway{ 45%{ opacity:.95; } to{ transform:translate(var(--dx),var(--dy)) rotate(var(--turn)); opacity:0; } }
+@keyframes wvNew{ from{ opacity:0; transform:scale(.95); } } @keyframes wvFade{ from{ opacity:.2; } }
