@@ -4544,3 +4544,36 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 }
 /* the global .01ms rule would pass «visible» down one level per frame */
 @media (prefers-reduced-motion: reduce){ .tc-ov, .tc-ov *{ transition:none !important; } }
+
+/* ---------- v213: the map of the local game on portrait phones (js/mapview.js) ---------- */
+.mbar{ display:none; }
+@media (max-width:600px) and (orientation:portrait){
+.has-mbar .play-turn, .has-mbar .play-brand, .has-mbar .play-status, .has-mbar .pick-intro, .mapcam--plus .routebar{ display:none !important; }
+.mbar{ display:block; position:absolute; z-index:3; top:0; left:0; right:0; padding:calc(8px + var(--sat, env(safe-area-inset-top, 0px))) 10px 8px; direction:rtl; background:linear-gradient(180deg,#0A3C49,#0B4A55); border-bottom:2px solid #D9A441; border-radius:0 0 18px 18px; box-shadow:0 6px 16px rgba(0,0,0,.4); color:#FFF6E3; font-family:Vazirmatn,sans-serif; }
+.mbar__row{ display:grid; grid-template-columns:1fr minmax(0,1.15fr) 1fr; gap:6px; align-items:center; }
+.mbar__chip{ height:32px; box-sizing:border-box; border:1.5px solid #D9A441; border-radius:16px; background:#062B35; display:flex; align-items:center; justify-content:center; gap:4px; min-width:0; padding:0 8px; font-size:13px; font-weight:800; white-space:nowrap; }
+.mbar__chip--team{ height:38px; border-width:2px; border-radius:12px; gap:6px; font:400 17px Lalezar,sans-serif; }
+.mbar__chip--team i{ flex:none; box-sizing:border-box; width:14px; height:14px; border-radius:50%; border:2px solid #fff; }
+.mbar__chip--team span{ overflow:hidden; text-overflow:ellipsis; }
+.mbar__way{ position:relative; height:60px; margin:6px 34px 0; direction:ltr; }
+.mbar__way::before{ content:''; position:absolute; left:0; right:0; top:28px; height:3px; border-radius:2px; background:#E8DDBE; }
+.mbar__way s{ position:absolute; top:28px; left:0; height:3px; border-radius:2px; background:#FFC933; transition:width .72s; }
+.mbar__city{ position:absolute; top:23px; width:0; display:flex; flex-direction:column; align-items:center; direction:rtl; }
+.mbar__city i{ flex:none; box-sizing:border-box; width:13px; height:13px; border-radius:50%; background:#0B4A55; border:2.5px solid #E8DDBE; }
+.mbar__city span{ margin-top:6px; font-size:12px; font-weight:700; line-height:18px; white-space:nowrap; }
+.mbar__city.is-on i{ background:#FFC933; box-shadow:0 0 0 3px rgba(255,201,51,.35); }
+.mbar__city.is-on span{ color:#FFD15C; }
+.mbar__dot{ position:absolute; top:0; width:16px; height:16px; box-sizing:border-box; border:1px solid #fff; border-radius:50%; display:flex; align-items:center; justify-content:center; text-decoration:none; font:800 12px/1 Vazirmatn,sans-serif; color:#10222a; transform:translateX(-50%); }
+.mbar__dot.is-many{ top:-1px; width:18px; height:18px; padding:3px; border:0; }
+.mbar__dot.is-many b{ width:100%; height:100%; border-radius:50%; background:#062B35; color:#fff; display:flex; align-items:center; justify-content:center; font:inherit; }
+.mbar__dot.is-me{ top:18px; width:23px; height:23px; border:3px solid #FFD15C; box-shadow:0 0 0 2px #062B35; font-size:13px; z-index:2; }
+.city-banner.is-below-bar{ top:calc(136px + var(--sat, env(safe-area-inset-top, 0px))); }
+}
+/* pawns that share a cell */
+.mapcam--plus .mapcam__tok{ transform:translate(calc(var(--dx,0px)*var(--tok-scale,1)), calc(var(--dy,0px)*var(--tok-scale,1))) scale(calc(var(--tok-scale,1)*var(--s,1))); }
+.mapcam--plus .mapcam__tok.is-hidden{ visibility:hidden; }
+.mapcam__tok-no{ position:absolute; left:50%; top:11px; width:17px; height:17px; transform:translate(-50%,-50%) scale(calc(1/var(--s,1))); border-radius:50%; box-shadow:0 0 0 1px #fff, 0 1px 3px rgba(0,0,0,.6); font:800 12px/16px Vazirmatn,sans-serif; text-align:center; color:#10222a; }
+.mplate{ position:absolute; width:0; height:0; z-index:60; direction:rtl; transform:scale(var(--tok-scale,1)); transition:transform 1.15s; }
+.mplate__line{ position:absolute; left:0; top:-1px; height:3px; background:#E9B94C; transform-origin:0 50%; }
+.mplate__box{ position:absolute; box-sizing:border-box; display:flex; flex-wrap:wrap; gap:3px; padding:5px; align-content:center; justify-content:center; border-radius:12px; background:#062B35; border:2px solid #E9B94C; box-shadow:0 4px 10px rgba(0,0,0,.45); }
+.mplate__box i{ width:18px; height:18px; box-sizing:border-box; border:1px solid #fff; border-radius:50%; font:800 12px/16px Vazirmatn,sans-serif; text-align:center; color:#10222a; }

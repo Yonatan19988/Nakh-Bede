@@ -29,7 +29,8 @@ Each city has four versions: the full board (`map-X.webp`), a light version for 
 
 | City | Files | Size (all four) |
 |---|---|---|
-| 60j (no preview) | `map-60j-hero.webp`, `map-60j-lite.webp`, `map-60j.webp` | 3279 KB |
+| iran-gc (no preview), «از خلیج تا خزر», v213 | `map-iran-gc-hero.webp`, `map-iran-gc-lite.webp`, `map-iran-gc.webp` | 3868 KB |
+| 60j (unused since v213) | `map-60j-hero.webp`, `map-60j-lite.webp`, `map-60j.webp` | 3279 KB |
 | ahvaz | `map-ahvaz-hero.webp`, `map-ahvaz-lite.webp`, `map-ahvaz-prev.webp`, `map-ahvaz.webp` | 3743 KB |
 | bushehr | `map-bushehr-hero.webp`, `map-bushehr-lite.webp`, `map-bushehr-prev.webp`, `map-bushehr.webp` | 3416 KB |
 | isfahan | `map-isfahan-hero.webp`, `map-isfahan-lite.webp`, `map-isfahan-prev.webp`, `map-isfahan.webp` | 2789 KB |
