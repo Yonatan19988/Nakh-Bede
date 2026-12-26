@@ -5444,8 +5444,8 @@ function buildRoundResult(onNext, label){
   return box;
 }
 
-// The board is a tall portrait strip (2160 x 11880): Bandar Abbas at the bottom,
-// the Azadi Tower at the top. It is followed vertically by the camera.
+// The board is a tall portrait strip (2160 x 11880): the start at the bottom,
+// the goal at the top. It is followed vertically by the camera.
 const MAP_FOLLOW_W = 640;       // board width in px while following a pawn
 const MAP_FIT_VIEW_RATIO = 1.4142;   // sets where the round summary panel starts
 const MAP_SETTLE_SCALE = 0.78;       // how far the camera eases back once the pawn has landed
@@ -5462,7 +5462,7 @@ let lastStreakShown = 0;
 let timerEl = null;
 let screenInTimer = null;
 
-function resetMapCamera(){ timerEl = null; lastShownWord = null; lastTimerSecond = null; camLastX = null; camLastY = null; camLastS = 1; tokLastPos = {}; mapCamEl = null; mapWorldEl = null; mapClipEl = null; mapFrameEl = null; state.mapFit = false; }
+function resetMapCamera(){ mapGoalCell = null; timerEl = null; lastShownWord = null; lastTimerSecond = null; camLastX = null; camLastY = null; camLastS = 1; tokLastPos = {}; mapCamEl = null; mapWorldEl = null; mapClipEl = null; mapFrameEl = null; state.mapFit = false; }
 
 function summaryTopFor(cw){
   // The board is pinned MAP_FIT_TOP from the top and its height is a pure
@@ -5477,7 +5477,8 @@ function pinSummary(panel, cw){
   panel.style.top = summaryTopFor(cw) + 'px';
 }
 
-function positionMapCamera(cam, world){
+function positionMapCamera(cam, world){ placeMapCamera(cam, world); mapCameraMoved(world); }
+function placeMapCamera(cam, world){
   const cw = cam.clientWidth, ch = cam.clientHeight;
   if(!cw || !ch) return;
 
@@ -5595,6 +5596,7 @@ function updateRouteBar(){
     const d = mapCamEl.querySelector(`.routebar__team[data-team="${t.id}"]`);
     if(d) d.style.setProperty('--f', routeFrac(t));
   });
+  updateMapBar();
 }
 
 let cityBannerTimer = null;
@@ -5607,12 +5609,14 @@ function showCityBanner(fromPos, toPos){
              : forward ? `وارد ${mapCities()[b]} شدی` : `برگشتی به ${mapCities()[b]}`;
   document.querySelectorAll('.city-banner').forEach(n => n.remove());
   const b2 = el(`<div class="city-banner ${goal ? 'is-goal' : ''}"><small>${forward ? 'منزل بعدی' : 'عقب‌نشینی'}</small><b>${text}</b></div>`);
+  if(mapPlus()) b2.classList.add('is-below-bar');
   document.body.appendChild(b2);
   clearTimeout(cityBannerTimer);
   cityBannerTimer = setTimeout(() => { b2.classList.add('is-out'); setTimeout(() => b2.remove(), 500); }, 2800);
 }
 
 function renderMapFullScreen(){
+  const plus = mapPlus();
   const cam = el(`<div class="mapcam"></div>`);
   const world = el(`<div class="mapcam__world ${state.mapFit ? 'is-fitting' : ''}"></div>`);
   world.appendChild(el(`<img class="mapcam__img" src="${mapImageOf(curMap())}" alt="" />`));
@@ -5629,7 +5633,7 @@ function renderMapFullScreen(){
     const [px, py] = curMap().coords[parseInt(c)];
     group.forEach((g, gi) => {
       const ang = (gi / group.length) * 2 * Math.PI;
-      const r = group.length > 1 ? 1.5 : 0;               // % of the board width
+      const r = group.length > 1 && !plus ? 1.5 : 0;      // % of the board width
       const ox = r * Math.cos(ang), oy = r * Math.sin(ang) * curMap().ratio;
       const isTurn = g.t === currentTeam();
       const nx = px + ox, ny = py + oy;
@@ -5659,6 +5663,7 @@ function renderMapFullScreen(){
   cam.appendChild(clip);
   cam.appendChild(buildRouteBar());
   mapCamEl = cam; mapWorldEl = world; mapClipEl = clip; mapFrameEl = frame;
+  if(plus) mountMapPlus(cam);
   requestAnimationFrame(() => positionMapCamera(cam, world));
   return cam;
 }
@@ -5910,6 +5915,7 @@ function animateMove(team, fromPos, toPos, onDone){
   if(fromPos === toPos){ onDone(); return; }
   const step = toPos > fromPos ? 1 : -1;
   let cur = fromPos;
+  mapGoalCell = toPos; updateMapBar();
   const iv = setInterval(() => {
     cur += step;
     team.position = cur;

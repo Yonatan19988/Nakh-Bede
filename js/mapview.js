@@ -1,0 +1,197 @@
+// نخ بده — the map screen of the local game on portrait phones, for boards with `plus: true`:
+// a top bar (cell, team, target, the route with a numbered dot per team) and pawns that share a cell.
+// Every other board, the online game and wide screens keep the plain route bar and pawns of app.js.
+const MAP_PHONE = matchMedia('(max-width:600px) and (orientation:portrait)');
+function mapPlus(){ return !!curMap().plus && state.screen === 'board' && MAP_PHONE.matches; }
+const teamNo = (t) => faNum(state.teams.indexOf(t) + 1);
+const mapEl = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
+
+// ---------- top bar ----------
+let mapGoalCell = null;      // where the running move ends; null = the pawn's own cell
+
+// share of the route: the cities stand at equal distances, whatever number of cells is between them
+function mapBarFrac(pos){
+  const s = cityStart(), i = cityOf(pos);
+  if(i >= s.length - 1) return 1;
+  return (i + (pos - s[i]) / (s[i + 1] - s[i])) / (s.length - 1);
+}
+function buildMapBar(){
+  const bar = mapEl('div', 'mbar'), row = mapEl('div', 'mbar__row'), team = mapEl('div', 'mbar__chip mbar__chip--team');
+  team.append(mapEl('i'), mapEl('span'));
+  row.append(mapEl('div', 'mbar__chip mbar__now'), team, mapEl('div', 'mbar__chip mbar__goal'));
+  const way = mapEl('div', 'mbar__way');
+  way.setAttribute('aria-hidden', 'true');
+  way.appendChild(mapEl('s'));
+  mapCities().forEach((n, i, a) => {
+    const c = mapEl('div', 'mbar__city');
+    c.style.left = i / (a.length - 1) * 100 + '%';
+    c.append(mapEl('i'), mapEl('span', '', n));
+    way.appendChild(c);
+  });
+  bar.append(row, way);
+  return bar;
+}
+function updateMapBar(){
+  const bar = mapCamEl && mapCamEl.querySelector('.mbar');
+  if(!bar) return;
+  const t = currentTeam();
+  bar.querySelector('.mbar__now').textContent = `خانه ${faNum(t.position + 1)} از ${faNum(state.trackLength)}`;
+  bar.querySelector('.mbar__goal').textContent = `مقصد ${faNum((mapGoalCell === null ? t.position : mapGoalCell) + 1)}`;
+  bar.querySelector('.mbar__chip--team i').style.background = t.color;
+  bar.querySelector('.mbar__chip--team span').textContent = t.name;
+  bar.querySelector('.mbar__way s').style.width = mapBarFrac(t.position) * 100 + '%';
+  bar.querySelectorAll('.mbar__city').forEach((c, i) => c.classList.toggle('is-on', i === cityOf(t.position)));
+  paintMapDots(bar.querySelector('.mbar__way'), t);
+}
+// one numbered dot per team; close dots stand side by side, four or more become one ring with their count
+function paintMapDots(way, me){
+  const W = way.clientWidth || innerWidth - 88, STEP = 17;
+  const width = (g) => g.teams.length > 3 ? 20 : g.teams.length * STEP;
+  const groups = state.teams.filter(t => t !== me).map(t => ({ x: mapBarFrac(t.position) * W, teams: [t] })).sort((a, b) => a.x - b.x);
+  for(let i = 0; i + 1 < groups.length;){
+    const a = groups[i], b = groups[i + 1];
+    if(b.x - a.x >= (width(a) + width(b)) / 2){ i++; continue; }
+    const n = a.teams.length + b.teams.length;
+    groups.splice(i, 2, { x: (a.x * a.teams.length + b.x * b.teams.length) / n, teams: a.teams.concat(b.teams) });
+    i = 0;
+  }
+  way.querySelectorAll('.mbar__dot').forEach(d => d.remove());
+  const dot = (cls, x, bg) => { const d = mapEl('u', 'mbar__dot ' + cls); d.style.left = x + 'px'; d.style.background = bg; way.appendChild(d); return d; };
+  groups.forEach(g => {
+    if(g.teams.length > 3){
+      const n = g.teams.length, ring = g.teams.map((t, i) => `${t.color} ${i / n * 360}deg ${(i + 1) / n * 360}deg`).join(',');
+      dot('is-many', g.x, `conic-gradient(${ring})`).appendChild(mapEl('b', '', faNum(n)));
+    } else g.teams.forEach((t, i) => { dot('', g.x + (i - (g.teams.length - 1) / 2) * STEP, t.color).textContent = teamNo(t); });
+  });
+  dot('is-me', mapBarFrac(me.position) * W, me.color).textContent = teamNo(me);
+}
+
+// ---------- pawns that share a cell ----------
+// 2 to 4 stand side by side with their numbers; from 5 on one pawn stands for the cell (the active team
+// if it is there) and a plate next to it shows the colour and number of the others.
+const PAWN_SPREAD = { 2: [[-13, 0], [13, 0]], 3: [[0, -20], [-15, 3], [15, 3]], 4: [[-13, -20], [13, -20], [-13, 4], [13, 4]] };
+const PAWN_SCALE = { 2: .8, 3: .68, 4: .66 };
+const PAWN_BOX = [-20, -50, 20, 7];      // a pawn around the point of its cell, in its own pixels
+const PLATE_GAP = 6;                     // free space kept to the screen's edges and the bar
+let plateView = null;                    // { world, cam }: the last camera order
+let plateSeen = [];                      // cameras still on their way
+let plateSpot = {};                      // cell -> the place of its plate, kept while it still fits
+let plateTimer = 0;
+
+const cellPoint = (c) => { const k = curMap().coords[c]; return [k[0] / 100 * MAP_FOLLOW_W, k[1] / 100 * MAP_FOLLOW_W / curMap().ratio]; };
+const boxOverlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+function mapCamera(){
+  if(camLastX === null) return null;
+  const bar = mapCamEl.querySelector('.mbar');
+  return { x: camLastX, y: camLastY, s: camLastS, tok: parseFloat(mapWorldEl.style.getPropertyValue('--tok-scale')) || 1,
+    w: mapCamEl.clientWidth, h: mapCamEl.clientHeight, top: bar ? bar.offsetHeight : 0 };
+}
+// is a box around board point p fully on the screen, below the bar?
+function boxVisible(v, p, b){
+  const X = v.x + v.s * p[0], Y = v.y + v.s * p[1], k = v.s * v.tok;
+  return X + b[0] * k >= PLATE_GAP && X + b[2] * k <= v.w - PLATE_GAP && Y + b[1] * k >= v.top + PLATE_GAP && Y + b[3] * k <= v.h - PLATE_GAP;
+}
+// the nearest place that every camera shows and that covers the fewest numbers and pawns
+function findPlateSpot(cell, w, h, views, solid, old){
+  const p = cellPoint(cell), k = views[views.length - 1].tok, tries = old ? [[old.x, old.y, -25]] : [];
+  for(const r of [4, 10, 18, 28, 40, 56]) for(let a = 0; a < 360; a += 15){
+    const q = a * Math.PI / 180;
+    tries.push([Math.cos(q) * (20 + r + w / 2), -22 + Math.sin(q) * (28 + r + h / 2), r]);
+  }
+  let best = null;
+  for(const [x, y, base] of tries){
+    const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    if(boxOverlap(b, PAWN_BOX) > 0 || !views.every(v => boxVisible(v, p, b))) continue;
+    const box = [p[0] + (b[0] - 3) * k, p[1] + (b[1] - 3) * k, p[0] + (b[2] + 3) * k, p[1] + (b[3] + 3) * k];
+    const cost = base + solid.reduce((s, o) => s + boxOverlap(box, o.box) * o.cost, 0);
+    if(!best || cost < best.cost) best = { cost, x, y, box };
+  }
+  return best;
+}
+function setPawn(t, cell, dx, dy, scale, z, numbered, hidden){
+  const e = mapWorldEl.querySelector(`.mapcam__tok[data-team="${t.id}"]`);
+  if(!e) return;
+  const [px, py] = curMap().coords[cell];
+  e.style.left = px + '%'; e.style.top = py + '%'; e.style.zIndex = z;
+  e.style.setProperty('--dx', dx + 'px'); e.style.setProperty('--dy', dy + 'px'); e.style.setProperty('--s', scale);
+  e.classList.toggle('is-hidden', !!hidden);
+  let n = e.querySelector('.mapcam__tok-no');
+  if(numbered){
+    if(!n) e.appendChild(n = mapEl('em', 'mapcam__tok-no'));
+    n.textContent = teamNo(t); n.style.background = t.color;
+  } else if(n) n.remove();
+  tokLastPos[t.id] = { x: px, y: py };
+}
+function buildPlate(cell, others, spot, w, h){
+  const [px, py] = curMap().coords[cell], g = mapEl('div', 'mplate'), line = mapEl('div', 'mplate__line'), box = mapEl('div', 'mplate__box');
+  g.dataset.cell = cell;
+  g.style.left = px + '%'; g.style.top = py + '%';
+  line.style.width = Math.hypot(spot.x, spot.y + 10) + 'px';
+  line.style.transform = `translateY(-10px) rotate(${Math.atan2(spot.y + 10, spot.x)}rad)`;
+  Object.assign(box.style, { left: spot.x - w / 2 + 'px', top: spot.y - h / 2 + 'px', width: w + 'px', height: h + 'px' });
+  others.forEach(t => { const i = mapEl('i', '', teamNo(t)); i.style.background = t.color; box.appendChild(i); });
+  g.append(line, box);
+  return g;
+}
+function layoutPawns(){
+  if(!mapWorldEl) return;
+  mapWorldEl.querySelectorAll('.mplate').forEach(e => e.remove());
+  const now = plateView && plateView.cam, views = now ? plateSeen.concat(now) : [], me = currentTeam(), last = curMap().coords.length - 1;
+  const by = {};
+  state.teams.forEach(t => { const c = Math.max(0, Math.min(t.position, last)); (by[c] = by[c] || []).push(t); });
+  const cells = Object.keys(by).map(Number).sort((a, b) => by[b].includes(me) - by[a].includes(me));
+  // what a plate should not cover: the numbers of the cells and the other pawns
+  const solid = curMap().coords.map((_, c) => { const [x, y] = cellPoint(c); return { box: [x - 20, y - 15, x + 20, y + 15], cost: 1 }; });
+  cells.forEach(c => {
+    const [x, y] = cellPoint(c), k = now ? now.tok : 1, w = by[c].length > 1 && by[c].length < 5 ? 28 : 20;
+    solid.push({ box: [x - w * k, y - 52 * k, x + w * k, y + 8 * k], cost: .6 });
+  });
+  const spots = {};
+  cells.forEach(c => {
+    const g = by[c].slice().sort((a, b) => (b === me) - (a === me)), n = g.length;
+    if(n === 1) return setPawn(g[0], c, 0, 0, 1, g[0] === me ? 50 : 20);
+    if(n < 5){
+      const at = PAWN_SPREAD[n].slice().reverse();
+      return g.forEach((t, i) => setPawn(t, c, at[i][0], at[i][1], PAWN_SCALE[n], t === me ? 50 : 30 + at[i][1], true));
+    }
+    g.forEach((t, i) => setPawn(t, c, 0, 0, 1, t === me ? 50 : 20, false, i > 0));
+    // the plate shows only while its pawn is fully on the screen
+    if(!views.length || !views.every(v => boxVisible(v, cellPoint(c), PAWN_BOX))) return;
+    const others = g.slice(1), cols = others.length <= 6 ? 3 : 5, w = cols * 21 + 11, h = Math.ceil(others.length / cols) * 21 + 11;
+    const old = plateSpot[c], spot = findPlateSpot(c, w, h, views, solid, old && old.n === others.length ? old : null);
+    if(!spot) return;
+    spots[c] = { x: spot.x, y: spot.y, n: others.length };
+    solid.push({ box: spot.box, cost: 3 });
+    mapWorldEl.appendChild(buildPlate(c, others, spot, w, h));
+  });
+  plateSpot = spots;
+}
+// after a camera order: a place that fits the old and the new view; once at rest, the best one for the new view
+function mapCameraMoved(world){
+  if(world !== mapWorldEl || !mapCamEl || !mapCamEl.classList.contains('mapcam--plus')) return;
+  if(plateView && plateView.world === world && plateView.cam) plateSeen = plateSeen.concat(plateView.cam);
+  else { plateSeen = []; plateSpot = {}; }
+  plateView = { world, cam: mapCamera() };
+  layoutPawns();
+  clearTimeout(plateTimer);
+  const rest = () => {
+    if(mapWorldEl !== world || !world.isConnected) return;
+    if(world.getAnimations && world.getAnimations().length){ plateTimer = setTimeout(rest, 60); return; }
+    plateSeen = [];
+    layoutPawns();
+  };
+  plateTimer = setTimeout(rest, 120);
+}
+// called by renderMapFullScreen once the board and its pawns exist
+function mountMapPlus(cam){
+  cam.classList.add('mapcam--plus');
+  cam.appendChild(buildMapBar());
+  plateView = null; plateSeen = []; plateSpot = {};
+  updateMapBar();
+  layoutPawns();
+  queueMicrotask(() => {      // the board is put on its screen right after this call
+    const screen = cam.closest('.play-screen');
+    if(screen) screen.classList.add('has-mbar');      // hides the old header under the bar
+  });
+  requestAnimationFrame(updateMapBar);                // the dots need the real width of the bar
+}
