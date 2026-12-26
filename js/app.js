@@ -5495,23 +5495,24 @@ function placeMapCamera(cam, world){
   const tokenY = baseH * curMap().coords[cell][1] / 100;
 
   let s, x, y;
+  const plus = mapPlus();
   const clip = mapClipEl, frame = mapFrameEl;
   if(state.mapFit){
     // Settle: ease back a little (not out to a tiny window) and keep the pawn in
     // the middle of the part of the screen above the summary panel, which is
     // pinned from the viewport WIDTH only.
     const aboveH = ch;
-    s = MAP_SETTLE_SCALE;
+    s = plus ? mapPlusScale(MAP_SETTLE_SCALE, cw) : MAP_SETTLE_SCALE;
     const sw = baseW * s, sh = baseH * s;
     x = Math.max(Math.min(0, cw - sw), Math.min(0, cw / 2 - tokenX * s));
     y = Math.min(0, Math.max(ch - sh, aboveH / 2 - tokenY * s));
     if(clip) clip.style.clipPath = '';
     if(frame) frame.style.opacity = '0';
   } else {
-    s = 1;
+    s = plus ? mapPlusScale(1, cw) : 1;
     // keep the moving pawn centred, but never show past the edges of the board
-    x = Math.max(Math.min(0, cw - baseW), Math.min(0, cw / 2 - tokenX));
-    y = Math.max(Math.min(0, ch - baseH), Math.min(0, ch / 2 - tokenY));
+    x = Math.max(Math.min(0, cw - baseW * s), Math.min(0, cw / 2 - tokenX * s));
+    y = Math.max(Math.min(0, ch - baseH * s), Math.min(0, ch / 2 - tokenY * s));
     if(frame) frame.style.opacity = '0';
   }
   // the summary is pinned from the same numbers, in every state, so the two
@@ -5527,9 +5528,19 @@ function placeMapCamera(cam, world){
   // enlarge beyond what that floor needs.
   const TOK_H = 44, TOK_MIN_PX = 15;
   const natural = TOK_H * s;
-  const tokScale = natural >= TOK_MIN_PX ? 1 : Math.min(TOK_MIN_PX / natural, 1.7);
+  // On the portrait map only the board got smaller: its pawns keep the size they had, and its plates
+  // and numbers never shrink with the camera.
+  const tokScale = plus ? (state.mapFit ? MAP_SETTLE_SCALE : 1) / s
+    : natural >= TOK_MIN_PX ? 1 : Math.min(TOK_MIN_PX / natural, 1.7);
   world.style.setProperty('--tok-scale', tokScale.toFixed(3));
+  world.style.setProperty('--plate-scale', (1 / s).toFixed(3));
 
+  // a pawn is gliding and leads the camera itself (js/mapview.js): a board drawn again starts where it is now
+  if(plus && glideTeam && camLastX !== null){
+    world.style.transition = 'none';
+    world.style.transform = `translate(${camLastX}px, ${camLastY}px) scale(${camLastS})`;
+    return;
+  }
   if(world.isConnected && world.style.transform && camLastX !== null){
     // the map is already on screen and keeps its element, so a plain transform
     // change lets the CSS transition carry the camera across
@@ -5913,6 +5924,7 @@ function openActionCard(idx){
 
 function animateMove(team, fromPos, toPos, onDone){
   if(fromPos === toPos){ onDone(); return; }
+  if(mapPlus() && glidePawn(team, fromPos, toPos, onDone)) return;
   const step = toPos > fromPos ? 1 : -1;
   let cur = fromPos;
   mapGoalCell = toPos; updateMapBar();
