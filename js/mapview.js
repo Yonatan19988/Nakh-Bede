@@ -127,20 +127,21 @@ function setPawn(t, cell, dx, dy, scale, z, numbered, hidden){
   } else if(n) n.remove();
   tokLastPos[t.id] = { x: px, y: py };
 }
+// the plate lies above the pawns, its line under them
 function buildPlate(cell, others, spot, w, h){
-  const [px, py] = curMap().coords[cell], g = mapEl('div', 'mplate'), line = mapEl('div', 'mplate__line'), box = mapEl('div', 'mplate__box');
+  const [px, py] = curMap().coords[cell], g = mapEl('div', 'mplate'), under = mapEl('div', 'mplate-under'), line = mapEl('div', 'mplate__line'), box = mapEl('div', 'mplate__box');
   g.dataset.cell = cell;
-  g.style.left = px + '%'; g.style.top = py + '%';
+  [g, under].forEach(e => { e.style.left = px + '%'; e.style.top = py + '%'; });
   line.style.width = Math.hypot(spot.x, spot.y + 10) + 'px';
   line.style.transform = `translateY(-10px) rotate(${Math.atan2(spot.y + 10, spot.x)}rad)`;
   Object.assign(box.style, { left: spot.x - w / 2 + 'px', top: spot.y - h / 2 + 'px', width: w + 'px', height: h + 'px' });
   others.forEach(t => { const i = mapEl('i', '', teamNo(t)); i.style.background = t.color; box.appendChild(i); });
-  g.append(line, box);
-  return g;
+  under.append(line); g.append(box);
+  return [under, g];
 }
 function layoutPawns(){
   if(!mapWorldEl) return;
-  mapWorldEl.querySelectorAll('.mplate').forEach(e => e.remove());
+  mapWorldEl.querySelectorAll('.mplate, .mplate-under').forEach(e => e.remove());
   const now = plateView && plateView.cam, views = now ? plateSeen.concat(now) : [], me = currentTeam(), last = curMap().coords.length - 1;
   const by = {};
   state.teams.forEach(t => { if(t === glideTeam) return; const c = Math.max(0, Math.min(t.position, last)); (by[c] = by[c] || []).push(t); });
@@ -167,7 +168,7 @@ function layoutPawns(){
     if(!spot) return;
     spots[c] = { x: spot.x, y: spot.y, n: others.length };
     solid.push({ box: spot.box, cost: 3 });
-    mapWorldEl.appendChild(buildPlate(c, others, spot, w, h));
+    mapWorldEl.append(...buildPlate(c, others, spot, w, h));
   });
   plateSpot = spots;
 }
