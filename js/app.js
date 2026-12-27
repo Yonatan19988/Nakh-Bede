@@ -4579,6 +4579,7 @@ function stopPrep(){ if(prepT){ clearInterval(prepT); clearTimeout(prepT); prepT
 // five seconds to hold the phone, before the turn; the turn's own time starts after it
 function startPrep(){
   if(prepT || state.timerRunning || state.foulPending || state.roundEnded || state.animating || state.actionPickActive || state.winner) return;
+  loadKnitPawns();
   if(!skinShown()){ startTimer(); return; }
   ['card-c1', 'card-c2'].forEach(n => { new Image().src = 'assets/persian/scenes/' + n + '.webp'; });
   state.skSheet = null; state.prep = 5; sfxTick(); render();

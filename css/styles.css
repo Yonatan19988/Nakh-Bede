@@ -4580,6 +4580,13 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 /* the global .01ms rule would pass the sizes down one level per frame */
 @media (prefers-reduced-motion: reduce){ .mapcam--plus .mapcam__world, .mapcam--plus .mapcam__world *{ transition:none !important; } }
 .mapcam__tok-no{ position:absolute; left:50%; top:11px; width:17px; height:17px; transform:translate(-50%,-50%) scale(calc(var(--plate-scale,1)/var(--tok-scale,1)/var(--s,1))); border-radius:50%; box-shadow:0 0 0 1px #fff, 0 1px 3px rgba(0,0,0,.6); font:800 12px/16px Vazirmatn,sans-serif; text-align:center; color:#10222a; }
+/* the knitted pawns: picture and number; a small round badge with a 12px number when pawns share a cell */
+.knit{ position:absolute; left:-3px; top:-7px; width:46px; height:61.33px; max-width:none; display:block; }
+.knit__no{ position:absolute; left:19.97px; top:35.56px; width:18px; height:18px; transform:translate(-50%,-50%); font:900 15.4px/1 Vazirmatn,sans-serif; color:#10333b; }
+.knit__no u{ position:absolute; left:calc(50% + .25px); top:50%; line-height:1; text-decoration:none; white-space:nowrap; }
+.is-shared .knit__no{ width:15px; height:15px; box-sizing:border-box; border:1.5px solid #C98A1E; border-radius:50%; background:#FFF3DC; font-size:12px; transform:translate(-50%,-50%) scale(calc(var(--plate-scale,1)/var(--tok-scale,1)/var(--s,1))); }
+.is-shared .knit__no u{ top:calc(50% - .7px); }
+.is-knit .mapcam__tok-no{ display:none; }
 .mplate, .mplate-under{ position:absolute; width:0; height:0; z-index:60; direction:rtl; transform:scale(var(--plate-scale,1)); }
 .mplate-under{ z-index:5; }
 .mplate__line{ position:absolute; left:0; top:-1px; height:3px; background:#E9B94C; transform-origin:0 50%; }

@@ -70,13 +70,32 @@ function paintMapDots(way, me){
   dot('is-me', mapBarFrac(me.position) * W, me.color).textContent = teamNo(me);
 }
 
+// ---------- the knitted pawns: one picture per team, its number is written on it ----------
+const KNIT_SRC = Array.from({ length: 10 }, (_, i) => `assets/persian/icons/pawns/knit-${String(i + 1).padStart(2, '0')}.webp`);
+// how far the ink of a number lies from the middle of its box, in em: with it every number sits in the middle of the circle
+const KNIT_INK = [[-.016, -.095], [-.009, -.095], [-.007, -.095], [.002, -.095], [-.002, -.095], [.004, -.075], [-.002, -.095], [-.002, -.065], [-.016, -.09], [-.013, -.095]];
+let knitReady = null;                    // the pictures, kept so that a pawn never shows up late
+function loadKnitPawns(){
+  if(!knitReady && curMap().plus && MAP_PHONE.matches) knitReady = KNIT_SRC.map(src => { const i = new Image(); i.src = src; return i; });
+}
+function dressPawn(tok, t){
+  const i = state.teams.indexOf(t), body = tok.querySelector('.mapcam__tok-body');
+  if(!KNIT_SRC[i]) return;
+  const plain = body.innerHTML, img = mapEl('img', 'knit'), no = mapEl('b', 'knit__no'), u = mapEl('u', '', teamNo(t));
+  img.alt = ''; img.src = KNIT_SRC[i];
+  img.onerror = () => { body.innerHTML = plain; tok.classList.remove('is-knit'); };      // no picture: the plain pawn stays in the game
+  u.style.transform = `translate(calc(-50% - ${KNIT_INK[i][0]}em), calc(-50% - ${KNIT_INK[i][1]}em))`;
+  no.appendChild(u); body.replaceChildren(img, no); tok.classList.add('is-knit');
+}
+
 // ---------- pawns that share a cell ----------
 // 2 to 4 stand side by side with their numbers; from 5 on one pawn stands for the cell (the active team
 // if it is there) and a plate next to it shows the colour and number of the others.
-const PAWN_SPREAD = { 2: [[-13, 0], [13, 0]], 3: [[0, -20], [-15, 3], [15, 3]], 4: [[-13, -20], [13, -20], [-13, 4], [13, 4]] };
+const PAWN_SPREAD = { 2: [[-17, 0], [17, 0]], 3: [[0, -27], [-17, 6], [17, 6]], 4: [[-17, -28], [17, -28], [-17, 6], [17, 6]] };
 const PAWN_SCALE = { 2: .8, 3: .68, 4: .66 };
-const PAWN_BOX = [-20, -50, 20, 7];      // a pawn around the point of its cell, in its own pixels
+const PAWN_BOX = [-20, -56, 20, 3];      // a pawn around the point of its cell, in its own pixels
 const PLATE_GAP = 6;                     // free space kept to the screen's edges and the bar
+const PLATE_LINE = 17;                   // free length of a plate's line, in screen pixels (about 15 are seen: the pawn's edge is soft)
 let plateView = null;                    // { world, cam }: the last camera order
 let plateSeen = [];                      // cameras still on their way
 let plateSpot = {};                      // cell -> the place of its plate, kept while it still fits
@@ -95,8 +114,17 @@ function boxVisible(v, p, b, scale){
   const X = v.x + v.s * p[0], Y = v.y + v.s * p[1], k = v.s * scale;
   return X + b[0] * k >= PLATE_GAP && X + b[2] * k <= v.w - PLATE_GAP && Y + b[1] * k >= v.top + PLATE_GAP && Y + b[3] * k <= v.h - PLATE_GAP;
 }
+// half width of the knitted pawn at height y (its own pixels, 0 = the point of the cell)
+const knitHalf = y => y < -55.3 || y > 2.4 ? 0 : y < -30 ? 14.5 * Math.sqrt(Math.max(0, 1 - ((y + 42.6) / 12.7) ** 2)) : y < -26 ? 11 : y < -7 ? 11 + (y + 26) * .437 : 19.4;
+// moves a plate away from the cell, along its own line, until enough of the line is free
+function pushPlate(x, y, base, w, h, views, free){
+  const L = Math.hypot(x, y + 10) || 1, cx = x / L, cy = (y + 10) / L; let out = 0;
+  views.forEach(v => { const q = v.tok / v.plate; for(let d = 70 * q; d > out; d -= .5) if(Math.abs(d * cx) <= knitHalf((d * cy - 10) / q) * q){ out = d; break; } });
+  const inBox = Math.min(w / 2 / Math.max(1e-6, Math.abs(cx)), h / 2 / Math.max(1e-6, Math.abs(cy))), add = Math.max(0, free - (L - inBox - out));
+  return [x + cx * add, y + cy * add, base + add];
+}
 // the nearest place that every camera shows and that covers the fewest numbers and pawns
-function findPlateSpot(cell, w, h, views, solid, old){
+function findPlateSpot(cell, w, h, views, solid, old, free = PLATE_LINE){
   const p = cellPoint(cell), k = views[views.length - 1].plate, tries = old ? [[old.x, old.y, -25]] : [];
   for(const r of [4, 10, 18, 28, 40, 56]) for(let a = 0; a < 360; a += 15){
     const q = a * Math.PI / 180;
@@ -104,13 +132,15 @@ function findPlateSpot(cell, w, h, views, solid, old){
   }
   const big = Math.max(...views.map(v => v.tok / v.plate)), pawn = PAWN_BOX.map(n => n * big);   // the pawn in the plate's pixels
   let best = null;
-  for(const [x, y, base] of tries){
+  for(let [x, y, base] of tries){
+    [x, y, base] = pushPlate(x, y, base, w, h, views, free);
     const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
     if(boxOverlap(b, pawn) > 0 || !views.every(v => boxVisible(v, p, b, v.plate))) continue;
     const box = [p[0] + (b[0] - 3) * k, p[1] + (b[1] - 3) * k, p[0] + (b[2] + 3) * k, p[1] + (b[3] + 3) * k];
     const cost = base + solid.reduce((s, o) => s + boxOverlap(box, o.box) * o.cost, 0);
     if(!best || cost < best.cost) best = { cost, x, y, box };
   }
+  if(!best && free) return findPlateSpot(cell, w, h, views, solid, old, free > 9 ? 9 : 0);      // near an edge: a shorter line is better than no plate
   return best;
 }
 function setPawn(t, cell, dx, dy, scale, z, numbered, hidden){
@@ -119,7 +149,7 @@ function setPawn(t, cell, dx, dy, scale, z, numbered, hidden){
   const [px, py] = curMap().coords[cell];
   e.style.left = px + '%'; e.style.top = py + '%'; e.style.zIndex = z;
   e.style.setProperty('--dx', dx + 'px'); e.style.setProperty('--dy', dy + 'px'); e.style.setProperty('--s', scale);
-  e.classList.toggle('is-hidden', !!hidden);
+  e.classList.toggle('is-hidden', !!hidden); e.classList.toggle('is-shared', !!numbered);
   let n = e.querySelector('.mapcam__tok-no');
   if(numbered){
     if(!n) e.appendChild(n = mapEl('em', 'mapcam__tok-no'));
@@ -197,6 +227,7 @@ function mountMapPlus(cam){
   const s = mapPlusScale(state.mapFit ? MAP_SETTLE_SCALE : 1, innerWidth);
   mapWorldEl.style.setProperty('--tok-scale', ((state.mapFit ? MAP_SETTLE_SCALE : 1) / s).toFixed(3));
   mapWorldEl.style.setProperty('--plate-scale', (1 / s).toFixed(3));
+  state.teams.forEach(t => { const e = mapWorldEl.querySelector(`.mapcam__tok[data-team="${t.id}"]`); if(e) dressPawn(e, t); });
   updateMapBar();
   layoutPawns();
   queueMicrotask(() => {      // the board is put on its screen right after this call
@@ -296,7 +327,7 @@ function glidePawn(team, from, to, onDone){
     }
     tok.style.transition = 'none'; tok.style.zIndex = 70; tok.style.left = p[0] + '%'; tok.style.top = p[1] + '%';
     tok.style.setProperty('--dx', '0px'); tok.style.setProperty('--dy', '0px'); tok.style.setProperty('--s', 1);
-    tok.classList.remove('is-hidden');
+    tok.classList.remove('is-hidden', 'is-shared');
     const no = tok.querySelector('.mapcam__tok-no'); if(no) no.remove();
     const [y, sx, sy] = calm ? [0, 1, 1] : glidePose(e, run);
     body.style.transform = `translateY(${y.toFixed(2)}px) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
