@@ -6,6 +6,10 @@ function mapPlus(){ return !!curMap().plus && state.screen === 'board' && MAP_PH
 const teamNo = (t) => faNum(state.teams.indexOf(t) + 1);
 const mapEl = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
 
+// The board is drawn at 90 % of the common size, but never narrower than the screen (no empty edge).
+const MAP_PLUS_ZOOM = .9;
+const mapPlusScale = (base, cw) => Math.max(base * MAP_PLUS_ZOOM, cw / MAP_FOLLOW_W);
+
 // ---------- top bar ----------
 let mapGoalCell = null;      // where the running move ends; null = the pawn's own cell
 
@@ -83,25 +87,26 @@ const boxOverlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b
 function mapCamera(){
   if(camLastX === null) return null;
   const bar = mapCamEl.querySelector('.mbar');
-  return { x: camLastX, y: camLastY, s: camLastS, tok: parseFloat(mapWorldEl.style.getPropertyValue('--tok-scale')) || 1,
+  return { x: camLastX, y: camLastY, s: camLastS, tok: parseFloat(mapWorldEl.style.getPropertyValue('--tok-scale')) || 1, plate: 1 / camLastS,
     w: mapCamEl.clientWidth, h: mapCamEl.clientHeight, top: bar ? bar.offsetHeight : 0 };
 }
 // is a box around board point p fully on the screen, below the bar?
-function boxVisible(v, p, b){
-  const X = v.x + v.s * p[0], Y = v.y + v.s * p[1], k = v.s * v.tok;
+function boxVisible(v, p, b, scale){
+  const X = v.x + v.s * p[0], Y = v.y + v.s * p[1], k = v.s * scale;
   return X + b[0] * k >= PLATE_GAP && X + b[2] * k <= v.w - PLATE_GAP && Y + b[1] * k >= v.top + PLATE_GAP && Y + b[3] * k <= v.h - PLATE_GAP;
 }
 // the nearest place that every camera shows and that covers the fewest numbers and pawns
 function findPlateSpot(cell, w, h, views, solid, old){
-  const p = cellPoint(cell), k = views[views.length - 1].tok, tries = old ? [[old.x, old.y, -25]] : [];
+  const p = cellPoint(cell), k = views[views.length - 1].plate, tries = old ? [[old.x, old.y, -25]] : [];
   for(const r of [4, 10, 18, 28, 40, 56]) for(let a = 0; a < 360; a += 15){
     const q = a * Math.PI / 180;
     tries.push([Math.cos(q) * (20 + r + w / 2), -22 + Math.sin(q) * (28 + r + h / 2), r]);
   }
+  const big = Math.max(...views.map(v => v.tok / v.plate)), pawn = PAWN_BOX.map(n => n * big);   // the pawn in the plate's pixels
   let best = null;
   for(const [x, y, base] of tries){
     const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-    if(boxOverlap(b, PAWN_BOX) > 0 || !views.every(v => boxVisible(v, p, b))) continue;
+    if(boxOverlap(b, pawn) > 0 || !views.every(v => boxVisible(v, p, b, v.plate))) continue;
     const box = [p[0] + (b[0] - 3) * k, p[1] + (b[1] - 3) * k, p[0] + (b[2] + 3) * k, p[1] + (b[3] + 3) * k];
     const cost = base + solid.reduce((s, o) => s + boxOverlap(box, o.box) * o.cost, 0);
     if(!best || cost < best.cost) best = { cost, x, y, box };
@@ -138,7 +143,7 @@ function layoutPawns(){
   mapWorldEl.querySelectorAll('.mplate').forEach(e => e.remove());
   const now = plateView && plateView.cam, views = now ? plateSeen.concat(now) : [], me = currentTeam(), last = curMap().coords.length - 1;
   const by = {};
-  state.teams.forEach(t => { const c = Math.max(0, Math.min(t.position, last)); (by[c] = by[c] || []).push(t); });
+  state.teams.forEach(t => { if(t === glideTeam) return; const c = Math.max(0, Math.min(t.position, last)); (by[c] = by[c] || []).push(t); });
   const cells = Object.keys(by).map(Number).sort((a, b) => by[b].includes(me) - by[a].includes(me));
   // what a plate should not cover: the numbers of the cells and the other pawns
   const solid = curMap().coords.map((_, c) => { const [x, y] = cellPoint(c); return { box: [x - 20, y - 15, x + 20, y + 15], cost: 1 }; });
@@ -156,7 +161,7 @@ function layoutPawns(){
     }
     g.forEach((t, i) => setPawn(t, c, 0, 0, 1, t === me ? 50 : 20, false, i > 0));
     // the plate shows only while its pawn is fully on the screen
-    if(!views.length || !views.every(v => boxVisible(v, cellPoint(c), PAWN_BOX))) return;
+    if(!views.length || !views.every(v => boxVisible(v, cellPoint(c), PAWN_BOX, v.tok))) return;
     const others = g.slice(1), cols = others.length <= 6 ? 3 : 5, w = cols * 21 + 11, h = Math.ceil(others.length / cols) * 21 + 11;
     const old = plateSpot[c], spot = findPlateSpot(c, w, h, views, solid, old && old.n === others.length ? old : null);
     if(!spot) return;
@@ -187,6 +192,10 @@ function mountMapPlus(cam){
   cam.classList.add('mapcam--plus');
   cam.appendChild(buildMapBar());
   plateView = null; plateSeen = []; plateSpot = {};
+  // the sizes of the first camera, before it is placed: without them the pawns would grow into them
+  const s = mapPlusScale(state.mapFit ? MAP_SETTLE_SCALE : 1, innerWidth);
+  mapWorldEl.style.setProperty('--tok-scale', ((state.mapFit ? MAP_SETTLE_SCALE : 1) / s).toFixed(3));
+  mapWorldEl.style.setProperty('--plate-scale', (1 / s).toFixed(3));
   updateMapBar();
   layoutPawns();
   queueMicrotask(() => {      // the board is put on its screen right after this call
@@ -194,4 +203,111 @@ function mountMapPlus(cam){
     if(screen) screen.classList.add('has-mbar');      // hides the old header under the bar
   });
   requestAnimationFrame(updateMapBar);                // the dots need the real width of the bar
+}
+
+// ---------- the moving pawn: one smooth glide through the cells and a small hop to land ----------
+let glideTeam = null;       // the travelling pawn; the others keep their places while it passes
+const GLIDE_CELL = 250, GLIDE_LAND = 340, GLIDE_MAX = 2400;   // ms: per cell, the landing, the longest trip with its landing
+const GLIDE_WAIT = 250, GLIDE_WAIT_MAX = 800;                 // ms before it leaves; longer only while the map's picture is not ready
+
+// a curve through the cells instead of straight lines; u = cells travelled
+function glidePoint(cells, u){
+  const i = Math.max(0, Math.min(cells.length - 2, Math.floor(u))), t = u - i;
+  const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(k => cells[Math.max(0, Math.min(cells.length - 1, k))]);
+  return [0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
+}
+// how far the trip is (0 to 1) after a share k of its time: soft start and stop, the same speed between
+function glideEase(k, n){
+  const r = Math.min(.5, .6 / n), v = 1 / (1 - r);
+  return k < r ? v * k * k / (2 * r) : k > 1 - r ? 1 - v * (1 - k) * (1 - k) / (2 * r) : v * (k - r / 2);
+}
+// the pawn's height above the board and its squeeze: run ms of gliding, then the landing
+function glidePose(e, run){
+  if(e <= run){
+    const k = e / run, lean = Math.min(1, k * 8, (1 - k) * 8);
+    return [-3 * lean, 1 + .03 * lean, 1 - .03 * lean];
+  }
+  const q = Math.min(1, (e - run) / GLIDE_LAND), up = q < .62, h = Math.sin(Math.PI * (up ? q / .62 : (q - .62) / .38));
+  const sy = up ? 1 + .08 * h : 1 - .16 * h;
+  return [up ? -20 * h : 0, 2 - sy, sy];
+}
+// returns false when there is no pawn on the screen to move; the caller then moves it the plain way
+function glidePawn(team, from, to, onDone){
+  const dir = to > from ? 1 : -1, n = Math.abs(to - from), cells = Array.from({ length: n + 1 }, (_, i) => curMap().coords[from + dir * i]);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;      // then it steps from cell to cell
+  const land = calm ? 0 : GLIDE_LAND, cell = Math.min(GLIDE_CELL, (GLIDE_MAX - land) / n), run = cell * n;
+  let world = null, tok, body, e = -1, last = 0, shown = -1, camX = null, camY = null, ready = false;
+  const asked = performance.now();
+  // a redraw replaces the board: go on with the pawn of the new one
+  const grab = () => {
+    world = mapWorldEl; tok = world && world.querySelector(`.mapcam__tok[data-team="${team.id}"]`); body = tok && tok.querySelector('.mapcam__tok-body');
+    if(!body) return false;
+    body.classList.remove('is-hop', 'is-turn'); tok.classList.remove('is-land');
+    shown = -1;
+    return true;
+  };
+  if(!grab()) return false;
+  const img = world.querySelector('.mapcam__img'), go = () => { ready = true; };
+  if(img && img.decode) img.decode().then(go, go); else go();
+  mapGoalCell = to; updateMapBar();
+  glideTeam = team;
+
+  const camAt = (p, s) => {
+    const cw = mapCamEl.clientWidth, ch = mapCamEl.clientHeight, w = MAP_FOLLOW_W * s, h = w / curMap().ratio;
+    return [Math.max(Math.min(0, cw - w), Math.min(0, cw / 2 - p[0] / 100 * w)), Math.max(Math.min(0, ch - h), Math.min(0, ch / 2 - p[1] / 100 * h))];
+  };
+  // after the frame, not inside it: the redraw places its board in the next one, before anything is painted
+  const finish = (seen) => setTimeout(() => {
+    glideTeam = null;
+    team.position = to;
+    tokLastPos[team.id] = { x: cells[n][0], y: cells[n][1] };      // the redraw must not play a second hop
+    if(seen){
+      body.style.transform = ''; tok.style.transition = '';
+      if(!calm) tok.classList.add('is-land');
+    }
+    showCityBanner(from, to);
+    onDone();
+    // see animateMove: the close-up has to be painted before the camera eases back
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(startMapZoomOut, 30)));
+  });
+  const frame = (now) => {
+    // another screen, or the phone was turned: nothing left to animate, so the turn simply ends
+    if(!mapPlus() || !mapWorldEl || !mapWorldEl.isConnected || (mapWorldEl !== world && !grab())) return finish(false);
+    if(e < 0){
+      const waited = now - asked;
+      if(waited < GLIDE_WAIT || (!ready && waited < GLIDE_WAIT_MAX)) return requestAnimationFrame(frame);
+      e = 0; last = now;
+    }
+    // a frame that comes late (the big picture is painted, the app was in the background) must not skip cells
+    const dt = Math.min(64, now - last); last = now; e += dt;
+    const u = calm ? Math.min(n, Math.floor(e / cell) + 1) : glideEase(Math.min(1, e / run), n) * n;
+    const p = glidePoint(cells, u), s = mapPlusScale(1, mapCamEl.clientWidth), c = from + dir * Math.min(n, Math.floor(u + .5));
+    if(c !== shown){
+      if(team.position !== c){ team.position = c; sfxHop(); updateRouteBar(); }
+      shown = c;
+      // the plates have to fit this view and the one a cell further on
+      const view = mapCamera();
+      if(view){
+        const next = camAt(curMap().coords[dir > 0 ? Math.min(to, c + 1) : Math.max(to, c - 1)], s);
+        plateSeen = [view]; plateView = { world, cam: Object.assign({}, view, { x: next[0], y: next[1] }) };
+        clearTimeout(plateTimer); layoutPawns();
+      }
+    }
+    tok.style.transition = 'none'; tok.style.zIndex = 70; tok.style.left = p[0] + '%'; tok.style.top = p[1] + '%';
+    tok.style.setProperty('--dx', '0px'); tok.style.setProperty('--dy', '0px'); tok.style.setProperty('--s', 1);
+    tok.classList.remove('is-hidden');
+    const no = tok.querySelector('.mapcam__tok-no'); if(no) no.remove();
+    const [y, sx, sy] = calm ? [0, 1, 1] : glidePose(e, run);
+    body.style.transform = `translateY(${y.toFixed(2)}px) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    // the camera follows softly and never jumps
+    const aim = camAt(p, s), a = calm ? 1 : 1 - Math.exp(-dt / 110);
+    if(camX === null) [camX, camY] = camLastX === null ? aim : [camLastX, camLastY];
+    camX += (aim[0] - camX) * a; camY += (aim[1] - camY) * a;
+    world.style.transition = 'none'; world.style.transform = `translate(${camX}px, ${camY}px) scale(${s})`;
+    camLastX = camX; camLastY = camY; camLastS = s;
+    if(e >= run + land) return finish(true);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  return true;
 }
