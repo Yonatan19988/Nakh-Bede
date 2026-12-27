@@ -126,6 +126,16 @@ Add a row below for every file you put there.
 | `assets/persian/textures/kilim-rug.webp` | Kilim rug with a border and the same diamonds (1440×768); made for this game by a script, no outside picture; CL-0155, v211 | 249 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
 | `assets/persian/textures/linen.webp` | Fine linen, grey, for multiply blending (192×192, seamless); made for this game by a script, no outside picture; CL-0155, v211 | 3 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
 | `assets/persian/textures/paper.webp` | Cream aged paper (512×512, seamless); made for this game by a script, no outside picture; CL-0155, v211 | 4 KB | css/styles.css (`.tc`, the turn-result card on portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-01.webp` | Knitted pawn of team 1 on the Iran map, coral, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 16 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-02.webp` | Knitted pawn of team 2 on the Iran map, turquoise, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 16 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-03.webp` | Knitted pawn of team 3 on the Iran map, yellow, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-04.webp` | Knitted pawn of team 4 on the Iran map, blue-violet, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 16 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-05.webp` | Knitted pawn of team 5 on the Iran map, pink, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-06.webp` | Knitted pawn of team 6 on the Iran map, blue, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-07.webp` | Knitted pawn of team 7 on the Iran map, green, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-08.webp` | Knitted pawn of team 8 on the Iran map, orange, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-09.webp` | Knitted pawn of team 9 on the Iran map, lilac, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/knit-10.webp` | Knitted pawn of team 10 on the Iran map, mint with a dark stripe, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
 
 ## Drawn in code
 
