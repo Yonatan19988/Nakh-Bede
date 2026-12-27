@@ -8,6 +8,8 @@ const MAPS = [
     finish: 'ساحل خزر', goalText: 'به رشت رسیدی! ساحل خزر منتظرته',
     image: 'assets/map-iran-gc.webp', hero: 'assets/map-iran-gc-hero.webp', lite: 'assets/map-iran-gc-lite.webp', ratio: 2160 / 11880,
     // `plus`: the numbered-dot bar and the shared-cell pawns of mapview.js; no live touches on this picture
+    // `cells`: the same board with stitched fabric cells, for the local game on portrait phones; everything else keeps the picture above
+    cells: { image: 'assets/map-iran-cells.webp', hero: 'assets/map-iran-cells-hero.webp', lite: 'assets/map-iran-cells-lite.webp' },
     coords: CELL_COORDS, cellCity: CELL_CITY, fx: false, plus: true, price: 0, free: true
   },
   {

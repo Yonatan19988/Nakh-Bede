@@ -74,9 +74,10 @@ function paintMapDots(way, me){
 const KNIT_SRC = Array.from({ length: 10 }, (_, i) => `assets/persian/icons/pawns/knit-${String(i + 1).padStart(2, '0')}.webp`);
 // how far the ink of a number lies from the middle of its box, in em: with it every number sits in the middle of the circle
 const KNIT_INK = [[-.016, -.095], [-.009, -.095], [-.007, -.095], [.002, -.095], [-.002, -.095], [.004, -.075], [-.002, -.095], [-.002, -.065], [-.016, -.09], [-.013, -.095]];
+const CLOTH_SRC = ['normal', 'special'].map(n => `assets/persian/icons/pawns/cloth-${n}.webp`);      // under the pawns, see placeTags
 let knitReady = null;                    // the pictures, kept so that a pawn never shows up late
 function loadKnitPawns(){
-  if(!knitReady && curMap().plus && MAP_PHONE.matches) knitReady = KNIT_SRC.map(src => { const i = new Image(); i.src = src; return i; });
+  if(!knitReady && curMap().plus && MAP_PHONE.matches) knitReady = KNIT_SRC.concat(CLOTH_SRC).map(src => { const i = new Image(); i.src = src; return i; });
 }
 function dressPawn(tok, t){
   const i = state.teams.indexOf(t), body = tok.querySelector('.mapcam__tok-body');
@@ -157,9 +158,44 @@ function setPawn(t, cell, dx, dy, scale, z, numbered, hidden){
   } else if(n) n.remove();
   tokLastPos[t.id] = { x: px, y: py };
 }
+// the number of a cell that a pawn stands on, on a small tag at the pawn's feet; a plain cloth hides the big number
+const TAG_TOP = { 1: 4, 2: 3, 3: 9, 4: 9 };
+const isGoldCell = (c) => state.obstacles.includes(c);
+// the pawns of a cell in board pixels: head, body and the circle with the number
+function pawnParts(c, n, k){
+  const [x, y] = cellPoint(c), at = PAWN_SPREAD[n] || [[0, 0]], s = PAWN_SCALE[n] || 1, no = n > 1 && n < 5 ? 11.5 : 10 * s;
+  const part = (dx, dy, l, t, r, b) => [x + (dx + l * s) * k, y + (dy + t * s) * k, x + (dx + r * s) * k, y + (dy + b * s) * k];
+  return at.map(([dx, dy]) => { const cy = y + (dy - 15.4 * s) * k; return { head: part(dx, dy, -14, -55, 14, -30), body: part(dx, dy, -20, -30, 20, 2.5), no: [x + (dx - no) * k, cy - no * k, x + (dx + no) * k, cy + no * k] }; });
+}
+const CELL_W = 73.5, CELL_H = 46.8;      // a cell of the picture, in board pixels
+// The tag stands straight below the pawn. When a pawn of a cell next to it is there, the tag takes the nearest free place
+// that still lies on its own cell: to a side, a little higher, or beside the pawn. Numbers of teams are never covered.
+function placeTags(by, cells, k, p, solid){
+  const pawns = cells.map(c => pawnParts(c, by[c].length, k));
+  cells.forEach(c => {
+    const [x, y] = cellPoint(c), top = (TAG_TOP[by[c].length] || 4) * k, w = 22 * p, h = 15 * p; let best = null;
+    const near = cells.map((o, i) => [o, pawns[i]]).filter(([o]) => Math.hypot(cellPoint(o)[0] - x, cellPoint(o)[1] - y) < 170);
+    const tiles = curMap().coords.map((_, o) => [o, cellPoint(o)]).filter(([o, q]) => o !== c && Math.hypot(q[0] - x, q[1] - y) < 130).map(([, q]) => [q[0] - CELL_W / 2, q[1] - CELL_H / 2, q[0] + CELL_W / 2, q[1] + CELL_H / 2]);
+    for(let dx = -44; dx <= 44; dx += 2) for(let dy = 0; dy >= -28; dy -= 2){
+      const b = [x + dx - w / 2, y + top + dy, x + dx + w / 2, y + top + dy + h];
+      const on = boxOverlap(b, [x - CELL_W / 2, y - CELL_H / 2, x + CELL_W / 2, y + CELL_H / 2]) / (w * h);
+      if(on < .3 && (dx || dy)) continue;                       // it must stay on its own cell
+      let cost = Math.abs(dx) * .6 + Math.abs(dy) * 1.2 + (dx || dy ? (1 - on) * 24 : 0) + tiles.reduce((s, o) => s + boxOverlap(b, o) * .3, 0);
+      near.forEach(([o, L]) => L.forEach(q => {
+        cost += boxOverlap(b, q.no) * 40 + (boxOverlap(b, q.head) + boxOverlap(b, q.body)) * (o === c ? .5 : 6);
+      }));
+      if(!best || cost < best.cost) best = { cost, dx, dy, b };
+    }
+    const [px, py] = curMap().coords[c], gold = isGoldCell(c) ? ' is-gold' : '', cloth = mapEl('div', 'mcloth' + gold), e = mapEl('div', 'mtag' + gold, faNum(c + 1));
+    [cloth, e].forEach(q => { q.style.left = px + '%'; q.style.top = py + '%'; });
+    e.dataset.cell = c; e.style.setProperty('--tx', best.dx + 'px'); e.style.setProperty('--ty', top + best.dy + 'px');
+    mapWorldEl.append(cloth, e);
+    solid.push({ box: best.b, cost: 3 });
+  });
+}
 // the plate lies above the pawns, its line under them
 function buildPlate(cell, others, spot, w, h){
-  const [px, py] = curMap().coords[cell], g = mapEl('div', 'mplate'), under = mapEl('div', 'mplate-under'), line = mapEl('div', 'mplate__line'), box = mapEl('div', 'mplate__box');
+  const [px, py] = curMap().coords[cell], g = mapEl('div', 'mplate'), under = mapEl('div', 'mplate-under'), line = mapEl('div', 'mplate__line' + (isGoldCell(cell) ? ' is-gold' : '')), box = mapEl('div', 'mplate__box');
   g.dataset.cell = cell;
   [g, under].forEach(e => { e.style.left = px + '%'; e.style.top = py + '%'; });
   line.style.width = Math.hypot(spot.x, spot.y + 10) + 'px';
@@ -171,7 +207,7 @@ function buildPlate(cell, others, spot, w, h){
 }
 function layoutPawns(){
   if(!mapWorldEl) return;
-  mapWorldEl.querySelectorAll('.mplate, .mplate-under').forEach(e => e.remove());
+  mapWorldEl.querySelectorAll('.mplate, .mplate-under, .mtag, .mcloth').forEach(e => e.remove());
   const now = plateView && plateView.cam, views = now ? plateSeen.concat(now) : [], me = currentTeam(), last = curMap().coords.length - 1;
   const by = {};
   state.teams.forEach(t => { if(t === glideTeam) return; const c = Math.max(0, Math.min(t.position, last)); (by[c] = by[c] || []).push(t); });
@@ -182,6 +218,7 @@ function layoutPawns(){
     const [x, y] = cellPoint(c), k = now ? now.tok : 1, w = by[c].length > 1 && by[c].length < 5 ? 28 : 20;
     solid.push({ box: [x - w * k, y - 52 * k, x + w * k, y + 8 * k], cost: .6 });
   });
+  placeTags(by, cells, now ? now.tok : 1.11, now ? now.plate : 1.11, solid);
   const spots = {};
   cells.forEach(c => {
     const g = by[c].slice().sort((a, b) => (b === me) - (a === me)), n = g.length;
@@ -237,9 +274,9 @@ function mountMapPlus(cam){
   requestAnimationFrame(updateMapBar);                // the dots need the real width of the bar
 }
 
-// ---------- the moving pawn: one smooth glide through the cells and a small hop to land ----------
+// ---------- the moving pawn: one hop and one landing for every cell ----------
 let glideTeam = null;       // the travelling pawn; the others keep their places while it passes
-const GLIDE_CELL = 250, GLIDE_LAND = 340, GLIDE_MAX = 2400;   // ms: per cell, the landing, the longest trip with its landing
+const HOP_MS = 450, HOP_AIR = .62, HOP_DOWN = .84, HOP_UP = 24;      // ms per cell; shares of it: in the air until, landed until (then it stands still); height
 const GLIDE_WAIT = 250, GLIDE_WAIT_MAX = 800;                 // ms before it leaves; longer only while the map's picture is not ready
 
 // a curve through the cells instead of straight lines; u = cells travelled
@@ -253,21 +290,17 @@ function glideEase(k, n){
   const r = Math.min(.5, .6 / n), v = 1 / (1 - r);
   return k < r ? v * k * k / (2 * r) : k > 1 - r ? 1 - v * (1 - k) * (1 - k) / (2 * r) : v * (k - r / 2);
 }
-// the pawn's height above the board and its squeeze: run ms of gliding, then the landing
-function glidePose(e, run){
-  if(e <= run){
-    const k = e / run, lean = Math.min(1, k * 8, (1 - k) * 8);
-    return [-3 * lean, 1 + .03 * lean, 1 - .03 * lean];
-  }
-  const q = Math.min(1, (e - run) / GLIDE_LAND), up = q < .62, h = Math.sin(Math.PI * (up ? q / .62 : (q - .62) / .38));
-  const sy = up ? 1 + .08 * h : 1 - .16 * h;
-  return [up ? -20 * h : 0, 2 - sy, sy];
+// a share q of one hop: how far to the next cell, the height, and the squeeze of the landing
+function hopPose(q){
+  const k = Math.min(1, q / HOP_AIR), d = q > HOP_AIR && q < HOP_DOWN ? Math.sin(Math.PI * (q - HOP_AIR) / (HOP_DOWN - HOP_AIR)) : 0;
+  const sy = 1 + .07 * Math.sin(Math.PI * k) - .16 * d;
+  return [k, -HOP_UP * 4 * k * (1 - k), 2 - sy, sy];
 }
 // returns false when there is no pawn on the screen to move; the caller then moves it the plain way
 function glidePawn(team, from, to, onDone){
   const dir = to > from ? 1 : -1, n = Math.abs(to - from), cells = Array.from({ length: n + 1 }, (_, i) => curMap().coords[from + dir * i]);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;      // then it steps from cell to cell
-  const land = calm ? 0 : GLIDE_LAND, cell = Math.min(GLIDE_CELL, (GLIDE_MAX - land) / n), run = cell * n;
+  const run = HOP_MS * n;
   let world = null, tok, body, e = -1, last = 0, shown = -1, camX = null, camY = null, ready = false;
   const asked = performance.now();
   // a redraw replaces the board: go on with the pawn of the new one
@@ -295,7 +328,6 @@ function glidePawn(team, from, to, onDone){
     tokLastPos[team.id] = { x: cells[n][0], y: cells[n][1] };      // the redraw must not play a second hop
     if(seen){
       body.style.transform = ''; tok.style.transition = '';
-      if(!calm) tok.classList.add('is-land');
     }
     showCityBanner(from, to);
     onDone();
@@ -312,10 +344,13 @@ function glidePawn(team, from, to, onDone){
     }
     // a frame that comes late (the big picture is painted, the app was in the background) must not skip cells
     const dt = Math.min(64, now - last); last = now; e += dt;
-    const u = calm ? Math.min(n, Math.floor(e / cell) + 1) : glideEase(Math.min(1, e / run), n) * n;
-    const p = glidePoint(cells, u), s = mapPlusScale(1, mapCamEl.clientWidth), c = from + dir * Math.min(n, Math.floor(u + .5));
+    const i = Math.min(n - 1, Math.floor(e / HOP_MS)), [k, y, sx, sy] = calm ? [1, 0, 1, 1] : hopPose(Math.min(1, e / HOP_MS - i));
+    const p = [0, 1].map(j => cells[i][j] + (cells[i + 1][j] - cells[i][j]) * k), s = mapPlusScale(1, mapCamEl.clientWidth), c = from + dir * (k < 1 ? i : i + 1);
     if(c !== shown){
-      if(team.position !== c){ team.position = c; sfxHop(); updateRouteBar(); }
+      if(team.position !== c){
+        team.position = c; sfxHop(); updateRouteBar();
+        if(!calm){ tok.classList.remove('is-land'); void tok.offsetWidth; tok.classList.add('is-land'); }      // dust at every landing
+      }
       shown = c;
       // the plates have to fit this view and the one a cell further on
       const view = mapCamera();
@@ -329,15 +364,14 @@ function glidePawn(team, from, to, onDone){
     tok.style.setProperty('--dx', '0px'); tok.style.setProperty('--dy', '0px'); tok.style.setProperty('--s', 1);
     tok.classList.remove('is-hidden', 'is-shared');
     const no = tok.querySelector('.mapcam__tok-no'); if(no) no.remove();
-    const [y, sx, sy] = calm ? [0, 1, 1] : glidePose(e, run);
     body.style.transform = `translateY(${y.toFixed(2)}px) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-    // the camera follows softly and never jumps
-    const aim = camAt(p, s), a = calm ? 1 : 1 - Math.exp(-dt / 110);
+    // the camera follows the route at an even pace: it neither jumps nor goes up and down with the hops
+    const aim = camAt(calm ? p : glidePoint(cells, glideEase(Math.min(1, e / run), n) * n), s), a = calm ? 1 : 1 - Math.exp(-dt / 110);
     if(camX === null) [camX, camY] = camLastX === null ? aim : [camLastX, camLastY];
     camX += (aim[0] - camX) * a; camY += (aim[1] - camY) * a;
     world.style.transition = 'none'; world.style.transform = `translate(${camX}px, ${camY}px) scale(${s})`;
     camLastX = camX; camLastY = camY; camLastS = s;
-    if(e >= run + land) return finish(true);
+    if(e >= run) return finish(true);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

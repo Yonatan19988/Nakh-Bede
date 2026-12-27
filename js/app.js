@@ -77,11 +77,12 @@ const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null |
 let activeMapId = LS.get('mapId', 'iran');
 function curMap(){ return MAPS.find(m => m.id === activeMapId) || MAPS[0]; }
 function setActiveMap(id){ if(MAPS.some(m => m.id === id)) activeMapId = id; }
-function mapImageOf(m){ return LITE_MAP ? m.lite : m.image; }
+// `cells`: the picture of the local game on a portrait phone, when the board has its own
+function mapImageOf(m, cells = mapPlus()){ const a = (cells && m.cells) || m; return LITE_MAP ? a.lite : a.image; }
 // live touches on the board (fountains, water, smoke...): on by default except on weak phones
 const MAP_FX = (() => { const v = LS.get('mapFx', null); return (v === null || v === undefined ? !LITE_MAP : v === true) && !!window.NBMapFx && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); })();
 // keep a copy for offline play; the service worker stores whatever the page fetches
-try{ (window.requestIdleCallback || ((f) => setTimeout(f, 3000)))(() => { fetch(mapImageOf(curMap())).catch(() => {}); }); }catch(e){}
+try{ (window.requestIdleCallback || ((f) => setTimeout(f, 3000)))(() => { fetch(mapImageOf(curMap(), MAP_PHONE.matches)).catch(() => {}); }); }catch(e){}
 
 // Index-aligned with ACTION_CARDS. needsTarget = must pick a rival team.
 
@@ -1012,7 +1013,7 @@ function buildMapViewer(selectedId, onPick, opts){
   maps.forEach(m => {
     const on = m.id === selectedId;
     const b = el(`<button type="button" class="tg-card ${on ? 'is-on' : ''}" aria-pressed="${on}"><img alt="" decoding="async" loading="lazy"><span class="tg-card__t"></span></button>`);
-    b.querySelector('img').src = m.hero || m.preview || m.lite;
+    b.querySelector('img').src = (local && MAP_PHONE.matches && m.cells && m.cells.hero) || m.hero || m.preview || m.lite;
     b.querySelector('.tg-card__t').textContent = m.name;
     if(local){ const bl = el(`<small class="tg-card__b" aria-hidden="true"></small>`); bl.textContent = m.blurb; b.appendChild(bl); b.insertAdjacentHTML('beforeend', '<i class="tg-tile__mk" aria-hidden="true"></i>'); }
     b.setAttribute('aria-label', m.name + ' — ' + m.blurb);
@@ -5631,7 +5632,10 @@ function renderMapFullScreen(){
   const plus = mapPlus();
   const cam = el(`<div class="mapcam"></div>`);
   const world = el(`<div class="mapcam__world ${state.mapFit ? 'is-fitting' : ''}"></div>`);
-  world.appendChild(el(`<img class="mapcam__img" src="${mapImageOf(curMap())}" alt="" />`));
+  const board = el(`<img class="mapcam__img" src="${mapImageOf(curMap())}" alt="" />`);
+  // offline only one of the two pictures may be stored (the phone was turned): take the other one, the cells are the same
+  if(curMap().cells) board.addEventListener('error', () => { board.src = mapImageOf(curMap(), !plus); }, { once: true });
+  world.appendChild(board);
   if(MAP_FX && curMap().fx){ const fx = el(NBMapFx.html(curMap().id)); world.appendChild(fx); NBMapFx.mount(fx); }
 
   const byCell = {};

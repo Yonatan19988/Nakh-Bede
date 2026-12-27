@@ -29,7 +29,8 @@ Each city has four versions: the full board (`map-X.webp`), a light version for 
 
 | City | Files | Size (all four) |
 |---|---|---|
-| iran-gc (no preview), «از خلیج تا خزر», v213 | `map-iran-gc-hero.webp`, `map-iran-gc-lite.webp`, `map-iran-gc.webp` | 3868 KB |
+| iran-cells (no preview), «از خلیج تا خزر» with stitched fabric cells, local game on portrait phones, v217 | `map-iran-cells-hero.webp`, `map-iran-cells-lite.webp`, `map-iran-cells.webp` | 4327 KB |
+| iran-gc (no preview), the same map with diamond cells; online, landscape and large screens since v217 | `map-iran-gc-hero.webp`, `map-iran-gc-lite.webp`, `map-iran-gc.webp` | 3868 KB |
 | 60j (unused since v213) | `map-60j-hero.webp`, `map-60j-lite.webp`, `map-60j.webp` | 3279 KB |
 | ahvaz | `map-ahvaz-hero.webp`, `map-ahvaz-lite.webp`, `map-ahvaz-prev.webp`, `map-ahvaz.webp` | 3743 KB |
 | bushehr | `map-bushehr-hero.webp`, `map-bushehr-lite.webp`, `map-bushehr-prev.webp`, `map-bushehr.webp` | 3416 KB |
@@ -136,6 +137,8 @@ Add a row below for every file you put there.
 | `assets/persian/icons/pawns/knit-08.webp` | Knitted pawn of team 8 on the Iran map, orange, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
 | `assets/persian/icons/pawns/knit-09.webp` | Knitted pawn of team 9 on the Iran map, lilac, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
 | `assets/persian/icons/pawns/knit-10.webp` | Knitted pawn of team 10 on the Iran map, mint with a dark stripe, with an empty circle for the number, transparent (184×245); art approved in CL-0185, v216 | 17 KB | js/mapview.js (local game, portrait phones), sw.js |
+| `assets/persian/icons/pawns/cloth-normal.webp` | Plain cream cloth with turquoise stitching, laid under pawns on a normal cell of the Iran map; design 2 approved in message 95, v217 | 12 KB | css/styles.css, js/mapview.js, sw.js |
+| `assets/persian/icons/pawns/cloth-special.webp` | The same in gold, for the 14 special cells, v217 | 13 KB | css/styles.css, js/mapview.js, sw.js |
 
 ## Drawn in code
 

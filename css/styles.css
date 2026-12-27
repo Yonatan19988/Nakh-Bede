@@ -4592,3 +4592,11 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 .mplate__line{ position:absolute; left:0; top:-1px; height:3px; background:#E9B94C; transform-origin:0 50%; }
 .mplate__box{ position:absolute; box-sizing:border-box; display:flex; flex-wrap:wrap; gap:3px; padding:5px; align-content:center; justify-content:center; border-radius:12px; background:#062B35; border:2px solid #E9B94C; box-shadow:0 4px 10px rgba(0,0,0,.45); }
 .mplate__box i{ width:18px; height:18px; box-sizing:border-box; border:1px solid #fff; border-radius:50%; font:800 12px/16px Vazirmatn,sans-serif; text-align:center; color:#10222a; }
+
+/* an occupied cell: plain cloth under the pawns, its number on a tag at their feet, the same size at every zoom */
+.mapcam--plus .mtag{position:absolute;z-index:55;min-width:22px;height:15px;padding:0 3px;border-radius:6px;box-sizing:border-box;display:grid;place-items:center;font:900 12.5px/1 'Vazirmatn',sans-serif;color:#073f45;background:#fff8e8;border:1.5px solid #14909a;box-shadow:0 1px 2px rgba(60,36,10,.5);pointer-events:none;transform-origin:50% 0;transform:translate(calc(-50% + var(--tx)),var(--ty)) scale(var(--plate-scale,1))}
+.mapcam--plus .mtag.is-gold{color:#4f2006;background:#ffd65c;border-color:#8f3f10}
+.mapcam--plus .mcloth{position:absolute;z-index:1;width:73.48px;height:46.81px;transform:translate(-50%,-50%);background:url(../assets/persian/icons/pawns/cloth-normal.webp) 0 0/100% 100%;pointer-events:none}
+.mapcam--plus .mcloth.is-gold{background-image:url(../assets/persian/icons/pawns/cloth-special.webp)}
+/* a gold line on a gold cell needs a dark edge */
+.mapcam--plus .mplate__line.is-gold{box-shadow:0 0 0 1.2px #6a2c08}
