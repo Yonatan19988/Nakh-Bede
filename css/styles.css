@@ -4600,3 +4600,125 @@ body.setup-mode.st2-mode{ background:radial-gradient(130% 70% at 50% -5%,#2a93b5
 .mapcam--plus .mcloth.is-gold{background-image:url(../assets/persian/icons/pawns/cloth-special.webp)}
 /* a gold line on a gold cell needs a dark edge */
 .mapcam--plus .mplate__line.is-gold{box-shadow:0 0 0 1.2px #6a2c08}
+
+/* ==== LOCAL-SETUP-PACKS-MAP: the word modes and the board on one page (local game, portrait phones); js/setupview.js ==== */
+/* the lettering of this page is the heaviest cut of Vazirmatn; the game's own family above stops at 800, and stays so everywhere else */
+@font-face{ font-family:'Vazirmatn Black'; font-style:normal; font-weight:900; font-display:swap; src:url('../assets/fonts/vazirmatn-arabic.woff2') format('woff2') }
+.su{ --g1:#fff0b0;--g2:#eebb4d;--g3:#b97a1c;--gr:#6d3f08;--ink:#3a1f04;
+  position:fixed; inset:0; max-width:480px; margin:auto; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); font:900 16px/normal 'Vazirmatn Black',Vazirmatn,sans-serif; letter-spacing:0; color:#fff3d8; overscroll-behavior:none; z-index:1 }
+.su *{ margin:0; -webkit-tap-highlight-color:transparent }
+.su button{ font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; touch-action:manipulation }
+.su button:focus-visible{ outline:3px solid #fff; outline-offset:2px }
+body.su-mode{ background:#083f46 }
+body.su-mode .hm-bg{ display:none }
+#app.screen-in > .su{ animation:suIn .3s ease both }      /* no movement here: the row of cards is measured while the page comes in */
+@keyframes suIn{ from{ opacity:0 } }
+/* ---- the page from the owner's picture. --b is one pixel of the big picture (911 wide) on this screen ---- */
+.su{ --b:min(100vw / 911, 480px / 911, var(--hh) / 846);--hh:calc((100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);--h:var(--hh);
+ display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);background:radial-gradient(80% 60% at 50% 50%,rgba(20,165,165,.15),rgba(20,150,150,.06)),url(../assets/persian/setup/cloth.webp) 50% 50%/calc(420*var(--b));overflow:hidden }
+
+.su h1,.su h2,.su b{ font-weight:900;font-family:'Vazirmatn Black',Vazirmatn,sans-serif }
+.su .su-half{ position:relative;min-height:0;min-width:0;--s:calc(var(--h) - 831*var(--b)) }
+.su .su-lo{ --s:calc(var(--h) - 846*var(--b)) }
+.su .su-k{ position:absolute;pointer-events:none;height:auto }
+.su .su-k1{ left:0;top:0;width:calc(280*var(--b)) }
+.su .su-k2{ right:0;top:0;width:calc(281*var(--b)) }
+.su .su-k3{ left:0;top:calc(9*var(--b));width:calc(200*var(--b)) }
+.su .su-k4{ right:0;top:calc(9*var(--b));width:calc(196*var(--b)) }
+.su .su-k5{ left:0;bottom:0;width:calc(165*var(--b)) }
+.su .su-k6{ right:0;bottom:0;width:calc(161*var(--b)) }
+.su .su-rope{ position:absolute;inset-inline:0;top:calc(-7.5*var(--b));height:calc(15*var(--b));background:url(../assets/persian/setup/rope.webp) 50% 0/auto 100%;filter:drop-shadow(0 2px 2px rgba(0,15,18,.6));z-index:1 }
+.su .su-rope img{ position:absolute;left:50%;top:50%;width:calc(52*var(--b));transform:translate(-50%,-45%) }
+.su .su-half h1,.su .su-half h2{ position:absolute;left:0;right:0;text-align:center;top:calc(95*var(--b) + .3*var(--s));height:0;line-height:0;font-size:calc(93.8*var(--b));color:#fdf0d8;white-space:nowrap;text-shadow:0 calc(2*var(--b)) 0 #cdb58c,0 calc(6*var(--b)) calc(7*var(--b)) rgba(0,12,15,.85);pointer-events:none }
+.su .su-half h2{ top:calc(76*var(--b) + .24*var(--s));font-size:calc(81*var(--b)) }
+/* sprites: the picture keeps its own size, the button around it is never smaller than a fingertip */
+.su .su-sp{ position:absolute;display:grid;place-items:center;width:max(44px,92*var(--b));height:max(44px,82*var(--b));transform:translate(-50%,-50%);z-index:3 }
+.su .su-sp>img{ position:absolute;max-width:none;width:calc(116*var(--b));left:50%;top:50%;transform:translate(-50%,-48.6%) }
+.su .su-sp:active>img,.su .su-sp:active>svg{ translate:0 1.5px;filter:brightness(.93) }
+.su .su-bk{ left:max(74*var(--b),24px);top:calc(95.5*var(--b) + .3*var(--s)) }
+.su .su-mn{ left:calc(50% + 233*var(--b));top:calc(99*var(--b) + .3*var(--s)) }
+.su .su-lo .su-mn{ top:calc(80*var(--b) + .24*var(--s)) }
+.su .su-mn svg{ position:relative;width:calc(56*var(--b));height:calc(56*var(--b));color:#2c1404 }
+.su .su-track{ position:absolute;inset-inline:0;top:calc(163*var(--b) + .42*var(--s));height:calc(606*var(--b));display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;padding-inline:calc(50% - 154*var(--b));z-index:2 }
+.su .su-track::-webkit-scrollbar{ display:none }
+.su .su-rail{ position:relative;flex:none;display:flex;width:calc(var(--n)*308*var(--b));height:calc(540*var(--b)) }
+.su .su-rail s{ flex:1 0 0;scroll-snap-align:center }
+.su .su-mc{ position:absolute;top:0;right:0;transform:translateX(calc(var(--k,0)*-308*var(--b)));width:calc(308*var(--b));height:calc(540*var(--b));color:#2c1404;pointer-events:none }
+.su .su-mc.su-at{ z-index:1 }
+.su .su-mc .su-f{ pointer-events:auto }
+.su .su-f{ position:absolute;left:50%;top:50%;transition:opacity .16s,transform .2s cubic-bezier(.2,.8,.3,1);background:0 0/100% 100% no-repeat;border-radius:calc(44*var(--b));box-shadow:0 calc(8*var(--b)) calc(16*var(--b)) rgba(0,10,12,.6) }
+.su .su-fs{ width:calc(259*var(--b));height:calc(467*var(--b));margin:calc(-227*var(--b)) calc(-129.5*var(--b));background-image:url(../assets/persian/setup/card-side-cream.webp) }
+.su .su-fc{ width:calc(335*var(--b));height:calc(545*var(--b));margin:calc(-272.5*var(--b)) calc(-167.5*var(--b));background-image:url(../assets/persian/setup/card-mid-cream.webp);opacity:0;transform:scale(.82);pointer-events:none!important }
+.su .su-at .su-fs{ opacity:0;transform:scale(1.2) }
+.su .su-at .su-fc{ opacity:1;transform:none;pointer-events:auto!important }
+.su .su-on .su-fs{ background-image:url(../assets/persian/setup/card-side-teal.webp);box-shadow:0 calc(8*var(--b)) calc(16*var(--b)) rgba(0,10,12,.6),0 0 calc(13*var(--b)) calc(3*var(--b)) rgba(255,168,40,.5) }
+.su .su-on .su-fc{ background-image:url(../assets/persian/setup/card-mid-teal.webp);box-shadow:0 calc(8*var(--b)) calc(16*var(--b)) rgba(0,10,12,.5),0 0 calc(17*var(--b)) calc(4*var(--b)) rgba(255,168,40,.62) }
+.su .su-ob{ position:absolute;overflow:hidden;left:calc(12*var(--b));width:calc(236*var(--b));bottom:calc(131*var(--b));height:calc(324*var(--b)) }
+.su .su-fc .su-ob{ left:calc(18*var(--b));width:calc(299*var(--b));bottom:calc(164*var(--b));height:calc(369*var(--b)) }
+.su .su-ob img{ position:absolute;left:0;bottom:0;width:100%;height:auto }
+.su .su-ob.su-ic img{ width:92%;left:4%;bottom:7%;filter:drop-shadow(0 calc(8*var(--b)) calc(6*var(--b)) rgba(20,8,0,.5)) }
+.su .su-fc .su-ob.su-ic img{ bottom:9% }
+.su .su-f b{ position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;left:calc(24*var(--b));right:calc(24*var(--b));top:calc(338*var(--b));height:calc(77*var(--b));font-size:max(12px,38*var(--b));line-height:1.2 }
+.su .su-fc b{ left:calc(33*var(--b));right:calc(33*var(--b));top:calc(383*var(--b));height:calc(74*var(--b));font-size:max(13px,54.8*var(--b)) }
+.su .su-f b span{ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance }
+.su .su-md .su-fc b{ font-size:max(13px,42*var(--b)) }
+.su .su-long .su-fc b,.su .su-long .su-fs b{ font-size:max(12px,29*var(--b));line-height:1.15 }
+.su .su-mid .su-fs b{ line-height:1.12 }
+.su .su-md .su-fs b{ font-size:max(12px,37.5*var(--b)) }
+.su .su-mid .su-fs b{ font-size:max(12px,30*var(--b)) }
+.su .su-mid .su-fc b{ font-size:max(12px,34*var(--b)) }
+.su .su-sh b span,.su .su-md b span{ padding:.2em 0 }
+.su .su-tk{ position:absolute;opacity:0;transform:scale(.4);transition:opacity .12s,transform .2s cubic-bezier(.3,1.7,.5,1);width:calc(85*var(--b));left:50%;margin-left:calc(-42.5*var(--b));bottom:calc(5*var(--b)) }
+.su .su-fs .su-tk{ width:calc(60*var(--b));margin-left:calc(-29*var(--b));bottom:calc(-6*var(--b)) }
+.su .su-on .su-tk{ opacity:1;transform:none }
+.su .su-dots{ position:absolute;inset-inline:0;top:calc(778*var(--b) + .7*var(--s));height:0;display:flex;align-items:center;justify-content:center;gap:calc(23*var(--b));z-index:1 }
+.su .su-dots i{ flex:none;width:calc(22*var(--b));height:calc(22*var(--b));border-radius:50%;background:radial-gradient(#ead4ae,#cfb385);box-shadow:0 1px 2px rgba(0,10,12,.7) }
+.su .su-dots .su-on{ background:radial-gradient(#ffd76a,#dc9a22) }
+.su .su-dots .su-at{ width:calc(26*var(--b));height:calc(26*var(--b));background:#12a5a4;border:calc(3.5*var(--b)) solid #f6e6c6 }
+/* the map */
+.su .su-mp{ position:absolute;left:50%;width:calc(780*var(--b));height:calc(538*var(--b));margin-left:calc(-389.5*var(--b));top:calc(131*var(--b) + .38*var(--s));z-index:2 }
+.su .su-win{ position:absolute;left:calc(18*var(--b));top:calc(14*var(--b));width:calc(744*var(--b));height:calc(468*var(--b));border-radius:calc(80*var(--b));overflow:hidden;background:#0a4750;touch-action:pan-y;direction:ltr }
+.su .su-win img{ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none }
+.su .su-win img:nth-child(1){ transform:translateX(-100%) }
+.su .su-win img:nth-child(3){ transform:translateX(100%) }
+.su .su-win .su-st{ position:absolute;inset:0;will-change:transform }
+.su .su-fr{ position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+.su .su-nm{ position:absolute;left:calc(214*var(--b));width:calc(350*var(--b));top:calc(466*var(--b));height:0;display:grid;place-items:center;pointer-events:none }
+.su .su-nm h3{ font:900 calc(50.8*var(--b))/0 'Vazirmatn Black',Vazirmatn;color:#fdf0d8;white-space:nowrap;text-shadow:0 calc(4*var(--b)) calc(5*var(--b)) rgba(0,12,15,.9) }
+.su .su-nm.su-long h3{ font-size:max(12px,38*var(--b)) }
+.su .su-ar.su-sp{ height:max(48px,82*var(--b));width:max(44px,82*var(--b));top:calc(235*var(--b)) }
+.su .su-ar>img{ width:calc(90*var(--b)) }
+.su .su-ar.su-n{ left:max(-19.5*var(--b),22px - (50vw - 389.5*var(--b))) }
+.su .su-ar.su-p{ left:min(798.5*var(--b),50vw + 389.5*var(--b) - 22px) }
+.su .su-go{ position:absolute;left:50%;top:calc(673*var(--b) + .58*var(--s));width:calc(698*var(--b));height:calc(145*var(--b));margin-left:calc(-350.5*var(--b));border-radius:calc(58*var(--b));z-index:2;color:#260f02;font:900 calc(71.6*var(--b)) 'Vazirmatn Black',Vazirmatn }
+.su .su-go img{ position:absolute;left:calc(-15*var(--b));top:calc(-12*var(--b));width:calc(730*var(--b)) }
+.su .su-go span{ position:absolute;inset:0;display:grid;place-items:center;line-height:1;padding-bottom:calc(6*var(--b)) }
+.su .su-go:active{ transform:translateY(2px);filter:brightness(.95) }
+/* the folding menu of each half */
+.su .su-menu{ position:absolute;inset:0;z-index:6 }
+.su .su-menu>div{ position:absolute;inset-inline:14px;top:calc(160*var(--b) + .3*var(--s));max-height:calc(100% - 168*var(--b) - .3*var(--s));overflow-y:auto;max-width:440px;margin:auto;padding:12px;border-radius:20px;border:4px solid var(--g2);background:url(../assets/persian/textures/linen.webp) 0 0/130px,linear-gradient(#fffaf0,#ecd7a6);background-blend-mode:multiply;color:var(--ink);box-shadow:0 0 0 1px var(--gr),0 10px 26px rgba(0,10,12,.75);text-align:center;font:700 13px/1.6 Vazirmatn }
+.su .su-menu strong{ display:block;font-size:15px;font-weight:900;font-family:'Vazirmatn Black',Vazirmatn }
+.su .su-menu p{ font-size:13px }
+.su .su-menu .su-rw{ display:flex;gap:9px;margin-top:9px }
+.su .su-menu .su-rw button{ flex:1;min-width:0;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:14px;border:2px solid var(--gr);background:linear-gradient(#ffe696,#eebb4d) }
+.su .su-menu .su-rw img{ width:32px;height:32px;object-fit:contain }
+.su .su-half.su-open{ z-index:7 }
+@media (max-width:350px){
+.su .su-long .su-fc b{ left:calc(15*var(--b));right:calc(15*var(--b));line-height:1.12 }
+.su .su-menu .su-rw button{ font-size:13px;gap:3px }
+.su .su-menu .su-rw img{ width:26px }
+}
+/* small phones: the longest name needs three lines of 12px, so its middle card has a taller plate */
+@media (max-width:345px),(max-height:626px){
+.su .su-long .su-fc{ background-image:url(../assets/persian/setup/card-tall-cream.webp) }
+.su .su-long.su-on .su-fc{ background-image:url(../assets/persian/setup/card-tall-teal.webp) }
+.su .su-long .su-fc b{ left:calc(33*var(--b));right:calc(33*var(--b));top:calc(338*var(--b));height:calc(121*var(--b));font-size:12px;line-height:1.14 }
+.su .su-long .su-fc b span{ -webkit-line-clamp:3 }
+.su .su-long .su-fc .su-ob{ bottom:calc(216*var(--b));height:calc(317*var(--b)) }
+.su .su-long .su-fc .su-ob.su-ic img{ width:84%;left:8%;bottom:7% }
+}
+@supports (height:100dvh){ .su{ --hh:calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2) } }
+.su .su-ob em{ position:absolute; inset:auto 0 12%; text-align:center; font-style:normal; font-size:calc(150*var(--b)); line-height:1 }
+.su .su-new{ top:calc(-10*var(--b)); inset-inline-end:calc(20*var(--b)); font-size:12px; line-height:1.4; z-index:2 }
+.su .su-toast{ position:absolute; left:50%; right:auto; top:50%; bottom:auto; transform:translate(-50%,-50%); width:max-content; max-width:calc(100% - 32px); white-space:normal; text-align:center; font-size:14px; font-weight:700; line-height:1.7; pointer-events:none; z-index:9 }
+@media (prefers-reduced-motion:reduce){ .su *,#app.screen-in > .su{ animation:none!important; transition:none!important; scroll-behavior:auto!important } }
