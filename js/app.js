@@ -73,6 +73,8 @@ function weakDevice(){
   return false;
 }
 const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; })();
+// an old stored page (a weak connection right after an update) does not load js/setupview.js yet: the two former steps are used then
+if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.suPreload = () => false;
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
 function curMap(){ return MAPS.find(m => m.id === activeMapId) || MAPS[0]; }
@@ -605,6 +607,7 @@ function render(){
   document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
   if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile' && state.screen !== 'setup') document.body.classList.remove('hm-bg-on', 'st2b-bg');
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
+  document.body.classList.toggle('su-mode', suOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -640,6 +643,7 @@ function render(){
     app.appendChild(renderTutorial());
   } else if(state.screen === 'setup'){
     app.appendChild(renderSetup());
+    suMount();
     requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'online-home'){
     app.appendChild(renderOnlineHome());
@@ -2144,7 +2148,7 @@ function toastHome(msg){
   state.toast = msg;
   render();
   clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => { state.toast = null; render(); }, 1900);
+  window.__toastT = setTimeout(() => { state.toast = null; if(!suDropToast()) render(); }, 1900);
 }
 
 function fbRoomRef(path){
@@ -3996,7 +4000,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen)) return;
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn()) return;      // the page of modes and board has its own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4017,6 +4021,7 @@ function handleAppBack(){
   if(state.screen === 'nakhchin' && ncOn){ if(confirm('از اتاق بیرون بری؟')) ncLeaveRoom(); return true; }
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
+  if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
@@ -4054,6 +4059,8 @@ function goBack(){
   } else if(s === 'shop' && state.shopReturn){
     state.screen = state.shopReturn; state.shopReturn = null;
     render();
+  } else if(suOn()){
+    setupGoStep(1);
   } else if(s === 'settings' || s === 'profile' || s === 'shop' || s === 'friends' || s === 'cards' || s === 'setup' || s === 'online-home' || s === 'tutorial'){
     state.screen = 'home';
     render();
@@ -4121,6 +4128,9 @@ function setupGoStep(n){
 function renderSetup(){
   // a fresh setup starts at step 1 with the custom-words box empty
   if(!state.setupStep){ state.setupStep = 1; state.customDeck = false; state.customText = ''; }
+  // a portrait phone: the modes and the board share one page after the teams
+  if(suOn()){ state.customDeck = false; return buildSetupSplit(); }
+  suPreload();
   const step = state.setupStep;
   const wrap = el(`<div class="setup-page setup-page--step stpb"></div>`);
 
@@ -4321,6 +4331,10 @@ function resumeLocalGame(){
     if(g.roundDuration >= 10 && g.roundDuration <= 180) state.roundDuration = g.roundDuration;
     state.hasActiveGame = true;
     state.winner = null;
+  } else {
+    // a board chosen (or bought) while this game was paused is for the next game; this one goes on on its own board
+    const g = storedLocalGame();
+    if(g && (!g.gid || g.gid === state.gameId)) setActiveMap(g.mapId || 'iran');
   }
   if(state.animating){ state.screen = 'board'; render(); return; }      // the token is still on its way
   stopPrep(); stopTimerInterval();

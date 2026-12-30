@@ -140,6 +140,47 @@ Add a row below for every file you put there.
 | `assets/persian/icons/pawns/cloth-normal.webp` | Plain cream cloth with turquoise stitching, laid under pawns on a normal cell of the Iran map; design 2 approved in message 95, v217 | 12 KB | css/styles.css, js/mapview.js, sw.js |
 | `assets/persian/icons/pawns/cloth-special.webp` | The same in gold, for the 14 special cells, v217 | 13 KB | css/styles.css, js/mapview.js, sw.js |
 
+### The page of the modes and the board (local game, portrait phones)
+
+| File | What | Size | Used in |
+|---|---|---|---|
+| `assets/persian/setup/cloth.webp` | Teal linen, the ground of the page; cut from the owner's picture, CL-0215, v218 (420×420) | 45 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/rope.webp` | Gold rope between the two halves, CL-0215, v218 (392×15) | 4 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/star.webp` | Diamond knot in the middle of the rope, CL-0215, v218 (52×58) | 2 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-1.webp` | Flower corner, upper half, left, CL-0215, v218 (280×214) | 20 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-2.webp` | Flower corner, upper half, right, CL-0215, v218 (281×224) | 26 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-3.webp` | Flower corner, lower half, top left, CL-0215, v218 (200×210) | 17 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-4.webp` | Flower corner, lower half, top right, CL-0215, v218 (196×210) | 17 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-5.webp` | Flower corner, lower half, bottom left, CL-0215, v218 (165×227) | 16 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/corner-6.webp` | Flower corner, lower half, bottom right, CL-0215, v218 (161×232) | 16 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/btn-menu.webp` | Cream button behind the three lines, CL-0215, v218 (116×108) | 6 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/btn-back.webp` | Cream button with the back arrow, CL-0215, v218 (116×108) | 6 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/arrow-left.webp` | Next board, CL-0215, v218 (90×90) | 4 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/arrow-right.webp` | Previous board, CL-0215, v218 (90×90) | 4 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/btn-start.webp` | Gold fabric of «شروع بازی», CL-0215, v218 (730×178) | 59 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/map-frame.webp` | Gold frame of the board picture with its name plate, CL-0215, v218 (780×538) | 45 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/tick.webp` | Tick of a chosen mode, CL-0215, v218 (85×84) | 4 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-side-cream.webp` | Side card, CL-0215, v218 (259×467) | 59 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-side-teal.webp` | Side card, chosen, CL-0215, v218 (259×467) | 55 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-mid-cream.webp` | Middle card, CL-0215, v218 (335×545) | 87 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-mid-teal.webp` | Middle card, chosen, CL-0215, v218 (335×545) | 80 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-tall-cream.webp` | Middle card with a taller plate, for the longest name on small phones, CL-0215, v218 (335×545) | 93 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/card-tall-teal.webp` | The same, chosen, CL-0215, v218 (335×545) | 88 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/mode-general.webp` | Dice on a cushion, «عمومی», CL-0215, v218 (299×369) | 31 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/mode-food.webp` | Copper pot, «غذای ایرانی», CL-0215, v218 (236×324) | 33 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/mode-proverbs.webp` | Scroll, «ضرب‌المثل‌ها», CL-0215, v218 (236×324) | 25 KB | js/setupview.js, css/styles.css, sw.js |
+| `assets/persian/setup/maps/ahvaz.webp` | Board ahvaz: a crop of its own full map, without its writing, v218 (1116×702) | 62 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/bushehr.webp` | Board bushehr: a crop of its own full map, without its writing, v218 (1116×702) | 88 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/iran.webp` | Poster «از خلیج تا خزر» of the owner's picture, v218 (744×468) | 178 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/isfahan.webp` | Board isfahan: a crop of its own full map, without its writing, v218 (1116×702) | 92 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/kerman.webp` | Board kerman: a crop of its own full map, without its writing, v218 (1116×702) | 75 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/kermanshah.webp` | Board kermanshah: a crop of its own full map, without its writing, v218 (1116×702) | 27 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/mashhad.webp` | Board mashhad: a crop of its own full map, without its writing, v218 (1116×702) | 100 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/sanandaj.webp` | Board sanandaj: a crop of its own full map, without its writing, v218 (1116×702) | 81 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/shiraz.webp` | Board shiraz: a crop of its own full map, without its writing, v218 (1116×702) | 39 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/tehran.webp` | Board tehran: a crop of its own full map, without its writing, v218 (1116×702) | 60 KB | js/setupview.js, sw.js |
+| `assets/persian/setup/maps/yazd.webp` | Board yazd: a crop of its own full map, without its writing, v218 (1116×702) | 100 KB | js/setupview.js, sw.js |
+
 ## Drawn in code
 
 Some art is CSS or inline SVG, not files: the knit texture and the background rays (`.wg-bg`), the wool tray and its seam (`.wg-kb`), the ribbon (`wgRibbonText`), the icons (`wgIcon`), tiles, keys and patches. See `docs/design/design-system.md`.
