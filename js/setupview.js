@@ -79,6 +79,7 @@ function buildSetupSplit(){
   });
   const N = packs.length, LEN = N > 2 ? N * 2 * Math.ceil(60 / N) : N;
   rail.style.setProperty('--n', LEN);
+  if(N > 16) up.querySelector('.su-dots').style.setProperty('--d', (16 / N).toFixed(3));      // with many modes the dots get smaller, so the row stays on the page
   rail.prepend(...Array.from({ length: LEN }, () => document.createElement('s')));
   const track = up.querySelector('.su-track');
   su = { root, up, lo, track, rail, cards, dots: [...dots.children], N, LEN, held: 0, raf: 0, aim: '', win: lo.querySelector('.su-win'), st: lo.querySelector('.su-st'), nm: lo.querySelector('.su-nm') };
@@ -147,8 +148,8 @@ function suMenu(half){
   const put = (a, b) => { m.querySelector('strong').textContent = a; m.querySelector('p').textContent = b; };
   const btn = (art, t, f) => { const b = el(`<button type="button"><img src="${MODE_ART[art]}" alt=""><span></span></button>`); b.lastChild.textContent = t; b.addEventListener('click', () => { suShut(); f(); }); r.append(b); };
   if(half === su.up){
-    const sel = selectedPacks(), packs = suPacks();
-    put(`${faNum(sel.length)} مود · ${faNum(wordsForPacks(sel).length)} کلمه`, packs.filter(p => sel.includes(p.id)).map(p => p.name).join('، '));
+    const sel = selectedPacks(), packs = suPacks(), names = packs.filter(p => sel.includes(p.id)).map(p => p.name);
+    put(`${faNum(sel.length)} مود · ${faNum(wordsForPacks(sel).length)} کلمه`, names.length > 12 ? `${names.slice(0, 8).join('، ')} و ${faNum(names.length - 8)} مود دیگر` : names.join('، '));
     if(packs.length > 1) btn('random', 'تصادفی', suRandomPacks);
     if(packs.length < WORD_PACKS.length) btn('more', 'مودهای بیشتر', () => openShopFrom('pack'));
   } else {

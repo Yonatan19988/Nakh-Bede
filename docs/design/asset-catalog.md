@@ -201,6 +201,268 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/setup/maps/shiraz.webp` | Board shiraz: a crop of its own full map, without its writing, v218 (1116×702) | 39 KB | js/setupview.js, sw.js |
 | `assets/persian/setup/maps/tehran.webp` | Board tehran: a crop of its own full map, without its writing, v218 (1116×702) | 60 KB | js/setupview.js, sw.js |
 | `assets/persian/setup/maps/yazd.webp` | Board yazd: a crop of its own full map, without its writing, v218 (1116×702) | 100 KB | js/setupview.js, sw.js |
+| `assets/persian/shop/ui/add.webp` | Shop page, piece «add», CL-0225, v220 (191×101) | 11 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/back.webp` | Shop page, piece «back», CL-0225, v220 (82×78) | 3 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/bag.webp` | Shop page, piece «bag», CL-0225, v220 (224×104) | 11 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/card.webp` | Shop page, piece «card», CL-0225, v220 (297×323) | 45 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/cat.webp` | Shop page, piece «cat», CL-0225, v220 (281×211) | 30 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/coin.webp` | Shop page, piece «coin», CL-0225, v220 (38×32) | 1 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/coin2.webp` | Shop page, piece «coin2», CL-0225, v220 (47×45) | 2 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/cream.webp` | Shop page, piece «cream», CL-0225, v220 (240×240) | 16 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/crown.webp` | Shop page, piece «crown», CL-0225, v220 (241×178) | 25 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/fl-shop-l.webp` | Shop page, piece «fl-shop-l», CL-0225, v220 (118×148) | 10 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/fl-shop-r.webp` | Shop page, piece «fl-shop-r», CL-0225, v220 (118×148) | 10 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/gold.webp` | Shop page, piece «gold», CL-0225, v220 (169×59) | 6 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/input.webp` | Shop page, piece «input», CL-0225, v220 (411×101) | 18 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/peacock.webp` | Shop page, piece «peacock», CL-0225, v220 (260×200) | 31 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/shop-hero.webp` | Shop page, piece «shop-hero», CL-0225, v220 (627×400) | 114 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/sp-l.webp` | Shop page, piece «sp-l», CL-0225, v220 (65×40) | 2 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/sp-r.webp` | Shop page, piece «sp-r», CL-0225, v220 (64×40) | 2 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/sun.webp` | Shop page, piece «sun», CL-0225, v220 (266×205) | 31 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/tab0.webp` | Shop page, piece «tab0», CL-0225, v220 (136×57) | 4 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/tab1.webp` | Shop page, piece «tab1», CL-0225, v220 (140×68) | 6 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/tabbar.webp` | Shop page, piece «tabbar», CL-0225, v220 (624×109) | 28 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/ui/teal.webp` | Shop page, piece «teal», CL-0225, v220 (360×360) | 40 KB | js/shopview.js, css/styles.css, sw.js |
+| `assets/persian/shop/pack-1.webp` | Word mode «سازهای ایرانی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-2.webp` | Word mode «ریتم بندر», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-3.webp` | Word mode «نانوایی محل», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-4.webp` | Word mode «شیرینی‌فروشی», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-5.webp` | Word mode «عطاری», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-6.webp` | Word mode «چای و نبات», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-7.webp` | Word mode «بازار قدیمی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-8.webp` | Word mode «قالی‌بافی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-9.webp` | Word mode «صنایع دستی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-10.webp` | Word mode «خانه‌ی مادربزرگ», CL-0225, v220 (248×248) | 8 KB | js/shopdata.js |
+| `assets/persian/shop/pack-11.webp` | Word mode «کوچه‌بازی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-12.webp` | Word mode «زنگ تفریح», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-13.webp` | Word mode «قصه‌های شاهنامه», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-14.webp` | Word mode «قصه‌های کودکی», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-15.webp` | Word mode «دورهمی فامیل», CL-0225, v220 (248×248) | 12 KB | js/shopdata.js |
+| `assets/persian/shop/pack-16.webp` | Word mode «عروسی ایرانی», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-17.webp` | Word mode «سفره‌ی صبحانه», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-18.webp` | Word mode «باغ ایرانی», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-19.webp` | Word mode «معماری ایران», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-20.webp` | Word mode «دریای جنوب», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-21.webp` | Word mode «شالیزار», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-22.webp` | Word mode «کویرگردی», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-23.webp` | Word mode «زندگی عشایری», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-24.webp` | Word mode «آجیل‌فروشی», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-25.webp` | Word mode «ترشی و شور», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-26.webp` | Word mode «گل‌های باغچه», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-27.webp` | Word mode «مشاغل قدیمی», CL-0225, v220 (248×248) | 8 KB | js/shopdata.js |
+| `assets/persian/shop/pack-28.webp` | Word mode «چمدان سوغات», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-29.webp` | Word mode «خوشنویسی», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/pack-30.webp` | Word mode «چهارشنبه‌سوری», CL-0225, v220 (248×248) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/pack-31.webp` | Word mode «سیزده‌بدر», CL-0225, v220 (248×248) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/pack-32.webp` | Word mode «دهه‌ی شصت و هفتاد», CL-0225, v220 (248×248) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-1.webp` | Avatar «پیروز», CL-0225, v220 (272×261) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-2.webp` | Avatar «آهوی دشت», CL-0225, v220 (256×298) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-3.webp` | Avatar «هدهد», CL-0225, v220 (269×301) | 21 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-4.webp` | Avatar «فک خزری», CL-0225, v220 (303×222) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-5.webp` | Avatar «انار خندان», CL-0225, v220 (296×263) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-6.webp` | Avatar «سنبل هفت‌سین», CL-0225, v220 (242×309) | 22 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-7.webp` | Avatar «گل زعفران», CL-0225, v220 (297×265) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-8.webp` | Avatar «ماهی گلی», CL-0225, v220 (290×243) | 22 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-9.webp` | Avatar «سماور برنجی», CL-0225, v220 (252×287) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-10.webp` | Avatar «چای لب‌سوز», CL-0225, v220 (266×258) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-11.webp` | Avatar «گلدان مینا», CL-0225, v220 (213×276) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-12.webp` | Avatar «تار دلنواز», CL-0225, v220 (292×284) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-13.webp` | Avatar «لنج بادبانی», CL-0225, v220 (291×288) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-14.webp` | Avatar «بادگیر کویری», CL-0225, v220 (250×280) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-15.webp` | Avatar «عروسک محلی», CL-0225, v220 (274×296) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/avatar-16.webp` | Avatar «قله‌ی دماوند», CL-0225, v220 (309×263) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/frame-1.webp` | Avatar frame «خاتم شیراز», CL-0225, v220 (260×260) | 12 KB | js/shopdata.js |
+| `assets/persian/shop/frame-2.webp` | Avatar frame «مینای لاجورد», CL-0225, v220 (260×260) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/frame-3.webp` | Avatar frame «بته‌جقه», CL-0225, v220 (260×260) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/frame-4.webp` | Avatar frame «شمسه‌ی طلایی», CL-0225, v220 (260×260) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/frame-5.webp` | Avatar frame «گلیم قشقایی», CL-0225, v220 (260×260) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/frame-6.webp` | Avatar frame «سفال لالجین», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-7.webp` | Avatar frame «ترمه‌ی یزد», CL-0225, v220 (260×260) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/frame-8.webp` | Avatar frame «آینه‌کاری», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-9.webp` | Avatar frame «کاشی معرق», CL-0225, v220 (260×260) | 13 KB | js/shopdata.js |
+| `assets/persian/shop/frame-10.webp` | Avatar frame «پته‌ی کرمان», CL-0225, v220 (260×260) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/frame-11.webp` | Avatar frame «گل و مرغ», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-12.webp` | Avatar frame «ارسی رنگین», CL-0225, v220 (260×260) | 13 KB | js/shopdata.js |
+| `assets/persian/shop/frame-13.webp` | Avatar frame «سوزن‌دوزی بلوچ», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-14.webp` | Avatar frame «مروارید جنوب», CL-0225, v220 (260×260) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/frame-15.webp` | Avatar frame «چوب گردو», CL-0225, v220 (260×260) | 13 KB | js/shopdata.js |
+| `assets/persian/shop/frame-16.webp` | Avatar frame «مس زنجان», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-17.webp` | Avatar frame «ملیله‌ی سیمین», CL-0225, v220 (260×260) | 33 KB | js/shopdata.js |
+| `assets/persian/shop/frame-18.webp` | Avatar frame «زیلوی میبد», CL-0225, v220 (260×260) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/frame-19.webp` | Avatar frame «موج کردستان», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-20.webp` | Avatar frame «فیروزه‌کوب», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-21.webp` | Avatar frame «قالی تبریز», CL-0225, v220 (260×260) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/frame-22.webp` | Avatar frame «ساقه‌ی گندم», CL-0225, v220 (260×260) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/frame-23.webp` | Avatar frame «نقش سرو», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-24.webp` | Avatar frame «صدف خلیج», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-25.webp` | Avatar frame «رودوزی رشتی», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-26.webp` | Avatar frame «زعفران و زر», CL-0225, v220 (260×260) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/frame-27.webp` | Avatar frame «گل انار», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-28.webp` | Avatar frame «تذهیب نیلی», CL-0225, v220 (260×260) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/frame-29.webp` | Avatar frame «چاپ قلمکار», CL-0225, v220 (260×260) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/frame-30.webp` | Avatar frame «نقش لوزی», CL-0225, v220 (260×260) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/frame-31.webp` | Avatar frame «زردوزی», CL-0225, v220 (260×260) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/frame-32.webp` | Avatar frame «لاله‌ی واژگون», CL-0225, v220 (260×260) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/party-1.webp` | Celebration, still picture of «دانه‌های انار», CL-0225, v220 (252×252) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/party-2.webp` | Celebration, still picture of «شکوفه‌ی بادام», CL-0225, v220 (252×252) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/party-3.webp` | Celebration, still picture of «برگ چنار», CL-0225, v220 (252×252) | 28 KB | js/shopdata.js |
+| `assets/persian/shop/party-4.webp` | Celebration, still picture of «ستاره‌های کویر», CL-0225, v220 (252×252) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/party-5.webp` | Celebration, still picture of «پر سیمرغ», CL-0225, v220 (252×252) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/party-6.webp` | Celebration, still picture of «نقل عروسی», CL-0225, v220 (252×252) | 21 KB | js/shopdata.js |
+| `assets/persian/shop/party-7.webp` | Celebration, still picture of «باران گلاب», CL-0225, v220 (252×252) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/party-8.webp` | Celebration, still picture of «پولک‌های بندر», CL-0225, v220 (252×252) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/party-9.webp` | Celebration, still picture of «سنبل بنفش», CL-0225, v220 (252×252) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/party-10.webp` | Celebration, still picture of «بهارنارنج», CL-0225, v220 (252×252) | 22 KB | js/shopdata.js |
+| `assets/persian/shop/party-11.webp` | Celebration, still picture of «برگ زیتون», CL-0225, v220 (252×252) | 21 KB | js/shopdata.js |
+| `assets/persian/shop/party-12.webp` | Celebration, still picture of «جرقه‌ی مسگری», CL-0225, v220 (252×252) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/party-13.webp` | Celebration, still picture of «پر طاووس», CL-0225, v220 (252×252) | 35 KB | js/shopdata.js |
+| `assets/persian/shop/party-14.webp` | Celebration, still picture of «برف البرز», CL-0225, v220 (252×252) | 30 KB | js/shopdata.js |
+| `assets/persian/shop/party-15.webp` | Celebration, still picture of «قطره‌های خزر», CL-0225, v220 (252×252) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/party-16.webp` | Celebration, still picture of «کاشی‌ریزه», CL-0225, v220 (252×252) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/party-17.webp` | Celebration, still picture of «زرشک سرخ», CL-0225, v220 (252×252) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/party-18.webp` | Celebration, still picture of «گلبرگ زعفران», CL-0225, v220 (252×252) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/party-19.webp` | Celebration, still picture of «برگ بید», CL-0225, v220 (252×252) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/party-20.webp` | Celebration, still picture of «ستاره‌ی یلدا», CL-0225, v220 (252×252) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/party-21.webp` | Celebration, still picture of «پر هدهد», CL-0225, v220 (252×252) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/party-22.webp` | Celebration, still picture of «شکوفه‌ی گیلاس», CL-0225, v220 (252×252) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/party-23.webp` | Celebration, still picture of «باران رشت», CL-0225, v220 (252×252) | 22 KB | js/shopdata.js |
+| `assets/persian/shop/party-24.webp` | Celebration, still picture of «آینه‌ریزه», CL-0225, v220 (252×252) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-1.webp` | Celebration, pieces of «دانه‌های انار», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-2.webp` | Celebration, pieces of «شکوفه‌ی بادام», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-3.webp` | Celebration, pieces of «برگ چنار», CL-0225, v220 (360×90) | 4 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-4.webp` | Celebration, pieces of «ستاره‌های کویر», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-5.webp` | Celebration, pieces of «پر سیمرغ», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-6.webp` | Celebration, pieces of «نقل عروسی», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-7.webp` | Celebration, pieces of «باران گلاب», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-8.webp` | Celebration, pieces of «پولک‌های بندر», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-9.webp` | Celebration, pieces of «سنبل بنفش», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-10.webp` | Celebration, pieces of «بهارنارنج», CL-0225, v220 (360×90) | 4 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-11.webp` | Celebration, pieces of «برگ زیتون», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-12.webp` | Celebration, pieces of «جرقه‌ی مسگری», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-13.webp` | Celebration, pieces of «پر طاووس», CL-0225, v220 (360×90) | 4 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-14.webp` | Celebration, pieces of «برف البرز», CL-0225, v220 (360×90) | 4 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-15.webp` | Celebration, pieces of «قطره‌های خزر», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-16.webp` | Celebration, pieces of «کاشی‌ریزه», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-17.webp` | Celebration, pieces of «زرشک سرخ», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-18.webp` | Celebration, pieces of «گلبرگ زعفران», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-19.webp` | Celebration, pieces of «برگ بید», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-20.webp` | Celebration, pieces of «ستاره‌ی یلدا», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-21.webp` | Celebration, pieces of «پر هدهد», CL-0225, v220 (360×90) | 2 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-22.webp` | Celebration, pieces of «شکوفه‌ی گیلاس», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-23.webp` | Celebration, pieces of «باران رشت», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/atlas-24.webp` | Celebration, pieces of «آینه‌ریزه», CL-0225, v220 (360×90) | 3 KB | js/shopdata.js |
+| `assets/persian/shop/scene-1.webp` | Word scene «صبح دماوند», CL-0225, v220 (420×265) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/scene-2.webp` | Word scene «مه ماسوله», CL-0225, v220 (420×265) | 13 KB | js/shopdata.js |
+| `assets/persian/shop/scene-3.webp` | Word scene «تیمچه‌ی فرش», CL-0225, v220 (420×265) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-4.webp` | Word scene «کوچه‌ی سرخ», CL-0225, v220 (420×265) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/scene-5.webp` | Word scene «دره‌ی مهتاب», CL-0225, v220 (420×265) | 7 KB | js/shopdata.js |
+| `assets/persian/shop/scene-6.webp` | Word scene «خانه‌های سنگی», CL-0225, v220 (420×265) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/scene-7.webp` | Word scene «میدان بارانی», CL-0225, v220 (420×265) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/scene-8.webp` | Word scene «آبشار آسیاب», CL-0225, v220 (420×265) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-9.webp` | Word scene «جوی باغ سرو», CL-0225, v220 (420×265) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/scene-10.webp` | Word scene «نیلوفر آبی», CL-0225, v220 (420×265) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/scene-11.webp` | Word scene «ماسه‌ی سرخ», CL-0225, v220 (420×265) | 19 KB | js/shopdata.js |
+| `assets/persian/shop/scene-12.webp` | Word scene «باروی خشتی», CL-0225, v220 (420×265) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/scene-13.webp` | Word scene «ساحل نمک», CL-0225, v220 (420×265) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/scene-14.webp` | Word scene «باغ بوعلی», CL-0225, v220 (420×265) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-15.webp` | Word scene «کوه‌های رنگین», CL-0225, v220 (420×265) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-16.webp` | Word scene «تپه‌های بهاری», CL-0225, v220 (420×265) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/scene-17.webp` | Word scene «شب پرستاره», CL-0225, v220 (420×265) | 4 KB | js/shopdata.js |
+| `assets/persian/shop/scene-18.webp` | Word scene «ایوان لاجورد», CL-0225, v220 (420×265) | 11 KB | js/shopdata.js |
+| `assets/persian/shop/scene-19.webp` | Word scene «سفره‌ی قلمکار», CL-0225, v220 (420×265) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-20.webp` | Word scene «حوض ماهی», CL-0225, v220 (420×265) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/scene-21.webp` | Word scene «چایخانه», CL-0225, v220 (420×265) | 12 KB | js/shopdata.js |
+| `assets/persian/shop/scene-22.webp` | Word scene «حیاط اناری», CL-0225, v220 (420×265) | 10 KB | js/shopdata.js |
+| `assets/persian/shop/scene-23.webp` | Word scene «پنجره‌ی ارسی», CL-0225, v220 (420×265) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/scene-24.webp` | Word scene «طاق آینه», CL-0225, v220 (420×265) | 15 KB | js/shopdata.js |
+| `assets/persian/shop/scene-1-l.webp` | Word scene, large, for the card of the game: «صبح دماوند», CL-0225, v220 (960×606) | 32 KB | js/shopdata.js |
+| `assets/persian/shop/scene-2-l.webp` | Word scene, large, for the card of the game: «مه ماسوله», CL-0225, v220 (960×606) | 30 KB | js/shopdata.js |
+| `assets/persian/shop/scene-3-l.webp` | Word scene, large, for the card of the game: «تیمچه‌ی فرش», CL-0225, v220 (960×606) | 39 KB | js/shopdata.js |
+| `assets/persian/shop/scene-4-l.webp` | Word scene, large, for the card of the game: «کوچه‌ی سرخ», CL-0225, v220 (960×606) | 41 KB | js/shopdata.js |
+| `assets/persian/shop/scene-5-l.webp` | Word scene, large, for the card of the game: «دره‌ی مهتاب», CL-0225, v220 (960×606) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/scene-6-l.webp` | Word scene, large, for the card of the game: «خانه‌های سنگی», CL-0225, v220 (960×606) | 41 KB | js/shopdata.js |
+| `assets/persian/shop/scene-7-l.webp` | Word scene, large, for the card of the game: «میدان بارانی», CL-0225, v220 (960×606) | 32 KB | js/shopdata.js |
+| `assets/persian/shop/scene-8-l.webp` | Word scene, large, for the card of the game: «آبشار آسیاب», CL-0225, v220 (960×606) | 36 KB | js/shopdata.js |
+| `assets/persian/shop/scene-9-l.webp` | Word scene, large, for the card of the game: «جوی باغ سرو», CL-0225, v220 (960×606) | 45 KB | js/shopdata.js |
+| `assets/persian/shop/scene-10-l.webp` | Word scene, large, for the card of the game: «نیلوفر آبی», CL-0225, v220 (960×606) | 42 KB | js/shopdata.js |
+| `assets/persian/shop/scene-11-l.webp` | Word scene, large, for the card of the game: «ماسه‌ی سرخ», CL-0225, v220 (960×606) | 45 KB | js/shopdata.js |
+| `assets/persian/shop/scene-12-l.webp` | Word scene, large, for the card of the game: «باروی خشتی», CL-0225, v220 (960×606) | 33 KB | js/shopdata.js |
+| `assets/persian/shop/scene-13-l.webp` | Word scene, large, for the card of the game: «ساحل نمک», CL-0225, v220 (960×606) | 31 KB | js/shopdata.js |
+| `assets/persian/shop/scene-14-l.webp` | Word scene, large, for the card of the game: «باغ بوعلی», CL-0225, v220 (960×606) | 36 KB | js/shopdata.js |
+| `assets/persian/shop/scene-15-l.webp` | Word scene, large, for the card of the game: «کوه‌های رنگین», CL-0225, v220 (960×606) | 37 KB | js/shopdata.js |
+| `assets/persian/shop/scene-16-l.webp` | Word scene, large, for the card of the game: «تپه‌های بهاری», CL-0225, v220 (960×606) | 49 KB | js/shopdata.js |
+| `assets/persian/shop/scene-17-l.webp` | Word scene, large, for the card of the game: «شب پرستاره», CL-0225, v220 (960×606) | 9 KB | js/shopdata.js |
+| `assets/persian/shop/scene-18-l.webp` | Word scene, large, for the card of the game: «ایوان لاجورد», CL-0225, v220 (960×606) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/scene-19-l.webp` | Word scene, large, for the card of the game: «سفره‌ی قلمکار», CL-0225, v220 (960×606) | 40 KB | js/shopdata.js |
+| `assets/persian/shop/scene-20-l.webp` | Word scene, large, for the card of the game: «حوض ماهی», CL-0225, v220 (960×606) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/scene-21-l.webp` | Word scene, large, for the card of the game: «چایخانه», CL-0225, v220 (960×606) | 30 KB | js/shopdata.js |
+| `assets/persian/shop/scene-22-l.webp` | Word scene, large, for the card of the game: «حیاط اناری», CL-0225, v220 (960×606) | 24 KB | js/shopdata.js |
+| `assets/persian/shop/scene-23-l.webp` | Word scene, large, for the card of the game: «پنجره‌ی ارسی», CL-0225, v220 (960×606) | 30 KB | js/shopdata.js |
+| `assets/persian/shop/scene-24-l.webp` | Word scene, large, for the card of the game: «طاق آینه», CL-0225, v220 (960×606) | 29 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-1.webp` | Wheel «چرخ سفال», CL-0225, v220 (268×268) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-2.webp` | Wheel «دف کردستان», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-3.webp` | Wheel «شمسه‌ی مینا», CL-0225, v220 (268×268) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-4.webp` | Wheel «چرخ آسیاب», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-5.webp` | Wheel «گل قالی», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-6.webp` | Wheel «ترنج ترمه», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-7.webp` | Wheel «برش هندوانه», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-8.webp` | Wheel «حلقه‌ی نارنج», CL-0225, v220 (268×268) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-9.webp` | Wheel «چرخ نخ‌ریسی», CL-0225, v220 (268×268) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-10.webp` | Wheel «دایره زنگی», CL-0225, v220 (268×268) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-11.webp` | Wheel «ستاره‌ی خاتم», CL-0225, v220 (268×268) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-12.webp` | Wheel «پرّه‌های باد», CL-0225, v220 (268×268) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-13.webp` | Wheel «گل شاه‌عباسی», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-14.webp` | Wheel «گلستان سعدی», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-15.webp` | Wheel «قاچ انار», CL-0225, v220 (268×268) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-16.webp` | Wheel «خورشید کویر», CL-0225, v220 (268×268) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-17.webp` | Wheel «سینی مسی», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-18.webp` | Wheel «دف ماهی», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-19.webp` | Wheel «ستاره‌ی قطبی», CL-0225, v220 (268×268) | 14 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-20.webp` | Wheel «آسباد نشتیفان», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-21.webp` | Wheel «نیلوفر ایرانی», CL-0225, v220 (268×268) | 16 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-22.webp` | Wheel «ترنج ابریشم», CL-0225, v220 (268×268) | 18 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-23.webp` | Wheel «نارنگی شمال», CL-0225, v220 (268×268) | 17 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-24.webp` | Wheel «آفتابگردان», CL-0225, v220 (268×268) | 22 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-1-l.webp` | Wheel, large, for the game: «چرخ سفال», CL-0225, v220 (640×640) | 44 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-2-l.webp` | Wheel, large, for the game: «دف کردستان», CL-0225, v220 (640×640) | 54 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-3-l.webp` | Wheel, large, for the game: «شمسه‌ی مینا», CL-0225, v220 (640×640) | 58 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-4-l.webp` | Wheel, large, for the game: «چرخ آسیاب», CL-0225, v220 (640×640) | 50 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-5-l.webp` | Wheel, large, for the game: «گل قالی», CL-0225, v220 (640×640) | 52 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-6-l.webp` | Wheel, large, for the game: «ترنج ترمه», CL-0225, v220 (640×640) | 54 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-7-l.webp` | Wheel, large, for the game: «برش هندوانه», CL-0225, v220 (640×640) | 50 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-8-l.webp` | Wheel, large, for the game: «حلقه‌ی نارنج», CL-0225, v220 (640×640) | 59 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-9-l.webp` | Wheel, large, for the game: «چرخ نخ‌ریسی», CL-0225, v220 (640×640) | 79 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-10-l.webp` | Wheel, large, for the game: «دایره زنگی», CL-0225, v220 (640×640) | 57 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-11-l.webp` | Wheel, large, for the game: «ستاره‌ی خاتم», CL-0225, v220 (640×640) | 55 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-12-l.webp` | Wheel, large, for the game: «پرّه‌های باد», CL-0225, v220 (640×640) | 72 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-13-l.webp` | Wheel, large, for the game: «گل شاه‌عباسی», CL-0225, v220 (640×640) | 54 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-14-l.webp` | Wheel, large, for the game: «گلستان سعدی», CL-0225, v220 (640×640) | 56 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-15-l.webp` | Wheel, large, for the game: «قاچ انار», CL-0225, v220 (640×640) | 63 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-16-l.webp` | Wheel, large, for the game: «خورشید کویر», CL-0225, v220 (640×640) | 62 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-17-l.webp` | Wheel, large, for the game: «سینی مسی», CL-0225, v220 (640×640) | 53 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-18-l.webp` | Wheel, large, for the game: «دف ماهی», CL-0225, v220 (640×640) | 54 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-19-l.webp` | Wheel, large, for the game: «ستاره‌ی قطبی», CL-0225, v220 (640×640) | 43 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-20-l.webp` | Wheel, large, for the game: «آسباد نشتیفان», CL-0225, v220 (640×640) | 50 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-21-l.webp` | Wheel, large, for the game: «نیلوفر ایرانی», CL-0225, v220 (640×640) | 48 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-22-l.webp` | Wheel, large, for the game: «ترنج ابریشم», CL-0225, v220 (640×640) | 58 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-23-l.webp` | Wheel, large, for the game: «نارنگی شمال», CL-0225, v220 (640×640) | 54 KB | js/shopdata.js |
+| `assets/persian/shop/wheel-24-l.webp` | Wheel, large, for the game: «آفتابگردان», CL-0225, v220 (640×640) | 67 KB | js/shopdata.js |
+| `assets/persian/shop/view-1.webp` | Landscape, only to look at: «دماوند», CL-0225, v220 (410×280) | 26 KB | js/shopdata.js |
+| `assets/persian/shop/view-2.webp` | Landscape, only to look at: «ماسوله», CL-0225, v220 (410×280) | 28 KB | js/shopdata.js |
+| `assets/persian/shop/view-3.webp` | Landscape, only to look at: «بازار تبریز», CL-0225, v220 (410×280) | 31 KB | js/shopdata.js |
+| `assets/persian/shop/view-4.webp` | Landscape, only to look at: «ابیانه», CL-0225, v220 (410×280) | 28 KB | js/shopdata.js |
+| `assets/persian/shop/view-5.webp` | Landscape, only to look at: «دره‌ی ستارگان», CL-0225, v220 (410×280) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/view-6.webp` | Landscape, only to look at: «کندوان», CL-0225, v220 (410×280) | 29 KB | js/shopdata.js |
+| `assets/persian/shop/view-7.webp` | Landscape, only to look at: «رشت بارانی», CL-0225, v220 (410×280) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/view-8.webp` | Landscape, only to look at: «آسیاب‌های شوشتر», CL-0225, v220 (410×280) | 27 KB | js/shopdata.js |
+| `assets/persian/shop/view-9.webp` | Landscape, only to look at: «باغ سرو و حوض», CL-0225, v220 (410×280) | 30 KB | js/shopdata.js |
+| `assets/persian/shop/view-10.webp` | Landscape, only to look at: «تالاب انزلی», CL-0225, v220 (410×280) | 29 KB | js/shopdata.js |
+| `assets/persian/shop/view-11.webp` | Landscape, only to look at: «ساحل هرمز», CL-0225, v220 (410×280) | 27 KB | js/shopdata.js |
+| `assets/persian/shop/view-12.webp` | Landscape, only to look at: «ارگ بم», CL-0225, v220 (410×280) | 23 KB | js/shopdata.js |
+| `assets/persian/shop/view-13.webp` | Landscape, only to look at: «دریاچه‌ی ارومیه», CL-0225, v220 (410×280) | 20 KB | js/shopdata.js |
+| `assets/persian/shop/view-14.webp` | Landscape, only to look at: «همدان», CL-0225, v220 (410×280) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/view-15.webp` | Landscape, only to look at: «کوه‌های رنگی هرمز», CL-0225, v220 (410×280) | 25 KB | js/shopdata.js |
+| `assets/persian/shop/view-16.webp` | Landscape, only to look at: «ترکمن‌صحرا», CL-0225, v220 (410×280) | 33 KB | js/shopdata.js |
 
 ## Drawn in code
 

@@ -103,6 +103,7 @@
 
   function svg(id, mini){
     const sk = SKINS.find(s => s.id === id) || SKINS[0];
+    if(sk.key === 'pic') return `<img class="wh-pic" src="${mini ? sk.art : sk.big}" alt="" draggable="false">`;
     let body;
     if(sk.key === 'lamp') body = lamp(LAMP[sk.pal], mini);
     else if(DRAW[sk.key]) body = DRAW[sk.key](mini);
