@@ -75,6 +75,7 @@ function weakDevice(){
 const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; })();
 // an old stored page (a weak connection right after an update) does not load js/setupview.js yet: the two former steps are used then
 if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.suPreload = () => false;
+if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
 function curMap(){ return MAPS.find(m => m.id === activeMapId) || MAPS[0]; }
@@ -434,9 +435,10 @@ let state = {
   toast: null,
   roundDuration: 90,
   teams: [
-    { id:1, name:'تیم ۱', color: TEAM_COLORS[0], icon: TEAM_ICONS[0], members:['بازیکن ۱','بازیکن ۲'], position:0, score:0, describerIdx:0, timerOverride:null, mods:{} },
-    { id:2, name:'تیم ۲', color: TEAM_COLORS[1], icon: TEAM_ICONS[1], members:['بازیکن ۳','بازیکن ۴'], position:0, score:0, describerIdx:0, timerOverride:null, mods:{} },
+    { id:1, name:'تیم ۱', color: TEAM_COLORS[0], icon: TEAM_ICONS[0], members:['بازیکن ۱','بازیکن ۲'], who:[['s','بازیکن ۱'],['s','بازیکن ۲']], position:0, score:0, describerIdx:0, timerOverride:null, mods:{} },
+    { id:2, name:'تیم ۲', color: TEAM_COLORS[1], icon: TEAM_ICONS[1], members:['بازیکن ۳','بازیکن ۴'], who:[['s','بازیکن ۳'],['s','بازیکن ۴']], position:0, score:0, describerIdx:0, timerOverride:null, mods:{} },
   ],
+  pausedTeams: null,        // the teams of the paused game, while state.teams already holds those of the next one
   trackLength: 60,
   obstacles: [2,7,12,17,22,27,31,35,39,43,47,51,55,58],
   twistActive: false,
@@ -608,6 +610,7 @@ function render(){
   if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile' && state.screen !== 'setup') document.body.classList.remove('hm-bg-on', 'st2b-bg');
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
+  document.body.classList.toggle('tv-mode', tvOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -643,7 +646,7 @@ function render(){
     app.appendChild(renderTutorial());
   } else if(state.screen === 'setup'){
     app.appendChild(renderSetup());
-    suMount();
+    suMount(); tvMount();
     requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'online-home'){
     app.appendChild(renderOnlineHome());
@@ -1202,7 +1205,7 @@ function settleDue(){
 let resumeMsgDismissed = false;
 function resumeBanner(){
   if(resumeMsgDismissed || !hasSavedGame()) return null;
-  const g = (state.hasActiveGame && !state.winner && state.teams.length >= 2) ? { teams: state.teams } : storedLocalGame();
+  const g = (state.hasActiveGame && !state.winner && state.teams.length >= 2) ? { teams: state.pausedTeams || state.teams } : storedLocalGame();
   const lead = g && g.teams ? g.teams.reduce((m, t) => (t.position || 0) > (m.position || 0) ? t : m, g.teams[0]) : null;
   const where = lead ? ` (${escHtml(lead.name)} روی خانه‌ی ${faNum(Math.min((lead.position || 0) + 1, state.trackLength))} از ${faNum(state.trackLength)})` : '';
   return { kind:'resume', icon:'▶️', text:`بازی نیمه‌کاره‌ات منتظرته${where}. برای ادامه، همین پیام را لمس کن.`, cta:'',
@@ -2148,7 +2151,7 @@ function toastHome(msg){
   state.toast = msg;
   render();
   clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => { state.toast = null; if(!suDropToast()) render(); }, 1900);
+  window.__toastT = setTimeout(() => { state.toast = null; if(!suDropToast() && !tvDropToast()) render(); }, 1900);
 }
 
 function fbRoomRef(path){
@@ -4000,7 +4003,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen) || suOn()) return;      // the page of modes and board has its own
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4022,6 +4025,7 @@ function handleAppBack(){
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
+  if(tvShut()) return true;                // so does an open sheet of the teams
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
@@ -4131,6 +4135,8 @@ function renderSetup(){
   // a portrait phone: the modes and the board share one page after the teams
   if(suOn()){ state.customDeck = false; return buildSetupSplit(); }
   suPreload();
+  // a portrait phone: the teams are in the courtyard
+  if(tvOn()) return tvBuild();
   const step = state.setupStep;
   const wrap = el(`<div class="setup-page setup-page--step stpb"></div>`);
 
@@ -4257,6 +4263,8 @@ function syncScoreLabelsOnly(){ /* names update live via re-render on other acti
 
 // ---------------- GAME START ----------------
 function startGame(){
+  tvStart();                 // the teams of the courtyard page become the teams of this game
+  state.pausedTeams = null;
   state.setupStep = 0;
   setActiveMap(selectedMapId());
   state.deck = [];
@@ -4291,7 +4299,7 @@ function currentTeam(){ return state.teams[state.currentTeamIdx]; }
 // special cell when there is one), card (the wheel), won. Positions in the save are final; the movement is only a picture.
 function saveLocalGame(){
   if(!state.hasActiveGame || state.winner){ LS.del('game'); return false; }
-  const g = { v:1, mapId: activeMapId, teams: JSON.parse(JSON.stringify(state.teams)), currentTeamIdx: state.currentTeamIdx, roundDuration: state.roundDuration, at: Date.now(),
+  const g = { v:1, mapId: activeMapId, teams: JSON.parse(JSON.stringify(state.pausedTeams || state.teams)), currentTeamIdx: state.currentTeamIdx, roundDuration: state.roundDuration, at: Date.now(),
     gid: state.gameId, turn: state.turnNo, phase: state.turnPhase };
   if(state.turnPhase !== 'play') g.sum = state.lastRoundSummary;
   if(state.actionChosenIdx !== null && state.actionChosenIdx !== undefined && (state.turnPhase === 'result' || state.turnPhase === 'card')) g.card = state.actionChosenIdx;
@@ -4335,7 +4343,9 @@ function resumeLocalGame(){
     // a board chosen (or bought) while this game was paused is for the next game; this one goes on on its own board
     const g = storedLocalGame();
     if(g && (!g.gid || g.gid === state.gameId)) setActiveMap(g.mapId || 'iran');
+    if(state.pausedTeams) state.teams = state.pausedTeams;
   }
+  state.pausedTeams = null;
   if(state.animating){ state.screen = 'board'; render(); return; }      // the token is still on its way
   stopPrep(); stopTimerInterval();
   if(state.due.length && settleDue()) saveLocalGame();
