@@ -140,6 +140,27 @@ Add a row below for every file you put there.
 | `assets/persian/icons/pawns/cloth-normal.webp` | Plain cream cloth with turquoise stitching, laid under pawns on a normal cell of the Iran map; design 2 approved in message 95, v217 | 12 KB | css/styles.css, js/mapview.js, sw.js |
 | `assets/persian/icons/pawns/cloth-special.webp` | The same in gold, for the 14 special cells, v217 | 13 KB | css/styles.css, js/mapview.js, sw.js |
 
+### The page of the teams and players (local game, portrait phones)
+
+All cut from the owner's picture of the approved page (CL-0211); the ten cushions are one picture in ten colours.
+
+| File | What | Size | Used in |
+|---|---|---|---|
+| `assets/persian/teams/corner-left.webp` | Leaves and lamp, bottom left, CL-0211, v219 (300×310) | 10 KB | js/teamsview.js, css/styles.css, sw.js |
+| `assets/persian/teams/corner-right.webp` | Leaves, bottom right, CL-0211, v219 (179×360) | 8 KB | js/teamsview.js, css/styles.css, sw.js |
+| `assets/persian/teams/corner-top.webp` | Arches, lamps and leaves over the page, faded into the night, CL-0211, v219 (899×470) | 34 KB | js/teamsview.js, css/styles.css, sw.js |
+| `assets/persian/teams/cushion-01.webp` | Cushion of a player in the colour of team 1 (TEAM_COLORS), CL-0211, v219 (300×300) | 26 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-02.webp` | Cushion of a player in the colour of team 2 (TEAM_COLORS), CL-0211, v219 (300×300) | 27 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-03.webp` | Cushion of a player in the colour of team 3 (TEAM_COLORS), CL-0211, v219 (300×300) | 27 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-04.webp` | Cushion of a player in the colour of team 4 (TEAM_COLORS), CL-0211, v219 (300×300) | 27 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-05.webp` | Cushion of a player in the colour of team 5 (TEAM_COLORS), CL-0211, v219 (300×300) | 26 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-06.webp` | Cushion of a player in the colour of team 6 (TEAM_COLORS), CL-0211, v219 (300×300) | 27 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-07.webp` | Cushion of a player in the colour of team 7 (TEAM_COLORS), CL-0211, v219 (300×300) | 26 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-08.webp` | Cushion of a player in the colour of team 8 (TEAM_COLORS), CL-0211, v219 (300×300) | 26 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-09.webp` | Cushion of a player in the colour of team 9 (TEAM_COLORS), CL-0211, v219 (300×300) | 26 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/cushion-10.webp` | Cushion of a player in the colour of team 10 (TEAM_COLORS), CL-0211, v219 (300×300) | 27 KB | js/teamsview.js, sw.js |
+| `assets/persian/teams/pool.webp` | Pool of the courtyard, without water light (that is drawn in CSS), CL-0211, v219 (856×700) | 147 KB | js/teamsview.js, css/styles.css, sw.js |
+
 ### The page of the modes and the board (local game, portrait phones)
 
 | File | What | Size | Used in |
