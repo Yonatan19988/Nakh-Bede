@@ -75,6 +75,7 @@ function weakDevice(){
 const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; })();
 // an old stored page (a weak connection right after an update) does not load js/setupview.js yet: the two former steps are used then
 if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.suPreload = () => false;
+if(!self.svOn) self.svOn = self.svShut = self.svMount = self.svHold = () => false;      // and for js/shopview.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -168,7 +169,7 @@ function fbErrorText(err){
 function myAvatarPayload(){
   try{
     const p = loadProfile(), keys = Object.keys(NBAvatar.DEFAULT_LOOK);
-    return { l: keys.map(k => p.look[k] | 0), r: p.ring | 0, e: p.avatar || '' };
+    return { l: keys.map(k => p.look[k] | 0), r: p.ring | 0, e: PIC_AV.has(p.avatar) ? '' : p.avatar || '' };      // the rooms take a short sign only: the others see the built face in place of a picture
   }catch(e){ return null; }
 }
 function avatarHtmlFor(av, name){
@@ -231,7 +232,7 @@ function onlineCreateRoom(playerName, opts){
   };
   if(pub){
     roomData.public = true;
-    roomData.packs = selectedPacks();
+    roomData.packs = onlinePacks();
     roomData.mapId = selectedMapId();
     [1, 2].forEach(n => { roomData.teams['t' + n] = { name: 'تیم ' + n, color: TEAM_COLORS[n - 1], position: 0, score: 0, describerIdx: 0 }; });
   }
@@ -541,6 +542,21 @@ function sfxCheer(big){
 }
 function launchConfetti(host, big){
   if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // a celebration of the shop with its own pieces (js/party.js); without its picture the plain paper falls
+  const it = partyItem();
+  if(it){
+    const cv = document.createElement('canvas'), at = state.screen; cv.className = 'confetti'; host.appendChild(cv);
+    NBParty.play(cv, it, { ms:4800, count:big ? 78 : 60, stay:() => state.screen === at, done:() => cv.remove(), failed(){ cv.remove(); if(state.screen === at) paperConfetti(host, big); } });
+    return;
+  }
+  paperConfetti(host, big);
+}
+function partyItem(){
+  if(!self.NBParty || !self.NB_SHOP) return null;
+  const p = loadProfile(), it = p.confetti && SHOP_ITEMS.find(i => i.id === p.confetti);
+  return it && it.atlas && p.owned.includes(it.id) ? it : null;
+}
+function paperConfetti(host, big){
   const cv = document.createElement('canvas');
   cv.className = 'confetti';
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -549,7 +565,7 @@ function launchConfetti(host, big){
   host.appendChild(cv);
   const g = cv.getContext('2d'); g.scale(dpr, dpr);
   let cols = ['#FFD15C','#2ED3C6','#FF6B5E','#8FB8FF','#F6B88A','#FFFFFF','#B58CFF'];
-  try{ const pf = loadProfile(); const it = SHOP_ITEMS.find(i => i.id === pf.confetti && pf.owned.includes(i.id)); if(it) cols = it.value; }catch(e){}
+  try{ const pf = loadProfile(); const it = SHOP_ITEMS.find(i => i.id === pf.confetti && pf.owned.includes(i.id)); if(it && Array.isArray(it.value)) cols = it.value; }catch(e){}
   const N = big ? 170 : 90, ps = [];
   for(let i=0;i<N;i++){
     const fromSide = i % 3 === 0;             // a third burst from the lower corners, the rest rain from the top
@@ -611,6 +627,7 @@ function render(){
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
   document.body.classList.toggle('tv-mode', tvOn());
+  document.body.classList.toggle('sv-mode', svOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -621,6 +638,7 @@ function render(){
   const playScreen = state.screen === 'board' || state.screen === 'online-board';
   document.body.classList.toggle('play-mode', playScreen);
   document.documentElement.classList.toggle('play-mode', playScreen);
+  svHold();
   app.innerHTML = '';
   app.appendChild(renderBrand());
   if(state.screen === 'welcome'){
@@ -637,7 +655,7 @@ function render(){
     app.appendChild(renderProfile());
     requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'shop'){
-    app.appendChild(renderShop());
+    app.appendChild(svOn() ? svBuild() : renderShop());
   } else if(state.screen === 'friends'){
     app.appendChild(renderFriends());
   } else if(state.screen === 'cards'){
@@ -669,6 +687,7 @@ function render(){
   } else {
     app.appendChild(renderBoard());
   }
+  svMount();
   attachBackButton(app);
   playScreenEntrance(app);
   if(keepKey){
@@ -843,8 +862,15 @@ const SHOP_ITEMS = [
   { id:'sc_neon',   kind:'scene', name:'نئون شبانه',   value:'neon',    price:130 },
   { id:'sc_yarn',   kind:'scene', name:'کلاف نخ',      value:'yarn',    price:140 },
 ];
-WORD_PACKS.forEach(p => SHOP_ITEMS.push({ id:'pk_' + p.id, kind:'pack', name:p.name, value:p.id, price:p.price, free:!!p.free }));
-NBWheel.SKINS.forEach(s => SHOP_ITEMS.push({ id:s.id, kind:'wheel', name:s.name, value:s.id, price:s.price, free:!!s.free }));
+// SHOP-168 (js/shopdata.js): the new modes and wheels join the lists of the game, everything new goes to the shop
+if(self.NB_SHOP){
+  WORD_PACKS.push(...NB_SHOP.packs);
+  NBWheel.SKINS.push(...NB_SHOP.items.filter(i => i.kind === 'wheel').map(i => ({ ...i, key:'pic', ptr:'#ffd54a' })));
+  SHOP_ITEMS.push(...NB_SHOP.items.filter(i => i.kind !== 'wheel'));
+}
+const PIC_AV = new Map(SHOP_ITEMS.filter(i => i.kind === 'avatar' && i.fresh).map(i => [i.value, i]));      // avatars that are a picture
+WORD_PACKS.forEach(p => SHOP_ITEMS.push(p.fresh ? { ...p, value:p.id } : { id:'pk_' + p.id, kind:'pack', name:p.name, value:p.id, price:p.price, free:!!p.free }));
+NBWheel.SKINS.forEach(s => SHOP_ITEMS.push(s.fresh ? s : { id:s.id, kind:'wheel', name:s.name, value:s.id, price:s.price, free:!!s.free }));
 MAPS.forEach(m => SHOP_ITEMS.push({ id:'mp_' + m.id, kind:'map', name:m.name, value:m.id, price:m.price, free:!!m.free }));
 const SHOP_TABS = [['pack','پک کلمه'],['map','نقشه'],['avatar','آواتار'],['frame','قاب'],['confetti','کاغذ رنگی'],['scene','صحنه‌ی کلمه'],['wheel','گردونه']].filter(t => t[0] !== 'map' || MAPS.length > 1);
 
@@ -858,6 +884,12 @@ function selectedPacks(){
   const ids = (Array.isArray(saved) ? saved : DEFAULT_PACKS).filter(id => WORD_PACKS.some(p => p.id === id) && packOwned(id));
   return ids.length ? ids : DEFAULT_PACKS.slice();
 }
+// online every phone builds the same deck from the names of the modes, and an older version does not know the new ones:
+// a room only gets the modes that every version has
+const packIsLocal = id => WORD_PACKS.some(p => p.id === id && p.fresh);
+function onlinePacks(){ const ids = selectedPacks().filter(id => !packIsLocal(id)); return ids.length ? ids : DEFAULT_PACKS.slice(); }
+// the choice of a room is also the next choice of the local game, as before; the local modes chosen there stay chosen
+function savePacks(ids, local){ LS.set('packs', local ? ids : ids.concat(selectedPacks().filter(packIsLocal))); }
 // ---- boards (maps) the player can use ----
 function mapOwned(id){
   const m = MAPS.find(x => x.id === id);
@@ -941,7 +973,7 @@ function buildNakhiAsk(q){
 }
 // LOCAL-SETUP-B: handmade pictures for the modes (in place of the emoji on a portrait phone); the emoji comes back if a picture fails to load
 const MODE_ART_IDS = ['general','proverbs','idioms','food','places','figures','movies','sports','animals','nowruz','yalda','kids','random','more'];
-const MODE_ART = Object.fromEntries(MODE_ART_IDS.map(id => [id, `assets/persian/icons/modes/${id}.webp`]));
+const MODE_ART = Object.fromEntries(MODE_ART_IDS.map(id => [id, `assets/persian/icons/modes/${id}.webp`]).concat(self.NB_SHOP ? NB_SHOP.packs.map(p => [p.id, p.art]) : []));
 // the modes: all at once as tiles in two columns — «random» first, the player's modes, «more modes» last
 function buildPackCarousel(selected, onToggle, opts){
   const local = !!(opts && opts.local);
@@ -955,7 +987,7 @@ function buildPackCarousel(selected, onToggle, opts){
   }
   box.appendChild(ask);
   const grid = el(`<div class="tg-grid"></div>`);
-  const packs = WORD_PACKS.filter(p => packOwned(p.id));
+  const packs = WORD_PACKS.filter(p => packOwned(p.id) && (local || !p.fresh));
   const tile = (cls, ico, name, sub, label, gold) => {
     const b = el(`<button type="button" class="tg-tile ${cls}"><span class="tg-tile__ico" aria-hidden="true"></span><span class="tg-tile__t"></span>${sub ? '<small></small>' : ''}</button>`);
     const ic = b.querySelector('.tg-tile__ico'); if(ico.startsWith('<')) ic.innerHTML = ico; else ic.textContent = ico;
@@ -973,7 +1005,7 @@ function buildPackCarousel(selected, onToggle, opts){
         const pool = packs.map(p => p.id).sort(() => Math.random() - .5);
         ids = pool.slice(0, Math.random() < .5 ? 1 : 2);
       } while(ids.length === selected.length && ids.every(x => selected.includes(x)));
-      LS.set('packs', ids); sfxSelect(); onToggle(ids);
+      savePacks(ids, local); sfxSelect(); onToggle(ids);
     });
   }
   packs.forEach(p => {
@@ -983,7 +1015,7 @@ function buildPackCarousel(selected, onToggle, opts){
     b.addEventListener('click', () => {
       const ids = on ? selected.filter(x => x !== p.id) : selected.concat(p.id);
       if(!ids.length){ toastHome('حداقل یک مود باید انتخاب باشد'); return; }
-      LS.set('packs', ids); sfxSelect(); onToggle(ids);
+      savePacks(ids, local); sfxSelect(); onToggle(ids);
     });
   });
   if(WORD_PACKS.some(p => !packOwned(p.id))) tile('tg-tile--more', '🛍️', 'مودهای بیشتر', '', '', MODE_ART.more).addEventListener('click', () => openShopFrom('pack'));
@@ -1042,7 +1074,7 @@ function buildPackPicker(selected, onToggle, opts){
   const box = el(`<div class="pk-pick"></div>`);
   const total = wordsForPacks(selected).length;
   const grid = el(`<div class="pk-grid"></div>`);
-  WORD_PACKS.filter(p => packOwned(p.id)).forEach(p => {
+  WORD_PACKS.filter(p => packOwned(p.id) && !p.fresh).forEach(p => {      // only the online rooms use this picker
     const owned = true, on = selected.includes(p.id);
     const b = el(`<button type="button" class="pk-chip ${on ? 'is-on' : ''} ${owned ? '' : 'is-locked'}" aria-pressed="${on}"><span class="pk-chip__ico" aria-hidden="true"></span><span class="pk-chip__name"></span><small></small>${packIsFresh(p) ? '<i class="pk-new">تازه</i>' : ''}</button>`);
     b.querySelector('.pk-chip__ico').textContent = owned ? p.icon : '🔒';
@@ -1052,7 +1084,7 @@ function buildPackPicker(selected, onToggle, opts){
       if(opts.readOnly) return;
       let ids = on ? selected.filter(x => x !== p.id) : selected.concat(p.id);
       if(!ids.length){ toastHome('حداقل یک پک باید انتخاب باشد'); return; }
-      LS.set('packs', ids);
+      savePacks(ids);
       onToggle(ids);
     });
     grid.appendChild(b);
@@ -1077,7 +1109,7 @@ const PROFILE_BADGES = [
   ['🏁','اولین بازی کامل', p => p.stats.games >= 1],
   ['🧭','۱۰ بازی کامل',    p => p.stats.games >= 10],
 ];
-function keepIds(p){ return [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => typeof id === 'string' && id.length <= 24 && !SHOP_ITEMS.some(i => i.id === id)).slice(0, 40); }
+function keepIds(p){ return [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => typeof id === 'string' && id.length <= 24 && !SHOP_ITEMS.some(i => i.id === id) && !(self.NB_SHOP && NB_SHOP.isMark(id))).slice(0, 40); }
 // Receipts of the local game's coins: { game id: last turn paid }. They sit in the profile so that one write
 // stores the coins and their receipt together; only the newest few games are kept.
 const PAID_GAMES = 4, WON_TURN = 1e6;      // the end-of-game prize closes the game: nothing after it is paid
@@ -1095,6 +1127,10 @@ function loadProfile(){
   if(p.scene === 'sc_fill' && !p.sceneV && !LS.get('sceneArch', false)){ p.scene = 'sc_arch'; p.sceneV = 2; LS.set('profile', p); }
   if(!LS.get('sceneArch', false)) LS.set('sceneArch', true);
   const s = p.stats || {};
+  // the things of SHOP-168 are stored as short marks (see js/shopdata.js)
+  let owned = [].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []);
+  if(self.NB_SHOP) owned = NB_SHOP.unfold(owned);
+  owned = [...new Set(owned)].filter(id => SHOP_ITEMS.some(i => i.id === id));
   return {
     sceneV: 2,
     paid: paidTurns(p.paid),
@@ -1103,11 +1139,11 @@ function loadProfile(){
     avatar: (AVATARS.includes(p.avatar) || SHOP_ITEMS.some(i => i.kind === 'avatar' && i.value === p.avatar)) ? p.avatar : '',
     photo: validPhoto(p.photo) ? p.photo : '',
     coins: p.coins === undefined ? 50 : Math.max(0, p.coins|0),       // a welcome gift of 50 for new players
-    owned: [...new Set([].concat(Array.isArray(p.owned) ? p.owned : [], Array.isArray(p.keep) ? p.keep : []))].filter(id => SHOP_ITEMS.some(i => i.id === id)),
+    owned,
     frame: typeof p.frame === 'string' ? p.frame : '',
     confetti: typeof p.confetti === 'string' ? p.confetti : '',
-    scene: sceneIdOf(p),
-    wheel: wheelIdOf(p),
+    scene: sceneIdOf({ scene: p.scene, owned }),
+    wheel: wheelIdOf({ wheel: p.wheel, owned }),
     stats: { games: s.games|0, rounds: s.rounds|0, correct: s.correct|0, skip: s.skip|0, best: s.best|0, cells: s.cells|0 },
     ...sanitizeLook(p)
   };
@@ -1130,8 +1166,10 @@ function sanitizeLook(p){
 }
 function ringColor(p){
   const it = SHOP_ITEMS.find(i => i.id === p.frame && p.owned.includes(i.id));
-  return it ? it.value : NBAvatar.RING[p.ring][0];
+  return it && !it.art ? it.value : NBAvatar.RING[p.ring][0];
 }
+// a frame of the shop that is a picture around the face
+function picFrame(p){ return SHOP_ITEMS.find(i => i.id === p.frame && i.kind === 'frame' && i.art && p.owned.includes(i.id)) || null; }
 // the player's own photo: a small square JPEG kept in the profile (on this phone and in their own account only)
 const PHOTO_MAX = 60000;
 function validPhoto(v){ return typeof v === 'string' && v.length < PHOTO_MAX && (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v) || /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[A-Za-z0-9._~\/=?&%-]{1,400}$/.test(v)); }
@@ -1153,7 +1191,12 @@ function photoFromFile(file){
     img.src = url;
   });
 }
-function avatarMarkup(p){ if(p.photo) return `<img class="av-photo" src="${p.photo}" alt="">`; return p.avatar ? `<span class="av-emoji">${p.avatar}</span>` : NBAvatar.svg(p.look); }
+function avatarFace(p){
+  if(p.photo) return `<img class="av-photo" src="${p.photo}" alt="">`;
+  if(PIC_AV.has(p.avatar)) return `<img class="av-pic" src="${PIC_AV.get(p.avatar).art}" alt="">`;
+  return p.avatar ? `<span class="av-emoji">${p.avatar}</span>` : NBAvatar.svg(p.look);
+}
+function avatarMarkup(p){ const f = picFrame(p); return f ? `<span class="av-fr"><span class="av-fr__f">${avatarFace(p)}</span><img src="${f.art}" alt=""></span>` : avatarFace(p); }
 function sceneIdOf(p){
   const it = SHOP_ITEMS.find(i => i.kind === 'scene' && i.id === p.scene);
   const owned = Array.isArray(p.owned) && it && p.owned.includes(it.id);
@@ -1166,15 +1209,18 @@ function wheelIdOf(p){
 }
 // a painted scene is a layer over «تایمر بزرگ»: where the layer does not apply (online, landscape, wide screens) that look stays
 const SKINS = { arch:'c' };
+if(self.NB_SHOP) NB_SHOP.items.forEach(i => { if(i.kind === 'scene') SKINS[i.value] = 'c'; });      // the same scene with another card
+function cardArt(){ const it = SHOP_ITEMS.find(i => i.kind === 'scene' && i.value === sceneValue()); return it && it.art ? it : null; }
 function sceneValue(){ const it = SHOP_ITEMS.find(i => i.id === loadProfile().scene); return it ? it.value : 'arch'; }
 function sceneName(){ const v = sceneValue(); return SKINS[v] ? 'fill' : v; }
 function skinOn(){ return !!SKINS[sceneValue()]; }
 function skinShown(){ return skinOn() && matchMedia('(max-width:600px) and (orientation:portrait)').matches; }
 function frameStyle(p){
+  if(picFrame(p)) return 'border-color:transparent; background:none; overflow:visible;';
   const c = ringColor(p);
   return `border-color:${c}; box-shadow:0 0 0 3px ${c}55, 0 8px 20px rgba(0,0,0,.35);`;
 }
-function saveProfile(p){ const ok = LS.set('profile', p); if(typeof accountTouch === 'function') accountTouch(); return ok; }
+function saveProfile(p){ const ok = LS.set('profile', self.NB_SHOP ? { ...p, owned: NB_SHOP.fold(p.owned) } : p); if(typeof accountTouch === 'function') accountTouch(); return ok; }
 // ---- paying a turn of the local game, once ----
 // A turn's coins and stats first wait in state.due, saved inside the game (see saveLocalGame). settleDue moves them
 // to the profile with the receipt. Closing the app between the two writes neither loses nor repeats a payment.
@@ -2560,7 +2606,7 @@ function renderOnlineLobby(){
   }
 
   // ---- host / guest actions ----
-  const roomPacks = Array.isArray(room.packs) && room.packs.length ? room.packs : selectedPacks();
+  const roomPacks = Array.isArray(room.packs) && room.packs.length ? room.packs : onlinePacks();
   if(online.isHost){
     if(show(1) && teams.length < 10){
       const addTeamBtn = el(`<button class="setup-addteam">+ افزودن تیم</button>`);
@@ -2640,7 +2686,7 @@ function startOnlineGame(){
     currentTeamId: teams[0].id,
     currentCardIdx: 0,
     wordSeed: Math.floor(Math.random() * 2147483646) + 1,
-    packs: (online.room && Array.isArray(online.room.packs) && online.room.packs.length) ? online.room.packs : selectedPacks(),
+    packs: (online.room && Array.isArray(online.room.packs) && online.room.packs.length) ? online.room.packs : onlinePacks(),
     mapId: (online.room && online.room.mapId) || selectedMapId(),
     roundEndAt: null,
     correctCount: 0,
@@ -3418,6 +3464,41 @@ function renderSettings(){
 
 // ---------------- SHOP SCREEN ----------------
 let shopTab = 'pack';
+// buying and using, the same for both views of the shop. The profile is written in one go: coins and the thing together, or neither.
+function shopUsing(it, p){ return (it.kind === 'avatar' && p.avatar === it.value) || (it.kind === 'frame' && p.frame === it.id) || (it.kind === 'confetti' && p.confetti === it.id) || (it.kind === 'scene' && p.scene === it.id) || (it.kind === 'wheel' && p.wheel === it.id) || (it.kind === 'map' && selectedMapId() === it.value); }
+function shopBuy(it){
+  const q = loadProfile();
+  if(!SHOP_ITEMS.includes(it) || it.free || q.owned.includes(it.id)) return 'own';
+  if(q.coins < it.price) return 'few';
+  const packs = it.kind === 'pack' ? selectedPacks() : null;
+  q.coins -= it.price; q.owned.push(it.id);
+  if(['frame', 'scene', 'wheel', 'confetti'].includes(it.kind)) q[it.kind] = it.id; else if(it.kind === 'avatar') q.avatar = it.value;
+  if(!saveProfile(q)) return 'full';
+  if(it.kind === 'map'){ LS.set('mapId', it.value); setActiveMap(it.value); }
+  if(packs && !packs.includes(it.value)) LS.set('packs', packs.concat(it.value));
+  warmShop([it]);
+  return 'ok';
+}
+function shopUse(it, noPhoto){
+  const q = loadProfile(), on = shopUsing(it, q);
+  if(it.kind === 'map'){ LS.set('mapId', it.value); setActiveMap(it.value); }
+  else if(it.kind === 'avatar'){ q.avatar = it.value; if(noPhoto) q.photo = ''; }
+  else if(it.kind === 'scene' || it.kind === 'wheel') q[it.kind] = it.id;
+  else q[it.kind] = on ? '' : it.id;      // a frame or a celebration can also be taken off
+  return saveProfile(q);
+}
+// the pictures of the player's own things are asked for early, so they are there without internet (the service worker stores them)
+async function warmShop(list){
+  let all = true;
+  for(const u of list.flatMap(i => i.fresh ? [i.art, i.atlas, i.big] : [])) if(u) try{ const r = await fetch(u); await r.blob(); if(!r.ok) all = false; }catch(e){ all = false; }
+  return all;
+}
+// at a start: once for every version and every new purchase
+function warmOwned(){
+  if(!self.NB_SHOP || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+  const own = loadProfile().owned, list = SHOP_ITEMS.filter(i => i.fresh && own.includes(i.id)), key = `${self.NB_VERSION}:${list.length}`;
+  if(list.length && LS.get('shopWarm', '') !== key) warmShop(list).then(ok => { if(ok) LS.set('shopWarm', key); });
+}
 function renderShop(){
   const p = loadProfile();
   const wrap = el(`<div class="setup-page shop"></div>`);
@@ -3440,10 +3521,11 @@ function renderShop(){
   if(!shown.length && (shopTab === 'pack' || shopTab === 'map')) grid.appendChild(el(`<p class="shop-empty">${shopTab === 'pack' ? 'همه‌ی مودها رو داری! 🎉' : 'همه‌ی نقشه‌ها رو داری! 🎉'}</p>`));
   shown.forEach(it => {
     const owned = it.free || p.owned.includes(it.id);
-    const equipped = (it.kind === 'avatar' && p.avatar === it.value) || (it.kind === 'frame' && p.frame === it.id) || (it.kind === 'confetti' && p.confetti === it.id) || (it.kind === 'scene' && p.scene === it.id) || (it.kind === 'wheel' && p.wheel === it.id) || (it.kind === 'map' && selectedMapId() === it.value);
+    const equipped = shopUsing(it, p);
     let preview = '';
-    if(it.kind === 'avatar') preview = `<div class="shop-prev shop-prev--av">${it.value}</div>`;
-    else if(it.kind === 'frame') preview = `<div class="shop-prev shop-prev--av" style="border-color:${it.value}; box-shadow:0 0 0 3px ${it.value}55;">${avatarMarkup(p)}</div>`;
+    if(it.fresh) preview = `<div class="shop-prev shop-prev--pic shop-prev--${it.kind}"><img src="${it.art}" alt="" loading="lazy" decoding="async">${it.kind === 'pack' ? `<small>${faNum(it.words.length)} کلمه</small>` : ''}</div>`;
+    else if(it.kind === 'avatar') preview = `<div class="shop-prev shop-prev--av">${it.value}</div>`;
+    else if(it.kind === 'frame') preview = `<div class="shop-prev shop-prev--av" style="border-color:${it.value}; box-shadow:0 0 0 3px ${it.value}55;">${avatarFace(p)}</div>`;
     else if(it.kind === 'pack'){ const pk = WORD_PACKS.find(x => x.id === it.value); const ws = pk.words || WORD_LIST; preview = `<div class="shop-prev shop-prev--pk">${packIsFresh(pk) ? '<i class="pk-new">تازه</i>' : ''}<b>${pk.icon}</b><small>${faNum(ws.length)} کلمه</small><em>${escHtml(ws[0])} · ${escHtml(ws[3] || '')}</em></div>`; }
     else if(it.kind === 'map'){ const mm = MAPS.find(x => x.id === it.value); preview = `<div class="shop-prev shop-prev--map" style="background-image:url('${mm.preview || mm.lite}')"><small>${escHtml(mm.blurb)}</small></div>`; }
     else if(it.kind === 'wheel') preview = it.id === 'wh_slot' ? `<div class="shop-prev shop-prev--slot"><i>⭐</i><b>وقت اضافه</b></div>` : it.id === 'wh_classic' ? `<div class="shop-prev shop-prev--wh"><span class="wh-classic"></span></div>` : `<div class="shop-prev shop-prev--wh">${NBWheel.svg(it.id, true)}</div>`;
@@ -3459,9 +3541,8 @@ function renderShop(){
         const q = loadProfile();
         if(q.coins < it.price){ toastHome(`برای «${it.name}» ${faNum(it.price - q.coins)} سکه‌ی دیگر لازم داری`); return; }
         if(!confirm(`«${it.name}» را با ${it.price} سکه می‌خری؟`)) return;
-        q.coins -= it.price; q.owned.push(it.id);
-        if(it.kind === 'avatar') q.avatar = it.value; else if(it.kind === 'frame') q.frame = it.id; else if(it.kind === 'scene') q.scene = it.id; else if(it.kind === 'wheel') q.wheel = it.id; else if(it.kind === 'map'){ LS.set('mapId', it.value); setActiveMap(it.value); } else if(it.kind === 'pack'){ const sel = selectedPacks(); if(!sel.includes(it.value)) LS.set('packs', sel.concat(it.value)); } else q.confetti = it.id;
-        saveProfile(q); sfxWin(); render();
+        if(shopBuy(it) === 'full'){ toastHome('حافظه‌ی گوشی اجازه‌ی ذخیره نداد؛ خرید انجام نشد'); return; }
+        sfxWin(); render();
       });
     } else if(it.kind === 'pack'){
       btn.textContent = it.free ? 'رایگان' : 'در اختیار توست ✓';
@@ -3470,14 +3551,7 @@ function renderShop(){
       btn.textContent = equipped ? ((it.kind === 'avatar' || it.kind === 'scene' || it.kind === 'wheel' || it.kind === 'map') ? 'در حال استفاده' : 'برداشتن') : 'استفاده';
       btn.classList.add('is-own');
       btn.addEventListener('click', () => {
-        const q = loadProfile();
-        if(it.kind === 'avatar') q.avatar = it.value;
-        else if(it.kind === 'frame') q.frame = equipped ? '' : it.id;
-        else if(it.kind === 'scene') q.scene = it.id;
-        else if(it.kind === 'wheel') q.wheel = it.id;
-        else if(it.kind === 'map'){ LS.set('mapId', it.value); setActiveMap(it.value); }
-        else q.confetti = equipped ? '' : it.id;
-        saveProfile(q); sfxTap(); render();
+        shopUse(it); sfxTap(); render();
       });
     }
     grid.appendChild(cell);
@@ -3594,7 +3668,7 @@ function buildAvatarEditor(work){
       const ownedAv = SHOP_ITEMS.filter(i => i.kind === 'avatar' && (i.free || p.owned.includes(i.id))).map(i => i.value);
       [...new Set([...AVATARS, ...ownedAv])].forEach(av => {
         const b = el(`<button type="button" class="prof-avs__btn ${av === p.avatar ? 'is-on' : ''}" aria-label="شکلک"></button>`);
-        b.textContent = av;
+        if(PIC_AV.has(av)){ b.appendChild(el(`<img class="av-pic" src="${PIC_AV.get(av).art}" alt="">`)); b.setAttribute('aria-label', PIC_AV.get(av).name); } else b.textContent = av;
         b.addEventListener('click', () => { const q = work.p; q.avatar = av; q.photo = ''; sfxTap(); refresh(); });
         g.appendChild(b);
       });
@@ -4003,7 +4077,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn()) return;      // the page of the teams and the page of modes and board have their own
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4026,6 +4100,7 @@ function handleAppBack(){
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
+  if(svShut()) return true;                // and of the shop
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
@@ -4335,6 +4410,7 @@ function resumeLocalGame(){
     state.due = state.due.concat(cleanDue(g.due));
     state.teams = g.teams;
     setActiveMap(g.mapId || 'iran');
+    if(!state.customDeck) state.wordSource = wordsForPacks(selectedPacks());      // the chosen modes also after the app was closed
     state.currentTeamIdx = Math.min(Math.max(g.currentTeamIdx || 0, 0), g.teams.length - 1);
     if(g.roundDuration >= 10 && g.roundDuration <= 180) state.roundDuration = g.roundDuration;
     state.hasActiveGame = true;
@@ -4606,6 +4682,7 @@ function startPrep(){
   if(prepT || state.timerRunning || state.foulPending || state.roundEnded || state.animating || state.actionPickActive || state.winner) return;
   loadKnitPawns();
   if(!skinShown()){ startTimer(); return; }
+  const own = cardArt(); if(own) new Image().src = own.big;
   ['card-c1', 'card-c2'].forEach(n => { new Image().src = 'assets/persian/scenes/' + n + '.webp'; });
   state.skSheet = null; state.prep = 5; sfxTick(); render();
   prepT = setInterval(() => {
@@ -4647,6 +4724,7 @@ function paintTurnClock(){
 // one width for every word; only the height follows the number of lines (three frames of the same card, none of them stretched)
 function fitCard(card){
   const w = card.querySelector('.play-card__word'); if(!w || !card.isConnected) return;
+  if(card.closest('.sk-pic')) return fitPic(card, w);
   const cs = getComputedStyle(w), base = parseFloat(cs.fontSize), prov = card.classList.contains('is-prov');
   const lines = () => Math.round((w.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) / (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5));
   let n = lines();
@@ -4656,6 +4734,15 @@ function fitCard(card){
     w.style.fontSize = Math.min(base * 1.2, base * card.offsetWidth * .62 / x.measureText(w.textContent).width).toFixed(1) + 'px'; w.style.whiteSpace = 'nowrap';
   }
   card.classList.toggle('is-l1', n <= 1); card.classList.toggle('is-l2', n === 2);
+}
+// a card of the shop has one height; the word takes the largest size that stays on its sign: one line, else two, else three
+function fitPic(card, w){
+  const W = card.offsetWidth, h = W * .25, set = f => { w.style.fontSize = f + 'px'; };
+  w.style.whiteSpace = 'nowrap'; let f = Math.min(76, W * .19); set(f);
+  while(f > 24 && (w.scrollWidth > w.clientWidth + 1 || w.offsetHeight > h * 1.25)) set(--f);
+  if(w.scrollWidth <= w.clientWidth + 1 && f > 24) return;
+  w.style.whiteSpace = 'normal'; f = Math.min(40, W * .1); set(f);
+  while(f > 13 && (w.scrollWidth > w.clientWidth + 1 || w.offsetHeight > h)) set(f -= .5);
 }
 // an answered card leaves to its side (up and right: guessed, down and left: passed) and the next one appears in the middle.
 // Only a picture of the old card moves: the count, the clock and the next word are settled before it starts.
@@ -4700,6 +4787,7 @@ function dressTurn(wrap, timerView, x){
 }
 function dressBoard(wrap, header, timerView, x){
   wrap.classList.add('sk', 'sk-' + SKINS[sceneValue()], state.foulPending ? 'is-foul' : state.timerRunning ? 'is-run' : 'is-idle');
+  const own = cardArt(); if(own){ wrap.classList.add('sk-pic'); if(own.light) wrap.classList.add('sk-lt'); if(own.narrow) wrap.classList.add('sk-nar'); wrap.style.setProperty('--pic', `url("${new URL(own.big, document.baseURI)}")`); }
   header.appendChild(el(`<button class="sk-ico sk-info" aria-label="تیم‌ها، امتیازها و انتخاب بازیکن"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg></button>`));
   header.appendChild(el(`<button class="sk-ico sk-exit" aria-label="بازگشت به خانه"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.5 4.5 12 11 18.5"/></svg></button>`));
   header.querySelector('.sk-info').addEventListener('click', () => { stopPrep(); state.skSheet = 'info'; render(); });
@@ -6071,5 +6159,6 @@ document.addEventListener('keydown', (e) => {
 
 render();
 installBackHandler();
+setTimeout(warmOwned, 6000);
 try {
 } catch(e){}
