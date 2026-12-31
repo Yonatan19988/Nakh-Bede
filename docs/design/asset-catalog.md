@@ -463,6 +463,19 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/shop/view-14.webp` | Landscape, only to look at: «همدان», CL-0225, v220 (410×280) | 25 KB | js/shopdata.js |
 | `assets/persian/shop/view-15.webp` | Landscape, only to look at: «کوه‌های رنگی هرمز», CL-0225, v220 (410×280) | 25 KB | js/shopdata.js |
 | `assets/persian/shop/view-16.webp` | Landscape, only to look at: «ترکمن‌صحرا», CL-0225, v220 (410×280) | 33 KB | js/shopdata.js |
+| `assets/persian/friends/badge-blue.webp` | Friends page, piece «badge-blue», CL-0219, v221 (116×120) | 8 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/badge-green.webp` | Friends page, piece «badge-green», CL-0219, v221 (116×120) | 8 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/badge-plum.webp` | Friends page, piece «badge-plum», CL-0219, v221 (116×120) | 8 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/badge-red.webp` | Friends page, piece «badge-red», CL-0219, v221 (116×120) | 8 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/badge-teal.webp` | Friends page, piece «badge-teal», CL-0219, v221 (116×120) | 8 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/corner-l.webp` | Friends page, piece «corner-l», CL-0219, v221 (125×74) | 6 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/corner-r.webp` | Friends page, piece «corner-r», CL-0219, v221 (124×74) | 6 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/count.webp` | Friends page, piece «count», CL-0219, v221 (164×59) | 5 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/hero.webp` | Friends page, piece «hero», CL-0219, v221 (624×395) | 112 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/panel.webp` | Friends page, piece «panel», CL-0219, v221 (622×407) | 46 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/rowline.webp` | Friends page, piece «rowline», CL-0219, v221 (180×11) | 1 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/share.webp` | Friends page, piece «share», CL-0219, v221 (616×137) | 35 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/friends/trash.webp` | Friends page, piece «trash», CL-0219, v221 (75×75) | 3 KB | js/friendsview.js, css/styles.css, sw.js |
 
 ## Drawn in code
 

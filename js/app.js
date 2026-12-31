@@ -76,6 +76,7 @@ const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null |
 // an old stored page (a weak connection right after an update) does not load js/setupview.js yet: the two former steps are used then
 if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.suPreload = () => false;
 if(!self.svOn) self.svOn = self.svShut = self.svMount = self.svHold = () => false;      // and for js/shopview.js
+if(!self.fvOn) self.fvOn = self.fvShut = self.fvMount = self.fvHold = () => false;      // and for js/friendsview.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -627,7 +628,7 @@ function render(){
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
   document.body.classList.toggle('tv-mode', tvOn());
-  document.body.classList.toggle('sv-mode', svOn());
+  document.body.classList.toggle('sv-mode', svOn() || fvOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -638,7 +639,7 @@ function render(){
   const playScreen = state.screen === 'board' || state.screen === 'online-board';
   document.body.classList.toggle('play-mode', playScreen);
   document.documentElement.classList.toggle('play-mode', playScreen);
-  svHold();
+  svHold(); fvHold();
   app.innerHTML = '';
   app.appendChild(renderBrand());
   if(state.screen === 'welcome'){
@@ -657,7 +658,7 @@ function render(){
   } else if(state.screen === 'shop'){
     app.appendChild(svOn() ? svBuild() : renderShop());
   } else if(state.screen === 'friends'){
-    app.appendChild(renderFriends());
+    app.appendChild(fvOn() ? fvBuild() : renderFriends());
   } else if(state.screen === 'cards'){
     app.appendChild(renderCards());
   } else if(state.screen === 'tutorial'){
@@ -687,7 +688,7 @@ function render(){
   } else {
     app.appendChild(renderBoard());
   }
-  svMount();
+  svMount(); fvMount();
   attachBackButton(app);
   playScreenEntrance(app);
   if(keepKey){
@@ -4077,7 +4078,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn()) return;      // the page of the teams and the page of modes and board have their own
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4100,7 +4101,7 @@ function handleAppBack(){
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
-  if(svShut()) return true;                // and of the shop
+  if(svShut() || fvShut()) return true;    // and of the shop and the friends
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
