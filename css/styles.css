@@ -4999,3 +4999,36 @@ body.sv-mode{ background:#01363b } body.sv-mode .hm-bg{ display:none }
 .sv .sv-fr .sv-fc{ position:absolute; inset:21.5%; width:auto; height:auto; border-radius:50%; overflow:hidden; display:grid; place-items:center; line-height:1; font-size:calc(62*var(--u)) } .sv .sv-fr.sv-old .sv-fc{ inset:18.5%; width:auto; height:auto }
 .sv .sv-fc > svg,.sv .sv-fc > .av-photo,.sv .sv-fc > .av-pic{ width:100%; height:100% }
 @media (prefers-reduced-motion:reduce){ #app.screen-in > .sv{ animation:none!important } }
+
+/* ==== FRIENDS: «دوستان من» (portrait phones); js/friendsview.js. It stands on the shell, sheets and buttons of the shop above; --u is one pixel of the approved page (624 wide) ==== */
+.sv.fv{--u:calc(var(--w)/624)}
+.sv-g.fv-red{color:#fff6e6}.sv-g.fv-red::before{filter:hue-rotate(-42deg) saturate(1.5) brightness(.72)}
+.fv .sv-toast{bottom:auto;top:calc(196*var(--u))}.fv.fv-kb .sv-toast{top:calc(112*var(--u))}
+.fv-msg bdi{display:block;text-align:left}
+.fv .sv-hero{height:calc(343*var(--u))}.fv .sv-hero h1{top:calc(41*var(--u));font-size:calc(61*var(--u));left:0;right:0}
+.fv .sv-back{left:calc(16*var(--u));top:calc(34*var(--u))}
+.fv-count{position:absolute;left:calc(226*var(--u));top:calc(111*var(--u));width:calc(164*var(--u));height:calc(59*var(--u));background:url(../assets/persian/friends/count.webp) center/100% 100%;display:grid;place-items:center;font-weight:900;font-size:max(13px,calc(29*var(--u)));line-height:1;padding-bottom:calc(4*var(--u))}
+.fv-panel{position:relative;z-index:3;flex:0 1 auto;min-height:0;margin:0 calc(1*var(--u));display:flex;padding:calc(45*var(--u)) calc(44*var(--u)) calc(40*var(--u)) calc(44*var(--u))}
+.fv-panel::before{content:"";position:absolute;z-index:-2;left:calc(16*var(--u));right:calc(16*var(--u));top:calc(18*var(--u));bottom:calc(22*var(--u));border-radius:calc(48*var(--u));background:url(../assets/persian/shop/ui/cream.webp) 0 0/calc(240*var(--u))}
+.fv-panel::after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid transparent;border-image:url(../assets/persian/friends/panel.webp) 152 110 148 110/calc(152*var(--u)) calc(110*var(--u)) calc(148*var(--u)) calc(110*var(--u)) round stretch;border-image-repeat:stretch round;z-index:-1}
+.fv-rows{flex:1;min-width:0;margin:0 calc(-2*var(--u))}.fv-fr{position:relative;height:max(52px,calc(107*var(--u)));display:flex;align-items:center;gap:calc(20*var(--u));padding:0 calc(10*var(--u)) 0 calc(14*var(--u))}
+.fv-fr+.fv-fr::before{content:"";position:absolute;top:-3px;left:0;right:0;height:calc(11*var(--u));background:url(../assets/persian/friends/rowline.webp) 0 0/calc(180*var(--u)) 100% repeat-x}
+.fv-bd{flex:none;width:calc(116*var(--u));height:calc(120*var(--u));margin:0 calc(-2*var(--u)) 0 0;max-height:62px;max-width:60px;min-width:0;background-size:100% 100%;display:grid;place-items:center;font-weight:900;color:#fff3da;font-size:min(32px,calc(50*var(--u)));line-height:1;padding-bottom:calc(20*var(--u));text-shadow:0 2px 2px rgba(0,0,0,.45)}
+.fv-nm{flex:1;min-width:0;font-weight:900;font-size:clamp(20px,calc(49*var(--u)),34px);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1f0b03}.fv-nm.fv-l{font-size:clamp(16px,calc(36*var(--u)),25px)}
+.fv-del{position:relative;flex:none;width:calc(75*var(--u));height:calc(75*var(--u));min-width:42px;min-height:42px;background:url(../assets/persian/friends/trash.webp) center/100% 100%}
+.fv-add{position:relative;z-index:3;flex:none;display:flex;margin:calc(8*var(--u)) calc(12*var(--u)) 0 calc(14*var(--u));gap:calc(1*var(--u))}
+.fv-inp{flex:1;margin:0;min-width:0;height:max(50px,calc(101*var(--u)));background:url(../assets/persian/shop/ui/input.webp) center/100% 100%;display:flex}.fv-inp input,.fv-inp input:focus{border:0;border-radius:0;background:none;box-shadow:none;color:#2a1206}.fv-inp:focus-within{outline:3px solid #ffe08a;outline-offset:2px;border-radius:14px}.fv-inp input:focus-visible{outline:none}.fv-inp input{width:100%;height:100%;padding:0 calc(38*var(--u)) calc(5*var(--u));font-size:max(16px,calc(35*var(--u)));font-weight:800;user-select:text;-webkit-user-select:text}.fv-inp input::placeholder{color:#74563c;opacity:1}
+.fv-addb{flex:none;width:calc(191*var(--u));height:max(50px,calc(101*var(--u)));background:url(../assets/persian/shop/ui/add.webp) center/100% 100%;font-weight:900;font-size:max(16px,calc(39*var(--u)));padding-bottom:calc(5*var(--u))}
+.fv-share{position:relative;z-index:3;flex:none;align-self:center;width:calc(616*var(--u));height:calc(137*var(--u));margin-top:calc(1*var(--u));background:url(../assets/persian/friends/share.webp) center/100% 100%;color:#fff3da;font-weight:900;font-size:calc(43*var(--u));white-space:nowrap;text-shadow:0 2px 2px rgba(0,20,24,.7)}.fv-share span{position:absolute;left:calc(92*var(--u));right:calc(166*var(--u));top:calc(33*var(--u));line-height:1.4;text-align:center}
+.fv-foot{flex:1 1 0;position:relative;min-height:calc(6px + env(safe-area-inset-bottom,0px))}.fv-foot i{position:absolute;bottom:0;width:calc(125*var(--u));height:calc(74*var(--u));background-size:100% 100%}
+.fv-foot i:first-child{left:0;background-image:url(../assets/persian/friends/corner-l.webp)}.fv-foot i:last-child{right:0;background-image:url(../assets/persian/friends/corner-r.webp)}
+.fv-none{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:18px 14px;min-height:calc(330*var(--u))}.fv-none b{font-size:19px;font-weight:900}.fv-none small{font-size:14px;line-height:1.9;font-weight:600;color:#5a351a;max-width:30ch}.fv-none .fv-bd{margin:0 0 6px}
+.fv-msg{border:1.5px dashed #a5733c;border-radius:14px;padding:10px;font-size:13.5px;line-height:1.9;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.fv-kb .sv-hero{height:calc(118*var(--u))}.fv-kb .sv-hero .sv-bg{clip-path:inset(0 0 60% 0)}.fv-kb .fv-count{left:auto;right:calc(18*var(--u));top:calc(40*var(--u))}.fv-kb .sv-hero h1{font-size:calc(44*var(--u))}.fv-kb .fv-share,.fv-kb .fv-foot{display:none}.fv-kb .fv-panel{flex:1 1 0}.fv-kb .fv-add{margin-bottom:6px}
+.fv-count::before,.fv-count::after{content:"";position:absolute;top:calc(8*var(--u));width:calc(50*var(--u));height:calc(32*var(--u));background:url(../assets/persian/shop/ui/sp-l.webp) center/100% 100%;right:100%;margin-right:calc(-9*var(--u))}.fv-count::after{background-image:url(../assets/persian/shop/ui/sp-r.webp);right:auto;left:100%;margin:0 0 0 calc(-9*var(--u))}.fv-kb .fv-count::before,.fv-kb .fv-count::after{display:none}
+@media (max-height:700px){.fv-none .fv-bd{display:none}.fv-none{padding:6px 4px;gap:3px;min-height:0}.fv-none b{font-size:17px}.fv-none small{font-size:13px;line-height:1.75;max-width:none}}
+.fv-bd.fv-teal{background-image:url(../assets/persian/friends/badge-teal.webp)}
+.fv-bd.fv-red{background-image:url(../assets/persian/friends/badge-red.webp)}
+.fv-bd.fv-plum{background-image:url(../assets/persian/friends/badge-plum.webp)}
+.fv-bd.fv-green{background-image:url(../assets/persian/friends/badge-green.webp)}
+.fv-bd.fv-blue{background-image:url(../assets/persian/friends/badge-blue.webp)}
