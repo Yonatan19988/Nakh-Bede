@@ -77,6 +77,7 @@ const LITE_MAP = (() => { const v = LS.get('liteMap', null); return v === null |
 if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.suPreload = () => false;
 if(!self.svOn) self.svOn = self.svShut = self.svMount = self.svHold = () => false;      // and for js/shopview.js
 if(!self.fvOn) self.fvOn = self.fvShut = self.fvMount = self.fvHold = () => false;      // and for js/friendsview.js
+if(!self.rvOn) self.rvOn = self.rvShut = self.rvMount = self.rvSame = self.rvAskLeave = self.rvNet = () => false;      // and for js/roomview.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -145,12 +146,13 @@ function genRoomCode(){
   for(let i=0;i<5;i++) s += chars[Math.floor(Math.random()*chars.length)];
   return s;
 }
-function fbReadyOrWarn(){
+// say: where the message is shown; without it, the phone's own box
+function fbReadyOrWarn(say = alert){
   if(window.__fbReady && window.FB && window.FB.uid) return true;
   if(window.__fbAuthError){
-    alert('ورود به سرور ناموفق بود. لطفاً اتصال اینترنت را بررسی کنید و صفحه را دوباره باز کنید.');
+    say('ورود به سرور ناموفق بود. لطفاً اتصال اینترنت را بررسی کنید و صفحه را دوباره باز کنید.');
   } else {
-    alert('اتصال به سرور هنوز آماده نیست، چند ثانیه صبر کنید.');
+    say('اتصال به سرور هنوز آماده نیست، چند ثانیه صبر کنید.');
   }
   return false;
 }
@@ -194,6 +196,8 @@ function armPresence(){
   if(presenceUnsub){ presenceUnsub(); presenceUnsub = null; }
   const connRef = window.FB.ref(window.FB.db, '.info/connected');
   presenceUnsub = window.FB.onValue(connRef, (snap) => {
+    online.linked = snap.val() === true;
+    rvNet();
     if(snap.val() !== true) return;
     if(!online.roomCode || !online.playerId) return;
     const meRef = window.FB.ref(window.FB.db, `rooms/${online.roomCode}/players/${online.playerId}`);
@@ -212,7 +216,7 @@ function genPlayerId(){
 // teams, newcomers are put on the smaller one, and the game starts by itself once four have joined.
 function onlineCreateRoom(playerName, opts){
   opts = opts || {};
-  if(!fbReadyOrWarn()) return Promise.resolve(false);
+  if(!fbReadyOrWarn(opts.say)) return Promise.resolve(false);
   const code = genRoomCode();
   const playerId = window.FB.uid;
   const pub = !!opts.public, mode = opts.mode === 'text' ? 'text' : 'voice';
@@ -245,7 +249,7 @@ function onlineCreateRoom(playerName, opts){
     state.screen = 'online-lobby';
     render();
     return true;
-  }).catch(err => { online.roomCode = null; alert(fbErrorText(err)); return false; });
+  }).catch(err => { online.roomCode = null; (opts.say || alert)(fbErrorText(err)); return false; });
 }
 
 // the team with the fewest players (for strangers who join a public room)
@@ -269,17 +273,18 @@ function setRoomLock(on){ if(online.isHost) window.FB.update(fbRoomRef(), roomLo
 
 function onlineJoinRoom(code, playerName, restoreTeamId, opts){
   opts = opts || {};
-  if(!fbReadyOrWarn()) return Promise.resolve(false);
+  const say = opts.say || alert;
+  if(!fbReadyOrWarn(opts.say)) return Promise.resolve(false);
   code = code.trim().toUpperCase();
-  if(!code){ if(!opts.silent) alert('کد اتاق رو وارد کن'); return Promise.resolve(false); }
+  if(!code){ if(!opts.silent) say('کد اتاق رو وارد کن'); return Promise.resolve(false); }
   const roomRef = window.FB.ref(window.FB.db, 'rooms/'+code);
   return window.FB.get(roomRef).then(snap => {
-    if(!snap.exists()){ if(!opts.silent) alert('اتاقی با این کد پیدا نشد'); return false; }
+    if(!snap.exists()){ if(!opts.silent) say('اتاقی با این کد پیدا نشد'); return false; }
     const rv = snap.val() || {};
     if(opts.requireLobby && rv.phase !== 'lobby') return false;
     if(opts.maxPlayers && Object.keys(rv.players || {}).length >= opts.maxPlayers) return false;
     const playerId = window.FB.uid;
-    if(rv.locked && !(rv.allowed && rv.allowed[playerId])){ if(!opts.silent) alert('این اتاق قفل شده و بازیکن جدید نمی‌پذیره'); return false; }
+    if(rv.locked && !(rv.allowed && rv.allowed[playerId])){ if(!opts.silent) say('این اتاق قفل شده و بازیکن جدید نمی‌پذیره'); return false; }
     const teamId = restoreTeamId || (rv.public ? smallestTeamId(rv) : null);
     online.lastTeamId = teamId || null;
     online.roomCode = code;
@@ -296,7 +301,7 @@ function onlineJoinRoom(code, playerName, restoreTeamId, opts){
       render();
       return true;
     });
-  }).catch(err => { online.roomCode = null; if(!opts.silent) alert(fbErrorText(err)); return false; });
+  }).catch(err => { online.roomCode = null; if(!opts.silent) say(fbErrorText(err)); return false; });
 }
 
 // ---- public rooms: the list strangers are matched from ----
@@ -401,10 +406,10 @@ function savedRoom(){
   if(!r || !r.code || Date.now() - (r.at || 0) > 6 * 3600 * 1000) return null;
   return r;
 }
-function rejoinSavedRoom(){
+function rejoinSavedRoom(say){
   const r = savedRoom();
   if(!r){ LS.del('room'); render(); return; }
-  onlineJoinRoom(r.code, r.name, r.teamId).then(() => {
+  onlineJoinRoom(r.code, r.name, r.teamId, { say }).then(() => {
     // the room is gone: stop offering it
     if(state.screen !== 'online-lobby' && state.screen !== 'online-board'){ LS.del('room'); render(); }
   });
@@ -617,6 +622,7 @@ function render(){
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
   if(state.wheelTimer && (state.screen === 'board' || state.screen === 'online-board')) return;
+  if(rvSame()) return;      // the open page of the room or its forms is brought up to date in place
   const app = document.getElementById('app');
   // a text field that is being typed in survives the rebuild (online chat, call link)
   const ae = document.activeElement;
@@ -628,7 +634,7 @@ function render(){
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
   document.body.classList.toggle('tv-mode', tvOn());
-  document.body.classList.toggle('sv-mode', svOn() || fvOn());
+  document.body.classList.toggle('sv-mode', svOn() || fvOn() || rvOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -668,11 +674,11 @@ function render(){
     suMount(); tvMount();
     requestAnimationFrame(hmBgMount);
   } else if(state.screen === 'online-home'){
-    app.appendChild(renderOnlineHome());
+    app.appendChild(rvOn() ? rvBuild() : renderOnlineHome());
   } else if(state.screen === 'online-create'){
-    app.appendChild(renderOnlineCreate());
+    app.appendChild(rvOn() ? rvBuild() : renderOnlineCreate());
   } else if(state.screen === 'online-join'){
-    app.appendChild(renderOnlineJoin());
+    app.appendChild(rvOn() ? rvBuild() : renderOnlineJoin());
   } else if(state.screen === 'online-quick'){
     app.appendChild(renderOnlineQuick());
   } else if(state.screen === 'daily'){
@@ -682,13 +688,13 @@ function render(){
   } else if(state.screen === 'nakhchin'){
     app.appendChild(renderNakhchin());
   } else if(state.screen === 'online-lobby'){
-    app.appendChild(renderOnlineLobby());
+    app.appendChild(rvOn() ? rvBuild() : renderOnlineLobby());
   } else if(state.screen === 'online-board'){
     app.appendChild(renderOnlineBoard());
   } else {
     app.appendChild(renderBoard());
   }
-  svMount(); fvMount();
+  svMount(); fvMount(); rvMount();
   attachBackButton(app);
   playScreenEntrance(app);
   if(keepKey){
@@ -2303,7 +2309,7 @@ function renderOnlineHome(){
   if(sr){
     const back = el(`<button class="team-card__add room-rejoin"></button>`);
     back.textContent = `بازگشت به اتاق ${sr.code}`;
-    back.addEventListener('click', rejoinSavedRoom);
+    back.addEventListener('click', () => rejoinSavedRoom());
     wrap.appendChild(back);
   }
   return wrap;
@@ -2483,6 +2489,15 @@ function renderOnlineQuick(){
   return wrap;
 }
 
+// the host's steps of a friends' room, used by both of its pages
+function addRoomTeam(){
+  const n = onlineTeamsArray().length;
+  if(n < 10) window.FB.update(fbRoomRef(`teams/t${n + 1}`), { name: 'تیم ' + (n + 1), color: TEAM_COLORS[n % TEAM_COLORS.length], position: 0, score: 0, describerIdx: 0 });
+}
+function goRoomStep(n){
+  const locks = n === 2 && (online.room.lobbyStep | 0) <= 1;      // going on from the teams closes the room
+  window.FB.update(fbRoomRef(), Object.assign({ lobbyStep: n }, locks ? roomLockPayload(true) : {}));
+}
 function renderOnlineLobby(){
   const wrap = el(`<div class="setup-page lobby"></div>`);
   wrap.appendChild(el(`<div class="setup-head"><div class="setup-brand setup-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div></div>`));
@@ -2612,10 +2627,7 @@ function renderOnlineLobby(){
     if(show(1) && teams.length < 10){
       const addTeamBtn = el(`<button class="setup-addteam">+ افزودن تیم</button>`);
       addTeamBtn.addEventListener('click', () => {
-        const n = teams.length;
-        if(n >= 10) return;
-        const tid = 't' + (n+1);
-        window.FB.update(fbRoomRef(`teams/${tid}`), {name: 'تیم '+(n+1), color: TEAM_COLORS[n % TEAM_COLORS.length], position:0, score:0, describerIdx:0});
+        addRoomTeam();
       });
       wrap.appendChild(addTeamBtn);
     }
@@ -2642,14 +2654,13 @@ function renderOnlineLobby(){
       }
     }
     if(wiz){
-      const go = (n, extra) => window.FB.update(fbRoomRef(), Object.assign({ lobbyStep: n }, extra || {}));
       if(step === 1){
-        wrap.appendChild(buildSetupNav({ label: 'تایید و ادامه', disabled: readyTeams.length < 2, onNext: () => go(2, roomLockPayload(true)) }));
+        wrap.appendChild(buildSetupNav({ label: 'تایید و ادامه', disabled: readyTeams.length < 2, onNext: () => goRoomStep(2) }));
         if(readyTeams.length < 2) wrap.appendChild(el(`<div class="setup-note">حداقل ۲ تیم با عضو لازمه</div>`));
       } else if(step === 2){
-        wrap.appendChild(buildSetupNav({ onPrev: () => go(1), label: 'ادامه', onNext: () => go(3) }));
+        wrap.appendChild(buildSetupNav({ onPrev: () => goRoomStep(1), label: 'ادامه', onNext: () => goRoomStep(3) }));
       } else {
-        wrap.appendChild(buildSetupNav({ onPrev: () => go(2), label: 'شروع بازی برای همه', start: true, disabled: readyTeams.length < 2, onNext: () => startOnlineGame() }));
+        wrap.appendChild(buildSetupNav({ onPrev: () => goRoomStep(2), label: 'شروع بازی برای همه', start: true, disabled: readyTeams.length < 2, onNext: () => startOnlineGame() }));
       }
     } else {
       const startBtn = el(`<button class="setup-start"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5 19 12 8 18.5 Z"/></svg><span>شروع بازی برای همه</span></button>`);
@@ -4078,7 +4089,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn()) return;      // the page of the teams and the page of modes and board have their own
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4101,7 +4112,7 @@ function handleAppBack(){
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
-  if(svShut() || fvShut()) return true;    // and of the shop and the friends
+  if(svShut() || fvShut() || rvShut()) return true;    // and of the shop, the friends and the room
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
@@ -4145,7 +4156,7 @@ function goBack(){
     state.screen = 'home';
     render();
   } else if(s === 'online-lobby'){
-    onlineLeaveRoom();
+    if(!rvAskLeave()) onlineLeaveRoom();      // the page of portrait phones asks the host first
   } else if(s === 'online-board'){
     if(confirm('با خروج، بازی برای بقیه هم ادامه پیدا می‌کنه ولی تو دیگه توش نیستی. مطمئنی؟')){
       onlineLeaveRoom();
