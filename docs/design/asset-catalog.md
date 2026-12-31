@@ -476,6 +476,30 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/friends/rowline.webp` | Friends page, piece «rowline», CL-0219, v221 (180×11) | 1 KB | js/friendsview.js, css/styles.css, sw.js |
 | `assets/persian/friends/share.webp` | Friends page, piece «share», CL-0219, v221 (616×137) | 35 KB | js/friendsview.js, css/styles.css, sw.js |
 | `assets/persian/friends/trash.webp` | Friends page, piece «trash», CL-0219, v221 (75×75) | 3 KB | js/friendsview.js, css/styles.css, sw.js |
+| `assets/persian/room/back.webp` | «آنلاین با دوستان» and the waiting room, piece «back», CL-0228, v222 (96×96) | 5 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/chk.webp` | «آنلاین با دوستان» and the waiting room, piece «chk», CL-0228, v222 (50×43) | 2 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/cnt-l.webp` | «آنلاین با دوستان» and the waiting room, piece «cnt-l», CL-0228, v222 (95×55) | 4 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/cnt-r.webp` | «آنلاین با دوستان» and the waiting room, piece «cnt-r», CL-0228, v222 (96×55) | 4 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/cor-l.webp` | «آنلاین با دوستان» and the waiting room, piece «cor-l», CL-0228, v222 (86×64) | 4 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/cor-r.webp` | «آنلاین با دوستان» and the waiting room, piece «cor-r», CL-0228, v222 (86×64) | 4 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/creamy.webp` | «آنلاین با دوستان» and the waiting room, piece «creamy», CL-0228, v222 (240×240) | 16 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/door.webp` | «آنلاین با دوستان» and the waiting room, piece «door», CL-0228, v222 (207×187) | 20 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/gold.webp` | «آنلاین با دوستان» and the waiting room, piece «gold», CL-0228, v222 (240×240) | 24 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/gro-l.webp` | «آنلاین با دوستان» and the waiting room, piece «gro-l», CL-0228, v222 (104×80) | 6 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/gro-r.webp` | «آنلاین با دوستان» and the waiting room, piece «gro-r», CL-0228, v222 (104×80) | 6 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/hero-home.webp` | «آنلاین با دوستان» and the waiting room, piece «hero-home», CL-0228, v222 (624×772) | 174 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/hero-room.webp` | «آنلاین با دوستان» and the waiting room, piece «hero-room», CL-0228, v222 (624×256) | 73 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/nakhi.webp` | «آنلاین با دوستان» and the waiting room, piece «nakhi», CL-0228, v222 (420×412) | 60 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/rib-cloth.webp` | «آنلاین با دوستان» and the waiting room, piece «rib-cloth», CL-0228, v222 (120×120) | 5 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/rib-mask.webp` | «آنلاین با دوستان» and the waiting room, piece «rib-mask», CL-0228, v222 (290×76) | 1 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/rib-rope.webp` | «آنلاین با دوستان» and the waiting room, piece «rib-rope», CL-0228, v222 (290×76) | 9 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/rope.webp` | «آنلاین با دوستان» and the waiting room, piece «rope», CL-0228, v222 (338×198) | 16 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/ropeg.webp` | «آنلاین با دوستان» and the waiting room, piece «ropeg», CL-0228, v222 (338×198) | 17 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/spr-l.webp` | «آنلاین با دوستان» and the waiting room, piece «spr-l», CL-0228, v222 (126×47) | 5 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/spr-r.webp` | «آنلاین با دوستان» and the waiting room, piece «spr-r», CL-0228, v222 (126×47) | 5 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/ticket.webp` | «آنلاین با دوستان» and the waiting room, piece «ticket», CL-0228, v222 (176×142) | 12 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/vine-l.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-l», CL-0228, v222 (182×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/room/vine-r.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-r», CL-0228, v222 (184×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
 
 ## Drawn in code
 
