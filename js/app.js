@@ -78,6 +78,7 @@ if(!self.suOn) self.suOn = self.suShut = self.suDropToast = self.suMount = self.
 if(!self.svOn) self.svOn = self.svShut = self.svMount = self.svHold = () => false;      // and for js/shopview.js
 if(!self.fvOn) self.fvOn = self.fvShut = self.fvMount = self.fvHold = () => false;      // and for js/friendsview.js
 if(!self.rvOn) self.rvOn = self.rvShut = self.rvMount = self.rvSame = self.rvAskLeave = self.rvNet = () => false;      // and for js/roomview.js
+if(!self.qvOn) self.qvOn = self.qvShut = self.qvMount = self.qvSame = self.qvBack = self.qvNet = () => false;      // and for js/quickview.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -197,7 +198,7 @@ function armPresence(){
   const connRef = window.FB.ref(window.FB.db, '.info/connected');
   presenceUnsub = window.FB.onValue(connRef, (snap) => {
     online.linked = snap.val() === true;
-    rvNet();
+    rvNet(); qvNet();
     if(snap.val() !== true) return;
     if(!online.roomCode || !online.playerId) return;
     const meRef = window.FB.ref(window.FB.db, `rooms/${online.roomCode}/players/${online.playerId}`);
@@ -219,6 +220,8 @@ function onlineCreateRoom(playerName, opts){
   if(!fbReadyOrWarn(opts.say)) return Promise.resolve(false);
   const code = genRoomCode();
   const playerId = window.FB.uid;
+  const s = opts.search;
+  if(s && !s.live) return Promise.resolve(false);
   const pub = !!opts.public, mode = opts.mode === 'text' ? 'text' : 'voice';
   online.lastTeamId = pub ? 't1' : null;
   online.roomCode = code;
@@ -241,7 +244,10 @@ function onlineCreateRoom(playerName, opts){
     roomData.mapId = selectedMapId();
     [1, 2].forEach(n => { roomData.teams['t' + n] = { name: 'تیم ' + n, color: TEAM_COLORS[n - 1], position: 0, score: 0, describerIdx: 0 }; });
   }
-  return window.FB.set(window.FB.ref(window.FB.db, 'rooms/'+code), roomData).then(() => {
+  const made = window.FB.set(window.FB.ref(window.FB.db, 'rooms/'+code), roomData);
+  if(s) s.undo = () => window.FB.remove(window.FB.ref(window.FB.db, 'rooms/'+code));
+  return made.then(() => {
+    if(s){ if(!s.live) return false; s.undo = null; }
     rememberRoom();
     rememberSeenRoom(code);
     armPresence();
@@ -249,7 +255,7 @@ function onlineCreateRoom(playerName, opts){
     state.screen = 'online-lobby';
     render();
     return true;
-  }).catch(err => { online.roomCode = null; (opts.say || alert)(fbErrorText(err)); return false; });
+  }).catch(err => { if(s){ if(!s.live) return false; s.undo = null; } online.roomCode = null; (opts.say || alert)(fbErrorText(err)); return false; });
 }
 
 // the team with the fewest players (for strangers who join a public room)
@@ -277,8 +283,9 @@ function onlineJoinRoom(code, playerName, restoreTeamId, opts){
   if(!fbReadyOrWarn(opts.say)) return Promise.resolve(false);
   code = code.trim().toUpperCase();
   if(!code){ if(!opts.silent) say('کد اتاق رو وارد کن'); return Promise.resolve(false); }
-  const roomRef = window.FB.ref(window.FB.db, 'rooms/'+code);
+  const roomRef = window.FB.ref(window.FB.db, 'rooms/'+code), s = opts.search;
   return window.FB.get(roomRef).then(snap => {
+    if(s && !s.live) return false;
     if(!snap.exists()){ if(!opts.silent) say('اتاقی با این کد پیدا نشد'); return false; }
     const rv = snap.val() || {};
     if(opts.requireLobby && rv.phase !== 'lobby') return false;
@@ -292,7 +299,11 @@ function onlineJoinRoom(code, playerName, restoreTeamId, opts){
     online.playerName = playerName;
     online.isHost = rv.hostId === playerId;
     pubJson = null;
-    return window.FB.update(window.FB.ref(window.FB.db, `rooms/${code}/players/${playerId}`), {name: playerName, teamId: teamId || null, av: myAvatarPayload()}).then(() => {
+    const seat = window.FB.ref(window.FB.db, `rooms/${code}/players/${playerId}`);
+    const sat = window.FB.update(seat, {name: playerName, teamId: teamId || null, av: myAvatarPayload()});
+    if(s) s.undo = () => window.FB.remove(seat);
+    return sat.then(() => {
+      if(s){ if(!s.live) return false; s.undo = null; }
       rememberRoom();
       rememberSeenRoom(code);
       armPresence();
@@ -301,7 +312,16 @@ function onlineJoinRoom(code, playerName, restoreTeamId, opts){
       render();
       return true;
     });
-  }).catch(err => { online.roomCode = null; if(!opts.silent) say(fbErrorText(err)); return false; });
+  }).catch(err => { if(s){ if(!s.live) return false; s.undo = null; } online.roomCode = null; if(!opts.silent) say(fbErrorText(err)); return false; });
+}
+
+// A search the player gives up: nothing may open afterwards, and a seat or a room already asked for is given back
+// at once (writes reach the database in the order they were made, so this also undoes one still on its way).
+function dropSearch(s){
+  s.live = false;
+  if(!s.undo) return;
+  s.undo().catch(() => {}); s.undo = null;
+  online.roomCode = null; online.playerId = null; online.isHost = false; online.lastTeamId = null;
 }
 
 // ---- public rooms: the list strangers are matched from ----
@@ -622,7 +642,7 @@ function render(){
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
   if(state.wheelTimer && (state.screen === 'board' || state.screen === 'online-board')) return;
-  if(rvSame()) return;      // the open page of the room or its forms is brought up to date in place
+  if(rvSame() || qvSame()) return;      // the open page of the room or its forms is brought up to date in place
   const app = document.getElementById('app');
   // a text field that is being typed in survives the rebuild (online chat, call link)
   const ae = document.activeElement;
@@ -634,7 +654,8 @@ function render(){
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
   document.body.classList.toggle('tv-mode', tvOn());
-  document.body.classList.toggle('sv-mode', svOn() || fvOn() || rvOn());
+  document.body.classList.toggle('sv-mode', svOn() || fvOn() || rvOn() || qvOn());
+  document.body.classList.toggle('qv-mode', qvOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -680,7 +701,7 @@ function render(){
   } else if(state.screen === 'online-join'){
     app.appendChild(rvOn() ? rvBuild() : renderOnlineJoin());
   } else if(state.screen === 'online-quick'){
-    app.appendChild(renderOnlineQuick());
+    app.appendChild(qvOn() ? qvBuild() : renderOnlineQuick());
   } else if(state.screen === 'daily'){
     app.appendChild(renderDaily());
   } else if(state.screen === 'homo'){
@@ -688,13 +709,13 @@ function render(){
   } else if(state.screen === 'nakhchin'){
     app.appendChild(renderNakhchin());
   } else if(state.screen === 'online-lobby'){
-    app.appendChild(rvOn() ? rvBuild() : renderOnlineLobby());
+    app.appendChild(rvOn() ? rvBuild() : qvOn() ? qvBuild() : renderOnlineLobby());
   } else if(state.screen === 'online-board'){
     app.appendChild(renderOnlineBoard());
   } else {
     app.appendChild(renderBoard());
   }
-  svMount(); fvMount(); rvMount();
+  svMount(); fvMount(); rvMount(); qvMount();
   attachBackButton(app);
   playScreenEntrance(app);
   if(keepKey){
@@ -2397,6 +2418,7 @@ function pubRoomsFrom(v){
     e && typeof e.n === 'string' && typeof e.c === 'number' && e.c >= 1 && e.c < 8 && (e.m === 'text' || e.m === 'voice') && typeof e.t === 'number' && srvNow() - e.t < 30 * 60 * 1000);
 }
 function openQuick(){
+  state.quick.from = state.screen === 'online-home' ? 'online-home' : 'home';
   state.screen = 'online-quick';
   state.quick.err = '';
   render();
@@ -2410,15 +2432,18 @@ function loadQuickRooms(){
   }).catch(() => { state.quick.rooms = []; if(state.screen === 'online-quick') render(); });
 }
 // join the fullest open room that plays the way we want, otherwise open a new public room
-async function quickMatch(name, mode){
-  if(!fbReadyOrWarn()) return false;
+// search: a search that can be given up, see dropSearch
+async function quickMatch(name, mode, search, say){
+  if(!fbReadyOrWarn(say)) return false;
   let rooms = [];
   try{ rooms = pubRoomsFrom((await window.FB.get(window.FB.ref(window.FB.db, 'publicRooms'))).val()); }catch(e){}
+  if(search && !search.live) return false;
   rooms = rooms.filter(r => r.m === mode && r.h !== window.FB.uid).sort((a, b) => b.c - a.c);
   for(const r of rooms){
-    if(await onlineJoinRoom(r.code, name, null, { silent: true, requireLobby: true, maxPlayers: 8 })) return true;
+    if(await onlineJoinRoom(r.code, name, null, { silent: true, requireLobby: true, maxPlayers: 8, search })) return true;
+    if(search && !search.live) return false;
   }
-  return onlineCreateRoom(name, { public: true, mode });
+  return onlineCreateRoom(name, { public: true, mode, search, say });
 }
 function renderOnlineQuick(){
   const wrap = el(`<div class="setup-page room-page"></div>`);
@@ -4089,7 +4114,7 @@ function renderTutorial(){
 const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
-  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn()) return;      // the page of the teams and the page of modes and board have their own
+  if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn() || qvOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
   const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
   btn.addEventListener('click', goBack);
@@ -4112,7 +4137,7 @@ function handleAppBack(){
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
-  if(svShut() || fvShut() || rvShut()) return true;    // and of the shop, the friends and the room
+  if(svShut() || fvShut() || rvShut() || qvShut()) return true;    // and of the shop, the friends and the rooms
   // a mid-round decision must not be skipped by a stray back press
   if(state.showAbout){ state.showAbout = false; render(); return true; }
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return true;
@@ -4147,8 +4172,11 @@ function goBack(){
   if(s === 'online-create' || s === 'online-join'){
     state.screen = 'online-home';
     render();
+  } else if(s === 'online-quick' && qvBack()){      // portrait phones: a search is given up first
   } else if(s === 'shop' && state.shopReturn){
     state.screen = state.shopReturn; state.shopReturn = null;
+    // the countdown of a public room goes on while its host is in the shop
+    if(state.screen === 'online-lobby' && online.room && online.room.public && online.room.phase === 'playing') state.screen = 'online-board';
     render();
   } else if(suOn()){
     setupGoStep(1);

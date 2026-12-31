@@ -500,6 +500,8 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/room/ticket.webp` | «آنلاین با دوستان» and the waiting room, piece «ticket», CL-0228, v222 (176×142) | 12 KB | js/roomview.js, css/styles.css, sw.js |
 | `assets/persian/room/vine-l.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-l», CL-0228, v222 (182×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
 | `assets/persian/room/vine-r.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-r», CL-0228, v222 (184×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
+| `assets/persian/quick/navy.webp` | «بازی سریع» and the public waiting room, night cloth, CL-0230, v223 | 18 KB | css/styles.css, sw.js |
+| `assets/persian/quick/sky.webp` | «بازی سریع» and the public waiting room, Nakhi with the telescope in the Khayyam garden, CL-0230, v223 | 214 KB | js/quickview.js, sw.js |
 
 ## Drawn in code
 
