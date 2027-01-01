@@ -5372,3 +5372,15 @@ body.dv-mode{background:#071f26}body.dv-mode .hm-bg{display:none}#app.screen-in 
 @media(max-height:600px){.dv.dv-room{gap:calc(var(--h)*.9)}.dv.dv-room .dv-opt{display:none}}
 @media(max-width:340px){.dv.dv-play{padding-inline:4px}.dv .dv-kr{gap:2px}.dv .dv-kr .dv-wide{flex:1.55}.dv .dv-kr button::after{inset-inline:-1px}}
 @media(prefers-reduced-motion:reduce){.dv-root *{animation:none!important;transition:none!important}.dv-root .dv-bits{display:none}}
+
+/* ---- «واژه‌باف», «گویش‌گرد» and «نخ‌کشی»: only the frame is here; the rest of their look is in js/modes/ and stays in their own shadow root ---- */
+@font-face{font-family:'Vazirmatn Var';font-weight:100 900;font-display:swap;src:url('../assets/fonts/vazirmatn-arabic.woff2') format('woff2')}
+@font-face{font-family:'Vazirmatn Var';font-weight:100 900;font-display:swap;src:url('../assets/fonts/vazirmatn-latin.woff2') format('woff2');unicode-range:U+0000-00FF}
+.em-root{position:fixed;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:none;color:#22262b;font:600 15px/1.7 'Vazirmatn Var',Vazirmatn,Tahoma,sans-serif;letter-spacing:0;text-align:center;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app.screen-in > .em-root{animation:tvFade .3s ease both}
+body.em-mode .hm-bg{display:none}
+.em-root--vajebaf{background:#4b2413}.em-root--gooyesh{background:#d9b98a}.em-root--nakhkeshi{background:#071130}
+.hm2-mode--vajebaf{background:linear-gradient(180deg,#8c5a34,#4b2413)}.hm2-mode--gooyesh{background:linear-gradient(180deg,#1f8b84,#0b4a4a)}.hm2-mode--nakhkeshi{background:linear-gradient(180deg,#3a4fa8,#0c1d55)}
+/* short cards show a strip of the picture: these three have their faces higher up */
+@media(max-width:600px) and (orientation:portrait){.hm2-modes.is-short .hm2-mode--vajebaf .hmc__ill img{object-position:50% 24%}.hm2-modes.is-short .hm2-mode--gooyesh .hmc__ill img{object-position:50% 34%}.hm2-modes.is-short .hm2-mode--nakhkeshi .hmc__ill img{object-position:50% 36%}}
+@media(prefers-reduced-motion:reduce){#app.screen-in > .em-root{animation:none!important}}

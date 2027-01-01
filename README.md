@@ -26,6 +26,8 @@
 │   ├── safety.js             فیلتر ناسزا و یکسان‌سازی املای فارسی (nbNorm)
 │   ├── dailywords.js         کلمه‌های ثابت «کلمه‌ی امروز» (فقط به انتها اضافه شود)
 │   ├── daily.js              چالش روزانه: بازی، رشته‌ی روزها، اشتراک و جدول
+│   ├── extramodes.js         در ورود سه مود تک‌نفره و آفلاین؛ کد و تصویر هر مود فقط وقتی باز می‌شود که بازیکن سراغش برود
+│   ├── modes/                vajebaf.js «واژه‌باف»، gooyesh.js «گویش‌گرد» (آزمایشی) و nakhkeshi.js «نخ‌کشی»؛ هر کدام در یک shadow root جدا
 │   ├── app.js                کل منطق بازی و رابط کاربری
 │   ├── firebase.js           اتصال به Firebase (ماژول ES)
 │   └── firebase-sdk.js       کتابخانه‌ی Firebase (فقط app، database و auth)؛ با esbuild از firebase@10.12.2 ساخته شده

@@ -503,6 +503,32 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/room/vine-r.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-r», CL-0228, v222 (184×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
 | `assets/persian/quick/navy.webp` | «بازی سریع» and the public waiting room, night cloth, CL-0230, v223 | 18 KB | css/styles.css, sw.js |
 | `assets/persian/quick/sky.webp` | «بازی سریع» and the public waiting room, Nakhi with the telescope in the Khayyam garden, CL-0230, v223 | 214 KB | js/quickview.js, sw.js |
+| `assets/persian/vajebaf/cover.webp` | «واژه‌باف», first page, Nakhi and Dehkhoda at the loom, v226 (1120×896) | 274 KB | js/modes/vajebaf.js, sw.js |
+| `assets/persian/vajebaf/dehkhoda.webp` | «واژه‌باف», Dehkhoda on the first page, the help and the result, v226 (220×220) | 15 KB | js/modes/vajebaf.js, sw.js |
+| `assets/persian/vajebaf/paper.webp` | «واژه‌باف», paper of the clue and the result, v226 (512×512) | 3 KB | js/modes/vajebaf.js, sw.js |
+| `assets/persian/vajebaf/weave.webp` | «واژه‌باف», cloth behind the puzzle, v226 (360×360) | 33 KB | js/modes/vajebaf.js, sw.js |
+| `assets/persian/gooyesh/band.webp` | «گویش‌گرد», band of the travel book, v226 (720×96) | 11 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/bushehr.webp` | «گویش‌گرد», picture of the city or region «bushehr», v226 (760×478) | 36 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/cover.webp` | «گویش‌گرد», first page, Nakhi and Naser Khosrow on the road, v226 (1120×896) | 313 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/dashtestan.webp` | «گویش‌گرد», picture of the city or region «dashtestan», v226 (690×690) | 153 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/isfahan.webp` | «گویش‌گرد», picture of the city or region «isfahan», v226 (760×478) | 39 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/kazerun.webp` | «گویش‌گرد», picture of the city or region «kazerun», v226 (690×690) | 175 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/kerman.webp` | «گویش‌گرد», picture of the city or region «kerman», v226 (760×478) | 31 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/linen.webp` | «گویش‌گرد», cloth behind the pages, v226 (240×240) | 15 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/mashhad.webp` | «گویش‌گرد», picture of the city or region «mashhad», v226 (760×478) | 41 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/naser-khosrow.webp` | «گویش‌گرد», Naser Khosrow in the first page, the help and the travel book, v226 (220×220) | 17 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/pin.webp` | «گویش‌گرد», pin of the travel book, v226 (128×128) | 8 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/gooyesh/shiraz.webp` | «گویش‌گرد», picture of the city or region «shiraz», v226 (760×478) | 18 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/nakhkeshi/cover.webp` | «نخ‌کشی», first page, Nakhi and Pouria-ye Vali with the rope, v226 (1120×896) | 270 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/nakhi-pull.webp` | «نخ‌کشی», Nakhi pulling, v226 (500×500) | 75 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/night.webp` | «نخ‌کشی», night cloth behind the pages, v226 (360×360) | 19 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/pouria-pull.webp` | «نخ‌کشی», Pouria-ye Vali pulling, v226 (560×560) | 107 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/pouria-win.webp` | «نخ‌کشی», Pouria-ye Vali, hand won, v226 (500×500) | 82 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/pouria.webp` | «نخ‌کشی», Pouria-ye Vali in the first page, the help and the result, v226 (220×220) | 18 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/nakhkeshi/yard.webp` | «نخ‌کشی», yard and pool of the contest, v226 (624×395) | 102 KB | js/modes/nakhkeshi.js, sw.js |
+| `assets/persian/mode-cards/card-vajebaf-dehkhoda.webp` | Home card «واژه‌باف»: Nakhi and Dehkhoda, v226 (760×608) | 141 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-gooyesh-naser-khosrow.webp` | Home card «گویش‌گرد»: Nakhi and Naser Khosrow, v226 (760×608) | 161 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-nakhkeshi-pouria.webp` | Home card «نخ‌کشی»: Nakhi and Pouria-ye Vali, v226 (760×608) | 148 KB | js/app.js, sw.js |
 
 ## Drawn in code
 
