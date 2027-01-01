@@ -2,6 +2,8 @@
 // Every guess shows which letters are right (green), in the word but elsewhere (amber) or absent (grey).
 // (It began as the daily challenge, so the code keeps the «daily» names.)
 // Needs: app.js (el, LS, faNum, state, render, NBSafety, nbNorm), data.js (WORD_LIST) and dailywords.js (DAILY_WORDS).
+// The rules and what is saved are here, for every screen; the pages of portrait phones are in js/dailyview.js, the others below.
+if(!self.dvOn) self.dvOn = self.dvBuild = self.dvSame = self.dvBack = self.dvSay = self.dvTick = self.dvNet = self.dvPaint = self.dvMount = () => false;
 
 const DAILY_TRIES = 6;
 
@@ -132,6 +134,8 @@ function wgRow(){
   return dl.row;
 }
 function wgResetRow(){ dl.row = null; dl.at = 0; dl.pop = -1; }
+// in a race, letters go in only while the word is open
+function wgShut(){ const r = typeof wr !== 'undefined' && wr && wr.room; return !!r && (r.phase !== 'play' || srvNow() > (r.startAt || 0) + WR_ROUND_MS); }
 // the next empty box after i, else the first empty one, else past the end
 function wgNextEmpty(row, i){
   for(let j = i + 1; j < row.length; j++) if(!row[j]) return j;
@@ -140,7 +144,7 @@ function wgNextEmpty(row, i){
 }
 function dailyAddLetter(ch){
   const s = dailyLoad();
-  if(s.done || dl.revealing) return;
+  if(s.done || dl.revealing || wgShut()) return;
   const row = wgRow();
   if(dl.at >= row.length){ const k = row.indexOf(''); if(k < 0) return; dl.at = k; }
   row[dl.at] = ch; dl.pop = dl.at; dl.say = '';
@@ -150,7 +154,7 @@ function dailyAddLetter(ch){
 }
 function dailyBackspace(){
   const s = dailyLoad();
-  if(s.done || dl.revealing) return;
+  if(s.done || dl.revealing || wgShut()) return;
   const row = wgRow();
   if(dl.at < row.length && row[dl.at]){ row[dl.at] = ''; }
   else {
@@ -164,7 +168,7 @@ function dailyBackspace(){
 }
 function wgMoveCaret(i){
   const s = dailyLoad();
-  if(s.done || dl.revealing) return;
+  if(s.done || dl.revealing || wgShut()) return;
   const row = wgRow();
   // a second tap on a box Nakhi gave away writes its letter
   if(i === dl.at && !row[i] && (s.hints || []).includes(i)){ dailyAddLetter(dailyLetters(s.word)[i]); return; }
@@ -173,7 +177,7 @@ function wgMoveCaret(i){
 }
 function dailySubmitGuess(){
   const s = dailyLoad();
-  if(s.done || dl.revealing) return;
+  if(s.done || dl.revealing || wgShut()) return;
   const typed = wgRow(), n = typed.length;
   if(typed.some(c => !c)){
     dl.say = typed.every(c => !c) ? `یه کلمه‌ی ${faNum(n)} حرفی بنویس!` : 'جای خالی رو پر کن!';
@@ -197,7 +201,7 @@ function dailySubmitGuess(){
   const row = s.guesses.length - 1;
   wgPaint(row);
   const fb = dailyFeedback(s.guesses[row], s.word);
-  const tiles = document.querySelectorAll(`.wg-row[data-r="${row}"] .wg-t`);
+  const tiles = document.querySelectorAll(`.wg-row[data-r="${row}"] .wg-t, .dv-line[data-r="${row}"] .dv-tile`);
   const step = wgReduced() ? 0 : 230;
   tiles.forEach((t, i) => {
     setTimeout(() => { t.classList.add('is-flip'); }, i * step);
@@ -207,7 +211,8 @@ function dailySubmitGuess(){
     dl.revealing = false;
     if(state.screen !== 'daily') return;
     const now = dailyLoad();
-    if(now.done){ dl.celebrate = true; if(now.won) sfxWin(); else sfxWrong(); render(); }
+    if(typeof wr !== 'undefined' && wr && wr.room && wr.room.phase !== 'play') render();      // the word ended while the tiles were turning
+    else if(now.done){ dl.celebrate = true; if(now.won) sfxWin(); else sfxWrong(); render(); }
     else { wgPaint(); wgPaintKb(); }
   }, tiles.length * step + (step ? 520 : 0));
 }
@@ -216,7 +221,7 @@ function wgReduced(){ return !!(window.matchMedia && matchMedia('(prefers-reduce
 // «یه حرف»: Nakhi gives away one letter that is not known yet, for coins
 function dailyHint(){
   const s = dailyLoad();
-  if(s.done || dl.revealing) return;
+  if(s.done || dl.revealing || wgShut()) return;
   const L = dailyLetters(s.word);
   const known = new Set(s.hints || []);
   s.guesses.forEach(gs => dailyFeedback(gs, s.word).forEach((c, i) => { if(c === 'g') known.add(i); }));
@@ -298,6 +303,7 @@ function wgTries(){
 }
 // redraw the board, Nakhi's words and the tries (a full render would restart every animation)
 function wgPaint(revealRow){
+  if(dvPaint(revealRow)) return;
   const root = document.querySelector('.wg');
   if(!root) return;
   const b = root.querySelector('.wg-board'); if(b) b.replaceWith(wgBoard(revealRow));
@@ -306,6 +312,7 @@ function wgPaint(revealRow){
   const coin = root.querySelector('.wg-coin b'); if(coin) coin.textContent = faNum(loadProfile().coins);
 }
 function wgPaintKb(){
+  if(dvPaint()) return;
   const k = document.querySelector('.wg-kb'); if(k) k.replaceWith(wgKeyboard());
 }
 
@@ -360,6 +367,8 @@ function wgKeyboard(){
 document.addEventListener('keydown', (e) => {
   if(typeof state === 'undefined' || state.screen !== 'daily' || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  if(typeof wr !== 'undefined' && wr ? !(wr.local && wr.room && wr.room.phase === 'play') : dl.choose) return;      // no board on the page: the keys are not for the word behind it
+  if(dvOn() && (document.querySelector('.dv-dlg') || (e.key === 'Enter' && e.target.closest && e.target.closest('button')))) return;
   if(e.key === 'Enter'){ e.preventDefault(); dailySubmitGuess(); return; }
   if(e.key === 'Backspace'){ e.preventDefault(); dailyBackspace(); return; }
   if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){ e.preventDefault(); wgMoveCaret(Math.min(dl.at, wgRow().length - 1) + (e.key === 'ArrowLeft' ? 1 : -1)); return; }
@@ -443,6 +452,7 @@ function wgHelp(){
 }
 
 function renderDaily(){
+  if(dvOn()) return dvBuild();
   if(typeof wr !== 'undefined' && wr && (!wr.room || wr.room.phase !== 'play' || !wr.local)) return renderWordRace();
   if(dl.choose && !(typeof wr !== 'undefined' && wr)) return renderDailyChoose();
   const race = typeof wr !== 'undefined' && wr && wr.local;
@@ -479,6 +489,7 @@ function renderDaily(){
 }
 
 function openDaily(){
+  if(typeof wr !== 'undefined' && wr && !wr.room && typeof wrCancel === 'function') wrCancel();
   dl.say = ''; dl.help = false; dl.choose = true;
   state.screen = 'daily';
   render();

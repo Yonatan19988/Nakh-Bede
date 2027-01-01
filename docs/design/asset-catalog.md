@@ -94,7 +94,7 @@ Add a row below for every file you put there.
 | `assets/persian/mode-cards/card-quick-khayyam.webp` | «بازی سریع» card art: Khayyam, the hourglass under the night sky, Nakhi (760×608) | 150 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-nakhchin-rumi.webp` | «نخ‌چین» card art: Rumi with a basket of yarn and whirling threads, Nakhi (760×608) | 132 KB | js/app.js, js/nakhchinview.js, css/styles.css, sw.js |
 | `assets/persian/mode-cards/card-homo-parvin.webp` | «کدوم درسته؟» card art: Parvin Etesami choosing between two picture cards, Nakhi B (760×608) | 116 KB | js/app.js, sw.js |
-| `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, js/dailyview.js, sw.js |
 | `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), sw.js |
 | `assets/persian/characters/nakhi-emblem-512.webp` | The Nakhi emblem: Nakhi's face with «نخ بده», transparent (512×517; CL-0091, v199) | 79 KB | js/app.js (loading screen L3, login O2, end of the opening motion M2), sw.js |
 | `assets/persian/characters/nakhi-head-badge-128.webp` | Nakhi's head badge beside the wordmark, transparent (128×128; CL-0091, v199) | 8 KB | js/app.js (home and setup/room/play headers, H2), sw.js |
