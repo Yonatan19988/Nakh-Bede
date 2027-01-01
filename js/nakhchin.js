@@ -1,6 +1,8 @@
 // «نخ‌چین»: one player picks up to ten clues out of fifty words for a hidden word; the clues then turn up one by one
-// and the partner picks the word out of five close answers. The sooner the guess, the more points.
+// and the partner picks the word out of four close answers. The sooner the guess, the more points.
 // Alone, Nakhi picks the clues and you guess. Needs: nakhchindata.js, daily.js (wg*), app.js.
+// The rules and the rooms are here, for every screen; the pages of portrait phones are in js/nakhchinview.js, the others below.
+if(!self.nvOn) self.nvOn = self.nvBuild = self.nvSame = self.nvBack = self.nvSay = self.nvTick = self.nvNet = self.nvPaint = self.nvMount = () => false;
 
 const NC_ROUNDS = 5, NC_REVEAL_MS = 3000, NC_MAX = 10;
 
@@ -21,7 +23,8 @@ function ncBoard(e){
   const pool = ncShuffle(NC_POOL.filter(x => x !== e.answer && !e.decoys.includes(x) && !words.includes(x)));
   return ncShuffle(words.concat(pool.slice(0, Math.max(0, 50 - words.length)))).slice(0, 50);
 }
-function ncOptions(e){ return ncShuffle([e.answer, ...e.decoys]); }
+// four answers: the right one and three of the near ones
+function ncOptions(e){ return ncShuffle([e.answer, ...ncShuffle([...new Set(e.decoys)]).slice(0, 3)]); }
 // Nakhi's clues: three loose ones to warm up, then the strong ones from the least to the most telling
 function ncNakhiClues(e){
   const loose = ncShuffle(e.loose).slice(0, 3);
@@ -51,7 +54,7 @@ let nc = null, ncT = null;
 function ncStop(){ clearTimeout(ncT); ncT = null; }
 function ncNewGame(){
   ncStop();
-  nc = { words: ncNextWords(NC_ROUNDS), r: 0, total: 0, rights: 0, done: false };
+  nc = { words: ncNextWords(NC_ROUNDS), r: 0, total: 0, rights: 0, log: [], done: false };
   ncStartRound();
 }
 function ncStartRound(){
@@ -74,6 +77,7 @@ function ncGuess(w){
   nc.pick = w; nc.phase = 'res';
   if(w === nc.e.answer){ nc.pts = ncPoints(Math.max(1, nc.shown), nc.clues.length); nc.total += nc.pts; nc.rights++; sfxWin(); }
   else { nc.pts = 0; sfxWrong(); }
+  nc.log.push({ w: nc.e.answer, pts: nc.pts });
   render();
 }
 function ncNextRound(){
@@ -93,6 +97,7 @@ function ncNextRound(){
 }
 // redraw only the clues and the points line while they turn up
 function ncPaint(){
+  if(nvPaint()) return;
   const box = document.querySelector('.nc-thr');
   if(!box) return render();
   box.replaceWith(ncThreads());
@@ -120,6 +125,7 @@ function ncHud(title, back){
   return hud;
 }
 function renderNakhchin(){
+  if(nvOn()) return nvBuild();
   if(ncOn) return renderNcOnline();
   if(!nc) return renderNcChoose();
   const wrap = el(`<div class="wg nc"><div class="wg-bg" aria-hidden="true"></div></div>`);
@@ -144,7 +150,7 @@ function renderNakhchin(){
   }
   stage.appendChild(ncThreads());
   wrap.appendChild(stage);
-  // the five answers
+  // the answers
   const five = el(`<div class="nc-five"></div>`);
   nc.opts.forEach(w => {
     const b = el(`<button type="button" class="hm-opt nc-opt"><b></b></button>`);
@@ -207,7 +213,7 @@ function renderNcChoose(){
 
 function openNakhchin(){
   ncStop(); nc = null;
-  if(ncOn && !ncOn.room) ncOn = null;
+  if(ncOn && !ncOn.room) ncCancel();
   state.screen = 'nakhchin';
   render();
 }
@@ -215,15 +221,19 @@ function openNakhchin(){
 // ======================= online with friends =======================
 // A room lives at ncrooms/CODE (apart from the board game's rooms):
 //   hostId, createdAt, phase: lobby | pick | guess | res | end, r (round), rounds, score {a, b},
-//   players {uid: {name, team: 'a' | 'b', av}},
-//   turn {team, picker, w (word), board [50], opts [5], pickEnd, clues [..], revealAt, guess {by, w, shown}, pts}
+//   players {uid: {name, team: 'a' | 'b', av, off (when the connection dropped; gone once the player is back)}},
+//   turn {team, picker, w (word), board [50], opts [4], pickEnd, clues [..], revealAt, guess {by, w, shown}, pts}
 // Every turn one player of a team picks the clues; the other players of that team guess. Teams take turns.
 const NC_TEAMS = { a: { name: 'تیم آبی', cls: 'a' }, b: { name: 'تیم نارنجی', cls: 'b' } };
 const NC_PICK_MS = 60000, NC_TURNS_EACH = 3;
-let ncOn = null;      // { code, room, unsub, key, sel: [] }
+// A player whose connection drops keeps the seat, the team, the turn and the score, and is only marked «off»: the rules let
+// nobody back into a game that has started, so the record must not go. The host passes on after NC_HOST_MS.
+const NC_HOST_MS = 5000, NC_BACK_MS = 20000, NC_LOBBY_MS = 15000;
+let ncOn = null;      // { code, room, unsub, key, sel: [], linked, undo }; each try at a room is a new object, so a late answer finds itself outdated
 let ncTick = null;
 
-function ncRef(path){ return window.FB.ref(window.FB.db, 'ncrooms/' + ncOn.code + (path ? '/' + path : '')); }
+function ncRefOf(my, path){ return window.FB.ref(window.FB.db, 'ncrooms/' + my.code + (path ? '/' + path : '')); }
+function ncRef(path){ return ncRefOf(ncOn, path); }
 function ncMyName(){ try{ return (loadProfile().name || LS.get('name', '') || 'بازیکن').slice(0, 20); }catch(e){ return 'بازیکن'; } }
 function ncMe(){ return window.FB && window.FB.uid; }
 function ncIsHost(){ return !!(ncOn && ncOn.room && ncOn.room.hostId === ncMe()); }
@@ -231,100 +241,194 @@ function ncPlayers(team){
   const pl = (ncOn.room && ncOn.room.players) || {};
   return Object.keys(pl).filter(id => pl[id] && (!team || pl[id].team === team)).sort();
 }
+// those who are connected now
+function ncLive(team){ return ncPlayers(team).filter(id => !ncOn.room.players[id].off); }
 function ncActiveTeams(){ return ['a', 'b'].filter(t => ncPlayers(t).length); }
 
+const ncSay = t => { if(!nvSay(t)) toastHome(t); };
+function ncFail(err){
+  const denied = /permission/i.test(String((err && (err.code || err.message)) || ''));
+  if(!nvSay(denied ? 'ساخت یا ورود به اتاق ممکن نشد: دسترسی سرور به این بخش هنوز فعال نشده.' : fbErrorText(err))) wrFail(err);
+}
+function ncReady(){
+  if(!fbReadyOrWarn(nvOn() ? nvSay : undefined)) return false;
+  if(navigator.onLine !== false) return true;
+  ncFail(new Error('offline')); return false;
+}
+// a try at a room that is given up: nothing may open afterwards, and only what this try itself wrote is taken back
+// (writes reach the database in order, so this also undoes one still on its way)
+function ncCancel(){
+  const my = ncOn; ncOn = null; if(!my) return;
+  ncDrop(my);
+  if(my.undo) my.undo().catch(() => {});
+}
+function ncDrop(my){ for(const k of ['unsub', 'unlink']){ const f = my[k]; my[k] = null; try{ if(typeof f === 'function') f(); }catch(e){} } }
+function ncTry(code){ const my = ncOn = { code, room: null, sel: [], linked: true }; if(nvOn()) render(); return my; }
+
 function ncCreateRoom(){
-  if(!fbReadyOrWarn()) return;
-  const code = genRoomCode(), me = ncMe();
-  ncOn = { code, room: null, sel: [] };
+  if(!ncReady()) return;
+  const me = ncMe(), my = ncTry(genRoomCode());
   const data = { hostId: me, createdAt: srvNow(), phase: 'lobby', r: 0, rounds: 0, score: { a: 0, b: 0 },
     players: { [me]: { name: ncMyName(), team: 'a', av: myAvatarPayload() } } };
-  window.FB.set(ncRef(), data).then(ncSubscribe).catch(err => { ncOn = null; wrFail(err); });
+  my.undo = () => window.FB.remove(ncRefOf(my));      // the room is this try's own, and its code has not been shown to anyone
+  window.FB.set(ncRefOf(my), data).then(() => ncSubscribe(my)).catch(err => { if(ncOn !== my) return; ncOn = null; if(nvOn()) render(); ncFail(err); });
 }
 function ncJoinRoom(code){
-  if(!fbReadyOrWarn()) return;
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-  if(code.length < 5){ toastHome('کد اتاق ۵ حرفیه'); return; }
-  ncOn = { code, room: null, sel: [] };
-  window.FB.get(ncRef()).then(snap => {
+  if(code.length < 5){ ncSay('کد اتاق ۵ حرفیه'); return; }
+  if(!ncReady()) return;
+  const me = ncMe(), my = ncTry(code);
+  const no = t => { if(ncOn !== my) return; ncOn = null; if(nvOn()) render(); ncSay(t); };
+  const NONE = 'اتاقی با این کد پیدا نشد', LATE = 'این بازی شروع شده؛ صبر کن تموم بشه';
+  window.FB.get(ncRefOf(my)).then(snap => {
+    if(ncOn !== my) return;
     const r = snap.exists() ? snap.val() : null;
-    if(!r || !r.hostId){ ncOn = null; toastHome('اتاقی با این کد پیدا نشد'); return; }
-    if(r.players && r.players[ncMe()]) return ncSubscribe();
-    if(r.phase !== 'lobby'){ ncOn = null; toastHome('این بازی شروع شده؛ صبر کن تموم بشه'); return; }
+    if(!r || !r.hostId || !r.players || r.phase === 'shut') return no(NONE);
+    if(r.players[me]) return ncSubscribe(my);
+    if(r.phase !== 'lobby') return no(LATE);
     const cnt = { a: 0, b: 0 };
-    Object.values(r.players || {}).forEach(p => { if(p && cnt[p.team] !== undefined) cnt[p.team]++; });
+    Object.values(r.players).forEach(p => { if(p && cnt[p.team] !== undefined) cnt[p.team]++; });
     const team = cnt.b < cnt.a ? 'b' : 'a';
-    return window.FB.set(ncRef('players/' + ncMe()), { name: ncMyName(), team, av: myAvatarPayload() }).then(ncSubscribe);
-  }).catch(err => { ncOn = null; wrFail(err); });
+    my.undo = () => window.FB.remove(ncRefOf(my, 'players/' + me));      // never more than this player's own seat
+    return window.FB.set(ncRefOf(my, 'players/' + me), { name: ncMyName(), team, av: myAvatarPayload() }).then(() => ncSubscribe(my), err => {
+      if(ncOn !== my) return;
+      if(!/permission/i.test(String((err && (err.code || err.message)) || ''))) throw err;
+      return window.FB.get(ncRefOf(my)).then(s => no(s.exists() && s.val().phase && s.val().phase !== 'shut' ? LATE : NONE));      // it started or closed a moment ago
+    });
+  }).catch(err => { if(ncOn !== my) return; ncOn = null; if(nvOn()) render(); ncFail(err); });
 }
-function ncSubscribe(){
-  try{ window.FB.onDisconnect(ncRef('players/' + ncMe())).remove(); }catch(e){}
-  ncOn.unsub = window.FB.onValue(ncRef(), snap => {
-    if(!ncOn) return;
-    const r = snap.exists() ? snap.val() : null;
-    if(!r || !r.players || !r.players[ncMe()]){
-      ncLeaveLocal();
-      if(state.screen === 'nakhchin'){ toastHome('از اتاق بیرون اومدی'); }
-      return;
-    }
-    const prev = ncOn.room;
-    ncOn.room = r;
-    if(!prev || !prev.turn || !r.turn || prev.turn.w !== r.turn.w || prev.r !== r.r) ncOn.sel = [];
-    ncHostDuties();
-    const t = r.turn || {};
-    const key = JSON.stringify([r.phase, r.r, r.hostId, r.score, r.players, t.w, t.clues, t.guess, t.pts]);
-    if(key !== ncOn.key){ ncOn.key = key; if(state.screen === 'nakhchin') render(); }
+function ncSubscribe(my){
+  if(ncOn !== my) return;
+  const F = window.FB, me = ncMe(), seat = ncRefOf(my, 'players/' + me);
+  const back = () => { if(my.room && my.room.players[me] && my.room.players[me].off && my.linked) F.update(seat, { off: null }).catch(() => {}); };
+  my.unlink = F.onValue(F.ref(F.db, '.info/connected'), s => {
+    if(ncOn !== my) return;
+    my.linked = s.val() === true;
+    if(my.linked){
+      try{ my.bye = F.onDisconnect(seat); my.bye.update({ off: { '.sv': 'timestamp' } }).catch(() => {}); }catch(e){}
+      if(my.was){ my.was = false; if(my.room) F.update(seat, { off: null }).catch(() => {}); }      // the mark may reach this phone only after this
+    } else { my.was = !!my.room; my.good = null; my.noHost = 0; }
+    nvNet();
   });
+  const un = F.onValue(ncRefOf(my), snap => {
+    if(ncOn !== my) return;
+    const r = snap.exists() ? snap.val() : null, prev = my.room;
+    if(!r || !r.players || !r.players[me]){
+      // taken out of the waiting room while the connection was down: the same seat again, once for each time
+      if(r && r.phase === 'lobby' && r.players && prev && prev.players[me] && my.linked && !my.again){
+        const p = prev.players[me]; my.again = true;
+        F.set(seat, Object.assign({ name: p.name, team: p.team }, p.av ? { av: p.av } : {})).catch(() => { if(ncOn === my) ncOut(); });
+        return;
+      }
+      return ncOut();
+    }
+    my.again = false; my.undo = null;      // in: from here on, going away is leaving
+    if(!ncKeep(my, r)) return;
+    my.room = r;
+    back();
+    if(!prev || !prev.turn || !r.turn || prev.turn.w !== r.turn.w || prev.r !== r.r) my.sel = [];
+    ncHostDuties();
+    if(ncOn !== my || my.room !== r) return;
+    const t = r.turn || {}, pl = {};
+    for(const id in r.players){ const p = r.players[id]; pl[id] = [p.name, p.team, p.av, r.phase === 'lobby' && !!p.off]; }
+    const key = JSON.stringify([r.phase, r.r, r.hostId, r.score, pl, t.w, t.opts, t.clues, t.guess, t.pts]);
+    if(key !== my.key){ my.key = key; if(state.screen === 'nakhchin') render(); }
+  });
+  if(ncOn !== my){ un(); return; }
+  my.unsub = un;
   state.screen = 'nakhchin';
   ncStartTick();
   render();
 }
+function ncOut(){ const on = state.screen === 'nakhchin'; ncLeaveLocal(); if(on) ncSay('از اتاق بیرون اومدی'); }
 function ncLeaveLocal(){
   if(!ncOn) return;
-  try{ if(typeof ncOn.unsub === 'function') ncOn.unsub(); }catch(e){}
-  ncOn = null;
-  ncStopTick();
+  const my = ncOn; ncOn = null;
+  ncDrop(my); ncStopTick();
   if(state.screen === 'nakhchin') render();
 }
 function ncLeaveRoom(){
   if(!ncOn) return;
-  const r = ncOn.room || {}, me = ncMe(), others = Object.keys(r.players || {}).filter(id => id !== me);
-  const done = () => ncLeaveLocal();
-  if(!others.length){ window.FB.remove(ncRef()).then(done, done); return; }
-  const up = { ['players/' + me]: null };
-  if(r.hostId === me) up.hostId = others.sort()[0];
-  window.FB.update(ncRef(), up).then(done, done);
+  if(!ncOn.room){ ncCancel(); ncStopTick(); if(state.screen === 'nakhchin') render(); return; }
+  const F = window.FB, my = ncOn, r = my.room, me = ncMe(), others = Object.keys(r.players).filter(id => id !== me).sort(), seat = 'players/' + me;
+  const heir = ids => ids.find(id => !r.players[id] || !r.players[id].off) || ids[0], lost = () => {};
+  ncLeaveLocal();
+  try{ if(my.bye) my.bye.cancel().catch(lost); }catch(e){}
+  if(others.length){ F.update(ncRefOf(my), Object.assign({ [seat]: null }, r.hostId === me ? { hostId: heir(others) } : {})).catch(lost); return; }
+  // the last one takes the room away. In the waiting room somebody may be coming in at this very moment: it is closed first, then looked at again
+  if(r.phase !== 'lobby'){ F.remove(ncRefOf(my)).catch(lost); return; }
+  F.update(ncRefOf(my), { phase: 'shut' }).then(() => F.get(ncRefOf(my))).then(s => {
+    const in_ = Object.keys((s.val() || {}).players || {}).filter(id => id !== me).sort();
+    return in_.length ? F.update(ncRefOf(my), { phase: 'lobby', [seat]: null, hostId: heir(in_) }) : F.remove(ncRefOf(my));
+  }).catch(lost);
+}
+
+// ---- the host looks after the room ----
+// Is «r» a step the game can take from «p»? A phone that was cut off sends what it still had when it comes back, and that
+// must not be laid over a later turn or counted again.
+function ncFits(p, r){
+  const a = p.turn || {}, b = r.turn || {}, same = p.r === r.r && a.w === b.w && a.picker === b.picker, eq = (x, y) => JSON.stringify(x || null) === JSON.stringify(y || null);
+  if(p.phase === r.phase) return p.phase === 'lobby' || (same && eq(a.clues, b.clues) && eq(a.guess, b.guess) && eq(a.pts, b.pts) && eq(p.score, r.score));
+  if(p.phase === 'pick' && r.phase === 'guess') return same && (b.clues || []).length > 0 && b.clues.every(w => (b.board || []).includes(w));
+  if(p.phase === 'pick' && r.phase === 'res') return same && !b.guess && !b.clues && srvNow() >= b.pickEnd - 1500;
+  if(p.phase === 'guess' && r.phase === 'res') return same && eq(a.clues, b.clues) && !!b.guess && (b.opts || []).includes(b.guess.w);
+  return false;      // every other step is the host's own
+}
+function ncKeep(my, r){
+  if(my.good && !my.mine && r.hostId === ncMe() && my.linked && !ncFits(my.good, r)){
+    const g = my.good;
+    ncWrite({ phase: g.phase, r: g.r, turn: g.turn || null, score: g.score || { a: 0, b: 0 } }).catch(() => {});
+    return false;
+  }
+  my.good = JSON.parse(JSON.stringify(r));
+  return true;
+}
+// what this phone writes itself is always taken as it is (the listener hears it before this returns)
+function ncWrite(up){ const my = ncOn; my.mine = true; try{ return window.FB.update(ncRefOf(my), up); } finally { my.mine = false; } }
+// the host is gone: the first of those still here takes over; the next ones only if that one does not (an older version, say)
+function ncHostGone(){
+  const my = ncOn, r = my.room, me = ncMe(), h = r.players[r.hostId], now = srvNow();
+  if(!my.linked || (h && !h.off)){ my.noHost = 0; return; }
+  if(!my.noHost) my.noHost = now;
+  const i = ncLive().indexOf(me), from = h ? Math.max(h.off + NC_HOST_MS, 0) : my.noHost;
+  if(i < 0 || now < from + i * 2500) return;
+  my.noHost = 0; ncWrite({ hostId: me }).catch(() => {});
 }
 
 // ---- the host runs the turns ----
-function ncBeginTurn(r){
-  const room = ncOn.room, teams = ncActiveTeams();
-  const team = teams[r % teams.length];
-  const mem = ncPlayers(team);
-  const picker = mem[Math.floor(r / teams.length) % mem.length];
-  const w = ncNextWords(1)[0], e = ncEntry(w);
-  return window.FB.update(ncRef(), {
+function ncBeginTurn(r, more){
+  const now = srvNow(), all = ncActiveTeams(), here = all.filter(t => ncPlayers(t).some(id => { const o = ncOn.room.players[id].off; return !o || now - o < NC_BACK_MS; }));
+  const teams = here.length ? here : all, team = teams[r % teams.length], mem = ncPlayers(team), live = ncLive(team);
+  // the usual turn; whoever is cut off just now is passed over
+  let k = Math.floor(r / teams.length) % mem.length;
+  for(let i = 0; live.length && i < mem.length && !live.includes(mem[k]); i++) k = (k + 1) % mem.length;
+  const picker = mem[k], w = ncNextWords(1)[0], e = ncEntry(w);
+  return ncWrite(Object.assign({
     phase: 'pick', r,
-    turn: { team, picker, w, board: ncBoard(e), opts: ncOptions(e), pickEnd: srvNow() + NC_PICK_MS, clues: null, revealAt: null, guess: null, pts: null }
-  });
+    turn: { team, picker, w, board: ncBoard(e), opts: ncOptions(e), pickEnd: now + NC_PICK_MS, clues: null, revealAt: null, guess: null, pts: null }
+  }, more));
 }
+const ncCan = phase => !!(ncOn && ncOn.room && ncOn.linked && ncOn.room.phase === phase);      // a second tap, or one without a connection, does nothing
+function ncTeamsReady(){ const teams = ncActiveTeams(); return teams.length > 0 && teams.every(t => ncLive(t).length >= 2); }
 function ncStartGame(){
-  const teams = ncActiveTeams();
-  if(!teams.length || teams.some(t => ncPlayers(t).length < 2)){ toastHome('هر تیم حداقل ۲ نفر لازم داره'); return; }
-  window.FB.update(ncRef(), { rounds: teams.length * NC_TURNS_EACH, score: { a: 0, b: 0 }, paid: null }).then(() => ncBeginTurn(0));
+  if(!ncCan('lobby')) return;
+  if(!ncTeamsReady()){ ncSay('هر تیم حداقل ۲ نفر لازم داره'); return; }
+  ncBeginTurn(0, { rounds: ncActiveTeams().length * NC_TURNS_EACH, score: { a: 0, b: 0 }, paid: null });
 }
 function ncNextTurn(){
+  if(!ncCan('res')) return;
   const r = ncOn.room;
-  if(r.r + 1 >= r.rounds) window.FB.update(ncRef(), { phase: 'end' });
+  if(r.r + 1 >= r.rounds) ncWrite({ phase: 'end' });
   else ncBeginTurn(r.r + 1);
 }
+function ncAgain(){ if(ncCan('end')) ncWrite({ phase: 'lobby', r: 0, turn: null, score: { a: 0, b: 0 } }); }
 // clues are sent by the picker; if the picker is gone the host closes the turn with none
 function ncSendClues(clues){
   const t = ncOn.room.turn;
-  if(!t || ncOn.room.phase !== 'pick' || t.clues) return;
+  if(!t || !ncCan('pick') || t.clues) return;
   const list = (clues || []).slice(0, NC_MAX);
   if(!list.length) return ncFinish(null, 0);
-  window.FB.update(ncRef(), { 'turn/clues': list, 'turn/revealAt': srvNow() + 600, phase: 'guess' });
+  ncWrite({ 'turn/clues': list, 'turn/revealAt': srvNow() + 600, phase: 'guess' });
 }
 function ncShown(t){
   if(!t || !t.clues || !t.revealAt) return 0;
@@ -334,11 +438,11 @@ function ncFinish(guess, pts){
   const r = ncOn.room, t = r.turn;
   const up = { phase: 'res', 'turn/guess': guess, 'turn/pts': pts };
   if(pts) up['score/' + t.team] = ((r.score && r.score[t.team]) || 0) + pts;
-  return window.FB.update(ncRef(), up);
+  return ncWrite(up);
 }
 function ncGuessOnline(w){
   const r = ncOn.room, t = r && r.turn;
-  if(!t || r.phase !== 'guess' || t.guess) return;
+  if(!t || !ncCan('guess') || t.guess) return;
   const shown = Math.max(1, ncShown(t));
   const ok = w === NC_WORDS[t.w][0];
   ok ? sfxWin() : sfxWrong();
@@ -346,12 +450,17 @@ function ncGuessOnline(w){
 }
 let ncDutyT = 0;
 function ncHostDuties(){
-  if(!ncOn || !ncOn.room) return;
-  const r = ncOn.room, t = r.turn, now = srvNow();
+  if(!ncOn || !ncOn.room || !ncOn.linked) return;
+  const r = ncOn.room, t = r.turn, now = srvNow(), away = id => { const p = r.players[id]; return !p ? Infinity : p.off ? now - p.off : 0; };
+  ncHostGone();
   // the picker's own phone sends what was picked when the minute is up
   if(r.phase === 'pick' && t && t.picker === ncMe() && now >= t.pickEnd && !t.clues) ncSendClues(ncOn.sel);
   if(!ncIsHost() || now - ncDutyT < 1500) return;
-  if(r.phase === 'pick' && t && !t.clues && (now > t.pickEnd + 4000 || !r.players[t.picker])){ ncDutyT = now; ncFinish(null, 0); }
+  if(r.phase === 'lobby'){
+    const gone = Object.keys(r.players).filter(id => away(id) > NC_LOBBY_MS);
+    if(gone.length){ ncDutyT = now; ncWrite(Object.fromEntries(gone.map(id => ['players/' + id, null]))).catch(() => {}); return; }
+  }
+  if(r.phase === 'pick' && t && !t.clues && (now > t.pickEnd + 4000 || away(t.picker) > NC_BACK_MS)){ ncDutyT = now; ncFinish(null, 0); }
   if(r.phase === 'guess' && t && !t.guess && t.clues && now > t.revealAt + t.clues.length * NC_REVEAL_MS + 12000){ ncDutyT = now; ncFinish(null, 0); }
 }
 function ncStartTick(){
@@ -359,7 +468,8 @@ function ncStartTick(){
   ncTick = setInterval(() => {
     if(!ncOn || state.screen !== 'nakhchin') return;
     ncHostDuties();
-    const r = ncOn.room; if(!r) return;
+    const r = ncOn && ncOn.room; if(!r) return;
+    if(nvTick()) return;
     const t = r.turn || {};
     const left = Math.max(0, Math.ceil(((t.pickEnd || 0) - srvNow()) / 1000));
     document.querySelectorAll('.nc-ring').forEach(el => {
@@ -451,7 +561,7 @@ function ncLobby(){
     cols.appendChild(col);
   });
   if(ncIsHost()){
-    const teams = ncActiveTeams(), ok = teams.length && teams.every(t => ncPlayers(t).length >= 2);
+    const ok = ncTeamsReady();
     const go = el(`<button type="button" class="wg-btn wg-btn--next nc-go"${ok ? '' : ' disabled'}><b>شروع بازی</b></button>`);
     go.addEventListener('click', ncStartGame);
     box.appendChild(go);
@@ -548,26 +658,27 @@ function ncGuessScreen(wrap){
   if(r.phase === 'guess') setTimeout(() => { ncOn && (ncOn.shown = -1); }, 0);
   setTimeout(ncPaintPts, 0);
 }
+// how the game ended; its coins are paid once per game on this phone
+function ncResult(){
+  const r = ncOn.room, sc = r.score || {}, teams = ncActiveTeams(), myTeam = r.players[ncMe()].team;
+  const best = Math.max(...teams.map(k => sc[k] || 0)), winners = teams.filter(k => (sc[k] || 0) === best), won = winners.includes(myTeam);
+  const tag = ncOn.code + ':' + r.createdAt + ':' + (r.rounds || 0) + ':' + JSON.stringify(sc);
+  const coins = Math.floor((sc[myTeam] || 0) / 25) + (won && teams.length > 1 ? 10 : 0);
+  if(LS.get('ncPaid', '') !== tag){ LS.set('ncPaid', tag); try{ const p = loadProfile(); p.coins += coins; saveProfile(p); }catch(e){} }
+  return { sc, teams, myTeam, winners, won, coins };
+}
 function ncEndScreen(){
-  const r = ncOn.room, sc = r.score || {}, teams = ncActiveTeams();
-  const myTeam = r.players[ncMe()].team;
-  const best = Math.max(...teams.map(k => sc[k] || 0));
-  const winners = teams.filter(k => (sc[k] || 0) === best);
-  const won = winners.includes(myTeam);
+  const { sc, teams, myTeam, winners, won, coins } = ncResult();
   const box = el(`<div class="hm-res"><img class="hm-res__nk" src="assets/${won ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true">
     <div class="hm-res__card"><div class="wg-res__t"></div><div class="hm-res__big"></div><div class="nc-end-teams"></div><div class="hm-res__best"></div></div><div class="wg-res__btns"></div></div>`);
   box.querySelector('.wg-res__t').textContent = teams.length < 2 ? 'آفرین به تیمتون!' : winners.length > 1 ? 'مساوی شد!' : `${NC_TEAMS[winners[0]].name} برد!`;
   box.querySelector('.hm-res__big').textContent = `${faNum(sc[myTeam] || 0)} امتیاز`;
   box.querySelector('.nc-end-teams').appendChild(ncScores());
-  // coins once per game for this phone
-  const tag = ncOn.code + ':' + r.createdAt + ':' + (r.rounds || 0) + ':' + JSON.stringify(sc);
-  let coins = Math.floor((sc[myTeam] || 0) / 25) + (won && teams.length > 1 ? 10 : 0);
-  if(LS.get('ncPaid', '') !== tag){ LS.set('ncPaid', tag); try{ const p = loadProfile(); p.coins += coins; saveProfile(p); }catch(e){} }
   box.querySelector('.hm-res__best').textContent = `+${faNum(coins)} سکه`;
   const btns = box.querySelector('.wg-res__btns');
   if(ncIsHost()){
     const again = el(`<button type="button" class="wg-btn wg-btn--next"><b>یه بازی دیگه</b></button>`);
-    again.addEventListener('click', () => window.FB.update(ncRef(), { phase: 'lobby', r: 0, turn: null, score: { a: 0, b: 0 } }));
+    again.addEventListener('click', ncAgain);
     btns.appendChild(again);
   }
   const out = el(`<button type="button" class="wg-btn wg-btn--share" aria-label="خروج">${wgIcon('back')}</button>`);

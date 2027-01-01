@@ -52,6 +52,7 @@ Each city has four versions: the full board (`map-X.webp`), a light version for 
 | `assets/fonts/lalezar-latin.woff2` | Lalezar (Latin subset) | 16 KB |
 | `assets/fonts/vazirmatn-arabic.woff2` | Vazirmatn (Arabic subset) | 45 KB |
 | `assets/fonts/vazirmatn-latin.woff2` | Vazirmatn (Latin subset) | 34 KB |
+| `assets/fonts/Vazirmatn-OFL.txt` | The licence of Vazirmatn (SIL Open Font License 1.1); stays with the font files | 4 KB |
 
 ### Music
 
@@ -91,7 +92,7 @@ Add a row below for every file you put there.
 | `assets/persian/mode-cards/card-local-saadi.webp` | «روی همین گوشی» card art: Saadi, the children and Nakhi (760×608, landscape to fit the framed card) | 122 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-online-hafez.webp` | «آنلاین با دوستان» card art: Hafez, a far-away friend in a ring of yarn, Nakhi (760×608) | 130 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-quick-khayyam.webp` | «بازی سریع» card art: Khayyam, the hourglass under the night sky, Nakhi (760×608) | 150 KB | js/app.js, sw.js |
-| `assets/persian/mode-cards/card-nakhchin-rumi.webp` | «نخ‌چین» card art: Rumi with a basket of yarn and whirling threads, Nakhi (760×608) | 132 KB | js/app.js, sw.js |
+| `assets/persian/mode-cards/card-nakhchin-rumi.webp` | «نخ‌چین» card art: Rumi with a basket of yarn and whirling threads, Nakhi (760×608) | 132 KB | js/app.js, js/nakhchinview.js, css/styles.css, sw.js |
 | `assets/persian/mode-cards/card-homo-parvin.webp` | «کدوم درسته؟» card art: Parvin Etesami choosing between two picture cards, Nakhi B (760×608) | 116 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, sw.js |
 | `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), sw.js |
