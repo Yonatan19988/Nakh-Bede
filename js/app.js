@@ -79,6 +79,7 @@ if(!self.svOn) self.svOn = self.svShut = self.svMount = self.svHold = () => fals
 if(!self.fvOn) self.fvOn = self.fvShut = self.fvMount = self.fvHold = () => false;      // and for js/friendsview.js
 if(!self.rvOn) self.rvOn = self.rvShut = self.rvMount = self.rvSame = self.rvAskLeave = self.rvNet = () => false;      // and for js/roomview.js
 if(!self.qvOn) self.qvOn = self.qvShut = self.qvMount = self.qvSame = self.qvBack = self.qvNet = () => false;      // and for js/quickview.js
+if(!self.nvOn) self.nvOn = self.nvSame = self.nvBack = self.nvMount = () => false;      // and for js/nakhchinview.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -642,7 +643,7 @@ function render(){
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
   if(state.wheelTimer && (state.screen === 'board' || state.screen === 'online-board')) return;
-  if(rvSame() || qvSame()) return;      // the open page of the room or its forms is brought up to date in place
+  if(rvSame() || qvSame() || nvSame()) return;      // the open page of the room or its forms is brought up to date in place
   const app = document.getElementById('app');
   // a text field that is being typed in survives the rebuild (online chat, call link)
   const ae = document.activeElement;
@@ -656,6 +657,7 @@ function render(){
   document.body.classList.toggle('tv-mode', tvOn());
   document.body.classList.toggle('sv-mode', svOn() || fvOn() || rvOn() || qvOn());
   document.body.classList.toggle('qv-mode', qvOn());
+  document.body.classList.toggle('nv-mode', nvOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
   document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
   // only the redesigned board is guaranteed to fit; the online board still
@@ -715,7 +717,7 @@ function render(){
   } else {
     app.appendChild(renderBoard());
   }
-  svMount(); fvMount(); rvMount(); qvMount();
+  svMount(); fvMount(); rvMount(); qvMount(); nvMount();
   attachBackButton(app);
   playScreenEntrance(app);
   if(keepKey){
@@ -2068,7 +2070,7 @@ function renderHome(){
     { id:'local',  title:'روی همین گوشی',   text:'دور هم بشینید، تیم بچینید و گوشی رو دست‌به‌دست کنید.', go: () => { state.setupStep = 0; state.screen = 'setup'; render(); } },
     { id:'online', title:'آنلاین با دوستان', text:'اتاق بساز، لینکش رو بفرست و هر کی هر جا هست بیاد.', go: () => { state.screen = 'online-create'; render(); } },
     { id:'quick',  title:'بازی سریع',        text:'با فارسی‌زبان‌هایی که همین الان آنلاین‌اند بازی کن.', go: openQuick },
-    { id:'nakhchin', title:'نخ‌چین',        text: ncStats().best ? `رکوردت ${faNum(ncStats().best)} امتیازه. از بین ۵۰ کلمه بهترین نخ‌ها رو بچین!` : 'از بین ۵۰ کلمه بهترین نخ‌ها رو بچین؛ یارت باید از بین ۵ گزینه کلمه رو پیدا کنه.', go: openNakhchin },
+    { id:'nakhchin', title:'نخ‌چین',        text: ncStats().best ? `رکوردت ${faNum(ncStats().best)} امتیازه. از بین ۵۰ کلمه بهترین نخ‌ها رو بچین!` : 'از بین ۵۰ کلمه بهترین نخ‌ها رو بچین؛ یارت باید از بین ۴ گزینه کلمه رو پیدا کنه.', go: openNakhchin },
     { id:'homo',   title:'کدوم درسته؟',      text: homoStats().best ? `رکوردت ${faNum(homoStats().best)} امتیازه. حیاط یا حیات؟ صد یا سد؟` : 'حیاط یا حیات؟ صد یا سد؟ املای درست رو قبل از تموم شدن وقت پیدا کن.', go: openHomo },
     { id:'daily',  title:'حدس کلمه',         text: dst.n ? `${faNum(dst.n)} کلمه پشت‌هم! ببین تا کجا می‌تونی ادامه بدی.` : 'کلمه‌ی پنهان رو در شش حدس پیدا کن؛ هر چند تا کلمه که بخوای.', go: openDaily }
   ];
@@ -4132,6 +4134,7 @@ function handleAppBack(){
   if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
   if(state.screen === 'daily' && !dl.choose){ dl.choose = true; render(); return true; }
   // inside «کدوم درسته؟», back steps out of a round or a duel to the choice first
+  if(nvBack()) return true;                // portrait phones: «نخ‌چین» closes its question, or asks it
   if(state.screen === 'nakhchin' && ncOn){ if(confirm('از اتاق بیرون بری؟')) ncLeaveRoom(); return true; }
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
   if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }

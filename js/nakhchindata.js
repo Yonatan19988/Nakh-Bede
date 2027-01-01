@@ -1,6 +1,6 @@
 // The words of «نخ‌چین». Each entry: [answer, strong clues, loose clues, decoys].
 // strong: words that point at the answer, most telling first; loose: words that fit the answer and its decoys too;
-// decoys: four near answers shown next to the real one. The fifty words on the board are the strong and loose clues
+// decoys: four near answers; three of them, picked at random, are shown next to the real one. The fifty words on the board are the strong and loose clues
 // plus everyday words from NC_POOL that have nothing to do with the answer. Append freely.
 const NC_WORDS = [
   ['اتاق', 'تخت کمد چراغ‌خواب بالش پرده پنجره در کلید فرش میز‌تحریر لامپ دیوار', 'سقف آپارتمان مهمان استراحت تنهایی آینه پتو قفسه اسباب‌کشی کرایه', 'خانه سالن آشپزخانه کلاس'],
