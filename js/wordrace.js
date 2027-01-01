@@ -1,6 +1,6 @@
 // «حدس کلمه» — a race with friends. A room lives at wgrooms/CODE:
 //   hostId, createdAt, phase: lobby | play | res | end, r, rounds, word (index in dailyPool()), startAt,
-//   players {uid: {name, av, score, off (when the connection dropped; gone once the player is back)}},
+//   players {uid: {name, av, score, off (when the connection dropped; gone once the player is back), left (on the way out by choice, for a moment)}},
 //   prog {uid: {rows: ['gyx..'], done, won, t, k (the startAt of the word these rows belong to)}}, res {uid: points}
 // Everyone guesses the same word on their own board; the others' rows show only as colours.
 // The rooms are here, for every screen; the pages of portrait phones are in js/dailyview.js, the others below.
@@ -61,13 +61,14 @@ function wrJoinRoom(code){
   const me = wrMe(), my = wrTry(code);
   const no = t => { if(wr !== my) return; wr = null; if(dvOn()) render(); wrSay(t); };
   const NONE = 'اتاقی با این کد پیدا نشد', LATE = 'این مسابقه شروع شده؛ صبر کن تموم بشه';
-  window.FB.get(wrRefOf(my)).then(snap => {
+  const read = () => window.FB.get(wrRefOf(my));
+  (wrGoing[code] ? wrGoing[code].then(read) : read()).then(snap => {
     if(wr !== my) return;
     const r = snap.exists() ? snap.val() : null;
     if(!r || !r.hostId || !r.players || r.phase === 'shut') return no(NONE);
-    if(r.players[me]) return wrSubscribe(my);
+    if(r.players[me] && !r.players[me].left) return wrSubscribe(my);
     if(r.phase !== 'lobby') return no(LATE);
-    my.undo = () => window.FB.remove(wrRefOf(my, 'players/' + me));      // never more than this player's own seat
+    my.undo = () => wrGo(my);      // only this player's own seat, or a room that everybody else has left as well
     return window.FB.set(wrRefOf(my, 'players/' + me), { name: wrMyName(), av: myAvatarPayload(), score: 0 }).then(() => wrSubscribe(my), err => {
       if(wr !== my) return;
       if(!/permission/i.test(String((err && (err.code || err.message)) || ''))) throw err;
@@ -100,6 +101,9 @@ function wrSubscribe(my){
       }
       return wrOut();
     }
+    // somebody on the way out by choice is no longer one of us; the host sweeps up a seat whose phone was closed half-way
+    my.left = {};
+    for(const id in r.players) if(id !== me && r.players[id].left){ my.left[id] = r.players[id].left; delete r.players[id]; }
     my.again = false; my.undo = null;      // in: from here on, going away is leaving
     if(!wrKeep(my, r)) return;
     my.room = r;
@@ -155,17 +159,33 @@ function wrLeaveLocal(){
 function wrLeaveRoom(){
   if(!wr) return;
   if(!wr.room){ wrCancel(); dl.choose = true; if(state.screen === 'daily') render(); return; }      // still on the way in: it is simply called off
-  const F = window.FB, my = wr, r = my.room, me = wrMe(), others = wrPlayers().filter(id => id !== me), lost = () => {};
-  const heir = ids => ids.find(id => !r.players[id] || !r.players[id].off) || ids[0], gone = { ['players/' + me]: null, ['prog/' + me]: null };
+  const my = wr, r = my.room, others = wrPlayers().filter(id => id !== wrMe());
+  const alone = !others.length && r.phase !== 'lobby' && my.live, up = others.length && wrIsHost() ? { hostId: wrHeir(r, others) } : {};
   wrLeaveLocal();
-  try{ if(my.bye) my.bye.cancel().catch(lost); }catch(e){}
-  if(others.length){ F.update(wrRefOf(my), Object.assign(gone, r.hostId === me ? { hostId: heir(others) } : {})).catch(lost); return; }
-  // the last one takes the room away. In the waiting room somebody may be coming in at this very moment: it is closed first, then looked at again
-  if(r.phase !== 'lobby'){ F.remove(wrRefOf(my)).catch(lost); return; }
-  F.update(wrRefOf(my), { phase: 'shut' }).then(() => F.get(wrRefOf(my))).then(s => {
-    const in_ = Object.keys((s.val() || {}).players || {}).filter(id => id !== me).sort();
-    return in_.length ? F.update(wrRefOf(my), Object.assign(gone, { phase: 'lobby', hostId: heir(in_) })) : F.remove(wrRefOf(my));
-  }).catch(lost);
+  try{ if(my.bye) my.bye.cancel().catch(() => {}); }catch(e){}
+  (alone ? window.FB.remove(wrRefOf(my)) : wrGo(my, up)).catch(() => {});      // nobody can come into a race that runs, so the last one takes the room away at once
+}
+const wrHeir = (r, ids) => ids.find(id => r.players[id] && !r.players[id].off) || ids[0];
+// Going out in two steps, because the rules let only a player take a room away. The seat is marked «left» first and the
+// room is looked at afterwards: when several go at the same moment, the last mark sees all the others, and that phone
+// removes the room. Somebody who is only cut off has no such mark, so the room stays for them.
+const wrGoing = {};
+function wrGo(my, up){
+  const F = window.FB, me = wrMe(), room = wrRefOf(my), t = srvNow();
+  const step = s => {
+    const r = s.val(), p = r && r.players && r.players[me];
+    if(!p || p.left !== t) return;      // already gone, or in again with a new seat
+    const rest = Object.keys(r.players).filter(id => id !== me && !r.players[id].left).sort();
+    if(rest.length) return F.update(room, Object.assign({ ['players/' + me]: null, ['prog/' + me]: null }, rest.includes(r.hostId) ? {} : { hostId: wrHeir(r, rest) }, r.phase === 'shut' ? { phase: 'lobby' } : {}));
+    // in the waiting room somebody may be coming in at this very moment: it is closed first, then looked at again
+    return r.phase === 'lobby' ? F.update(room, { phase: 'shut' }).then(() => F.get(room)).then(step) : F.remove(room);
+  };
+  const look = n => F.get(room).then(step).catch(err => {
+    if(n && !/permission/i.test(String((err && (err.code || err.message)) || ''))) return new Promise(ok => setTimeout(ok, 3000)).then(() => look(n - 1));
+  });
+  // coming in again with the same code waits until this is done
+  const p = F.update(room, Object.assign({ ['players/' + me + '/left']: t }, up)).then(() => look(5)).catch(() => {}).then(() => { if(wrGoing[my.code] === p) delete wrGoing[my.code]; });
+  return wrGoing[my.code] = p;
 }
 // our rows go up as colours only, so nobody sees the letters
 function wrMyRows(){
@@ -269,6 +289,8 @@ function wrHostDuties(){
   wrHostGone();
   const r = wr.room, now = srvNow();
   if(!wrIsHost() || now - wrDutyT < 1500) return;
+  const left = Object.keys(wr.left || {}).filter(id => now - wr.left[id] > 8000);
+  if(left.length){ wrDutyT = now; wrWrite(Object.fromEntries(left.flatMap(id => [['players/' + id, null], ['prog/' + id, null]]))).catch(() => {}); return; }
   if(r.phase === 'lobby'){
     const gone = Object.keys(r.players).filter(id => r.players[id].off && now - r.players[id].off > WR_LOBBY_MS);
     if(gone.length){ wrDutyT = now; wrWrite(Object.fromEntries(gone.map(id => ['players/' + id, null]))).catch(() => {}); }
