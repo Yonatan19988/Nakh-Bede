@@ -81,6 +81,7 @@ if(!self.rvOn) self.rvOn = self.rvShut = self.rvMount = self.rvSame = self.rvAsk
 if(!self.qvOn) self.qvOn = self.qvShut = self.qvMount = self.qvSame = self.qvBack = self.qvNet = () => false;      // and for js/quickview.js
 if(!self.nvOn) self.nvOn = self.nvSame = self.nvBack = self.nvMount = () => false;      // and for js/nakhchinview.js
 if(!self.dvOn) self.dvOn = self.dvBuild = self.dvSame = self.dvBack = self.dvSay = self.dvTick = self.dvNet = self.dvPaint = self.dvMount = () => false;      // and for js/dailyview.js
+if(!self.emOn) self.emOn = self.emSame = self.emBack = self.emOpen = self.emBuild = () => false;      // and for js/extramodes.js
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -644,7 +645,7 @@ function render(){
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
   if(state.wheelTimer && (state.screen === 'board' || state.screen === 'online-board')) return;
-  if(rvSame() || qvSame() || nvSame() || dvSame()) return;      // the open page of the room or its forms is brought up to date in place
+  if(rvSame() || qvSame() || nvSame() || dvSame() || emSame()) return;      // the open page of the room or its forms is brought up to date in place
   const app = document.getElementById('app');
   // a text field that is being typed in survives the rebuild (online chat, call link)
   const ae = document.activeElement;
@@ -660,8 +661,9 @@ function render(){
   document.body.classList.toggle('qv-mode', qvOn());
   document.body.classList.toggle('nv-mode', nvOn());
   document.body.classList.toggle('dv-mode', dvOn());
+  document.body.classList.toggle('em-mode', emOn());
   document.body.classList.toggle('st2-mode', state.screen === 'settings' || state.screen === 'profile');
-  document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin');
+  document.body.classList.toggle('setup-mode', state.screen === 'setup' || state.screen === 'online-lobby' || state.screen === 'settings' || state.screen === 'profile' || state.screen === 'shop' || state.screen === 'friends' || state.screen === 'cards' || state.screen === 'tutorial' || state.screen === 'online-home' || state.screen === 'online-create' || state.screen === 'online-join' || state.screen === 'online-quick' || state.screen === 'daily' || state.screen === 'homo' || state.screen === 'nakhchin' || emOn());
   // only the redesigned board is guaranteed to fit; the online board still
   // uses the older, taller layout and must stay reachable
   const boardScreen = state.screen === 'board';
@@ -712,6 +714,8 @@ function render(){
     app.appendChild(renderHomo());
   } else if(state.screen === 'nakhchin'){
     app.appendChild(renderNakhchin());
+  } else if(emOn()){
+    app.appendChild(emBuild());
   } else if(state.screen === 'online-lobby'){
     app.appendChild(rvOn() ? rvBuild() : qvOn() ? qvBuild() : renderOnlineLobby());
   } else if(state.screen === 'online-board'){
@@ -1907,8 +1911,11 @@ const HMC_SIDE_FADE = .15;                             // side cards at 85% opac
 const HMC_ART = {
   local:'assets/persian/mode-cards/card-local-saadi.webp', online:'assets/persian/mode-cards/card-online-hafez.webp',
   quick:'assets/persian/mode-cards/card-quick-khayyam.webp', nakhchin:'assets/persian/mode-cards/card-nakhchin-rumi.webp',
-  homo:'assets/persian/mode-cards/card-homo-parvin.webp', daily:'assets/persian/mode-cards/card-daily-ferdowsi.webp'
+  homo:'assets/persian/mode-cards/card-homo-parvin.webp', daily:'assets/persian/mode-cards/card-daily-ferdowsi.webp',
+  vajebaf:'assets/persian/mode-cards/card-vajebaf-dehkhoda.webp', gooyesh:'assets/persian/mode-cards/card-gooyesh-naser-khosrow.webp',
+  nakhkeshi:'assets/persian/mode-cards/card-nakhkeshi-pouria.webp'
 };
+const HMC_LATE = ['vajebaf', 'gooyesh', 'nakhkeshi'];      // the last cards: their pictures wait until they come near the middle, so the first screen stays as light as before
 const HMC_STAR = 'M24 1L27.75 5.17 32.8 2.75 34.67 8.04 40.26 7.74 39.96 13.33 45.25 15.2 42.83 20.25 47 24 42.83 27.75 45.25 32.8 39.96 34.67 40.26 40.26 34.67 39.96 32.8 45.25 27.75 42.83 24 47 20.25 42.83 15.2 45.25 13.33 39.96 7.74 40.26 8.04 34.67 2.75 32.8 5.17 27.75 1 24 5.17 20.25 2.75 15.2 8.04 13.33 7.74 7.74 13.33 8.04 15.2 2.75 20.25 5.17z';
 // shared drawings: the 16-point shamseh medal (without its icon) and the flowered corner piece
 const HMC_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1922,7 +1929,7 @@ const HMC_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidde
 function hmcMarkup(id, iconSvg){
   const inner = iconSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
   const medal = `<svg viewBox="0 0 48 48"><use class="b-no" href="#hmcMedal"/><use class="b-only" href="#hmcMedalB"/><g transform="translate(15 15) scale(.75)" fill="none" stroke="#FFF3D0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color:#FFF3D0">${inner}</g></svg>`;
-  const ill = HMC_ART[id] ? `<img src="${HMC_ART[id]}" alt="" decoding="async">` : `<span class="hmc__ph"><i>${iconSvg}</i></span>`;
+  const ill = HMC_ART[id] ? `<img ${HMC_LATE.includes(id) ? 'data-' : ''}src="${HMC_ART[id]}" alt="" decoding="async">` : `<span class="hmc__ph"><i>${iconSvg}</i></span>`;
   const corners = [1, 2, 3, 4].map(n => `<svg class="hmc__c hmc__c--${n}" viewBox="0 0 24 24"><use href="#hmcCorner"/></svg>`).join('');
   return `<span class="hmc" aria-hidden="true"><span class="hmc__band"><span class="hmc__in"><span class="hmc__ill">${ill}</span><span class="hmc__txt">`
     + `<svg class="hmc__crest" viewBox="0 0 96 20" preserveAspectRatio="none"><path d="M0 20C18 20 26 14 34 8 40 3 44 1 48 1s8 2 14 7c8 6 16 12 34 12z" fill="#0f5a63" stroke="#f3c95a" stroke-width="2.5"/></svg>`
@@ -2066,7 +2073,10 @@ function renderHome(){
     quick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"/></svg>',
     nakhchin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M5 9.5c4 1.5 10 1.5 14 0M4.5 14c4.5 1.8 10.5 1.8 15 0M9 3.8c-2 5-2 11.4 0 16.4M15 3.8c2 5 2 11.4 0 16.4"/></svg>',
     homo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="8.5" height="12" rx="2"/><rect x="13" y="6" width="8.5" height="12" rx="2"/><path d="M5 12.5l1.6 1.6L9 11"/><path d="M15.5 10.5l3.5 3.5M19 10.5l-3.5 3.5"/></svg>',
-    daily: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 15.3l2-.3Z" fill="currentColor"/></svg>'
+    daily: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 15.3l2-.3Z" fill="currentColor"/></svg>',
+    vajebaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/><path d="M9.2 9.2h5.6v5.6H9.2z" fill="currentColor"/></svg>',
+    gooyesh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21c4.3-4.4 6.5-7.8 6.5-11A6.5 6.5 0 0 0 5.5 10c0 3.2 2.2 6.6 6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+    nakhkeshi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12h6.5M15 12h6.5"/><circle cx="12" cy="12" r="3"/><path d="M12 15v5M5.5 8.5 2.5 12l3 3.5M18.5 8.5l3 3.5-3 3.5"/></svg>'
   };
   const MODES = [
     { id:'local',  title:'روی همین گوشی',   text:'دور هم بشینید، تیم بچینید و گوشی رو دست‌به‌دست کنید.', go: () => { state.setupStep = 0; state.screen = 'setup'; render(); } },
@@ -2074,7 +2084,10 @@ function renderHome(){
     { id:'quick',  title:'بازی سریع',        text:'با فارسی‌زبان‌هایی که همین الان آنلاین‌اند بازی کن.', go: openQuick },
     { id:'nakhchin', title:'نخ‌چین',        text: ncStats().best ? `رکوردت ${faNum(ncStats().best)} امتیازه. از بین ۵۰ کلمه بهترین نخ‌ها رو بچین!` : 'از بین ۵۰ کلمه بهترین نخ‌ها رو بچین؛ یارت باید از بین ۴ گزینه کلمه رو پیدا کنه.', go: openNakhchin },
     { id:'homo',   title:'کدوم درسته؟',      text: homoStats().best ? `رکوردت ${faNum(homoStats().best)} امتیازه. حیاط یا حیات؟ صد یا سد؟` : 'حیاط یا حیات؟ صد یا سد؟ املای درست رو قبل از تموم شدن وقت پیدا کن.', go: openHomo },
-    { id:'daily',  title:'حدس کلمه',         text: dst.n ? `${faNum(dst.n)} کلمه پشت‌هم! ببین تا کجا می‌تونی ادامه بدی.` : 'کلمه‌ی پنهان رو در شش حدس پیدا کن؛ هر چند تا کلمه که بخوای.', go: openDaily }
+    { id:'daily',  title:'حدس کلمه',         text: dst.n ? `${faNum(dst.n)} کلمه پشت‌هم! ببین تا کجا می‌تونی ادامه بدی.` : 'کلمه‌ی پنهان رو در شش حدس پیدا کن؛ هر چند تا کلمه که بخوای.', go: openDaily },
+    { id:'vajebaf',   title:'واژه‌باف',  text:'جدول با نخی و دهخدا؛ دوازده جدول در سه سطح آسون، متوسط و سخت.', go: () => emOpen('vajebaf') },
+    { id:'gooyesh',   title:'گویش‌گرد',  text:'سفر با نخی و ناصرخسرو؛ معنی واژه‌های محلی رو حدس بزن. (آزمایشی)', go: () => emOpen('gooyesh') },
+    { id:'nakhkeshi', title:'نخ‌کشی',    text:'هم‌تیمی پوریای ولی شو و با کلمه ساختن، نخی رو بکش توی حوض!', go: () => emOpen('nakhkeshi') }
   ];
   let modeIdx = Math.max(0, MODES.findIndex(m => m.id === LS.get('homeMode', 'local')));
   const arena = el(`<div class="hm2-modes" role="listbox" aria-label="حالت بازی"><div class="hm2-modes__track"></div></div>`);
@@ -2110,6 +2123,8 @@ function renderHome(){
       const k = Math.min(1, Math.abs(d));
       c.style.transform = `scale(${1 - .16 * k}) rotate(${Math.max(-1, Math.min(1, d)) * 6}deg)`;
       c.style.opacity = String(1 - fade * k);
+      const late = Math.abs(d) < 2.5 && c.querySelector('img[data-src]');
+      if(late){ late.src = late.dataset.src; late.removeAttribute('data-src'); }
       if(Math.abs(d) < bestD){ bestD = Math.abs(d); best = i; }
     });
     if(best !== modeIdx){ modeIdx = best; LS.set('homeMode', MODES[best].id); }
@@ -4115,7 +4130,7 @@ function renderTutorial(){
 
 // Screens you may leave with a visible control. The board is deliberately
 // excluded: a round in progress should not be abandoned by a stray tap.
-const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
+const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'vajebaf', 'gooyesh', 'nakhkeshi', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn() || qvOn()) return;      // the page of the teams and the page of modes and board have their own
@@ -4132,6 +4147,7 @@ function handleAppBack(){
     return true;
   }
   if(state.homeSheet){ state.homeSheet = false; render(); return true; }
+  if(emBack()) return true;                // the three solo modes: an open sheet, then the round
   if(dvBack()) return true;                // portrait phones: «حدس کلمه» closes its question, or asks it
   if(state.screen === 'daily' && dl.help){ dl.help = false; render(); return true; }
   if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
@@ -4208,7 +4224,7 @@ function goBack(){
 function renderBrand(){
   // these screens draw their own header (brand + back), so the global bar
   // would render a second logo and a second back button on top of them
-  const ownHeader = ['splash','welcome','onboard','home','online-home','online-create','online-join','setup','board','online-board','online-lobby','settings','profile','shop','friends','cards','tutorial','online-quick','daily','homo','nakhchin'];
+  const ownHeader = ['splash','welcome','onboard','home','online-home','online-create','online-join','setup','board','online-board','online-lobby','settings','profile','shop','friends','cards','tutorial','online-quick','daily','homo','nakhchin','vajebaf','gooyesh','nakhkeshi'];
   if(ownHeader.includes(state.screen)){
     return el(`<div style="display:none;"></div>`);
   }
