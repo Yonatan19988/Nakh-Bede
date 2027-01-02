@@ -3,7 +3,7 @@
 // Loaded before daily.js, wordrace.js and app.js; their helpers are used at call time. Every class of these pages gets «dv-» in h().
 (function(){
 const ART = 'assets/persian/mode-cards/card-daily-ferdowsi.webp';
-let root = null, M = null, veil = null, from = null, cls = '', drawn = '', down = 0, late = false, drew = false, sent = -1e4;
+let root = null, M = null, veil = null, cls = '', drawn = '', down = 0, late = false, drew = false, sent = -1e4;
 const S = { err:'', code:'' };
 const $ = (s, r = root) => r && r.querySelector(s);
 const names = c => c.split(' ').filter(Boolean).map(x => 'dv-' + x).join(' ');
@@ -18,9 +18,8 @@ const ofAll = () => `کلمهٔ ${faNum(wr.room.r + 1)} از ${faNum(wr.room.rou
 // ---- the page ----
 function page(c, title, ...kids){
   const act = document.activeElement && M.contains(document.activeElement) ? document.activeElement.dataset.k : null, old = $('.dv-fill', M), top = old ? old.scrollTop : 0, was = cls;
-  const q = btn('', '؟', help, 'help'), back = btn('', '‹', () => { if(!ask()) goBack(); }, 'back'); q.setAttribute('aria-label', 'راهنما'); back.setAttribute('aria-label', 'برگشت');
-  cls = c; M.className = 'dv ' + names(c);
-  M.replaceChildren(h('header', '', q, h('span', '', `✧ ${title} ✧`), back), ...kids.flat().filter(Boolean));
+  cls = c; M.className = 'dv ' + names(c) + (c === 'home' ? ' nb-front' : '');
+  M.replaceChildren(nbUI.bar(title, () => { if(!ask()) goBack(); }, help), ...kids.flat().filter(Boolean));
   const now = $('.dv-fill', M); if(now && was === c) now.scrollTop = top;
   if(act) focusK(act);
 }
@@ -28,17 +27,18 @@ function home(){
   const st = dailyStats(), again = $('input', M);
   if(state.wrPending){ S.code = state.wrPending; state.wrPending = null; }
   if(again && cls === 'home') S.code = again.value;
-  const solo = btn('big gold', h('b', '', 'تک‌نفره'), () => { S.err = ''; dl.choose = false; render(); }, 'solo');
-  solo.append(h('small', '', st.best ? `رکوردت ${faNum(st.best)} کلمه پشت‌همه` : 'رکورد پشت‌سرهمت رو بهتر کن'));
-  const duel = btn('big red', h('b', '', 'مسابقه با دوستان'), () => { S.err = ''; wrCreateRoom(); }, 'friends');
-  duel.append(h('small', '', 'یک کلمه برای همه، کی زودتر پیداش می‌کنه؟'));
+  const solo = btn('gold', h('span', '', 'تک‌نفره', st.best > 0 && h('small', '', `رکوردت ${faNum(st.best)} کلمه پشت‌همه`)), () => { S.err = ''; dl.choose = false; render(); }, 'solo');
+  const duel = btn('', 'مسابقه با دوستان', () => { S.err = ''; wrCreateRoom(); }, 'friends');
   const inp = h('input', ''), er = h('small', 'msg', S.err);
   Object.assign(inp, { placeholder:'کد اتاق دوستت', maxLength:5, dir:'ltr', autocomplete:'off', autocapitalize:'characters', spellcheck:false, value:S.code }); inp.dataset.k = 'code';
   inp.setAttribute('aria-label', 'کد اتاق'); inp.setAttribute('aria-describedby', 'dv-err'); er.id = 'dv-err'; er.setAttribute('role', 'alert');
   inp.addEventListener('input', () => { S.code = inp.value; S.err = er.textContent = ''; });
   const f = h('form', 'join', inp, h('button', '', 'ورود'));
   f.addEventListener('submit', e => { e.preventDefault(); S.code = inp.value; S.err = er.textContent = ''; wrJoinRoom(inp.value); });
-  page('home', 'حدس کلمه', art(), h('p', '', 'با ', h('em', '', `${faNum(DAILY_TRIES)} حدس`), ' کلمهٔ پنهان رو پیدا کن!'), solo, duel, f, er);
+  // the same first page as the three offline modes (js/ui.js): picture, one sentence, the choices at the bottom
+  const n = (c, ...k) => { const e = h('div', '', ...k); e.className = c; return e; }, pic = h('img', ''), nk = h('img', ''), line = h('p', '', `با ${faNum(DAILY_TRIES)} حدس، کلمهٔ پنهان رو پیدا کن.`);
+  Object.assign(pic, { src:ART, alt:'فردوسی و نخی در کتابخانه', draggable:false }); Object.assign(nk, { src:'assets/persian/characters/nakhi-b-front.webp', alt:'', draggable:false }); line.className = 'nb-say';
+  page('home', 'حدس کلمه', n('nb-pic nb-pic--low', pic), n('nb-rug'), line, n('nb-bub', nk, h('span', '', 'حدس اولت چیه؟')), n('nb-cut'), n('nb-pick', solo, duel, f, er));
 }
 
 // ---- the board and the keys, for both ways of playing ----
@@ -64,7 +64,7 @@ function board(rev = -1, joy){
       const ch = g ? L[i] : live ? R[i] || '' : '', ghost = live && !ch && (s.hints || []).includes(i), t = h('div', 'tile' + (ghost ? ' ghost' : '') + (live && i === dl.at ? ' here' : '') + (live && i === dl.pop ? ' pop' : ''), ghost ? A[i] : ch);
       if(g && r !== rev) t.classList.add('is-' + f[i]); else if(g || live) t.classList.add('has');
       if(joy) t.style.animationDelay = i * .07 + 's';
-      if(live){ t.dataset.i = i; t.setAttribute('role', 'button'); t.setAttribute('aria-label', `خونهٔ ${faNum(i + 1)}${ch ? '، ' + ch : ghost ? '، راهنما ' + A[i] : ''}`); }
+      if(live){ t.dataset.i = i; t.setAttribute('role', 'button'); t.setAttribute('aria-label', `خونهٔ ${faNum(i + 1)}${ch ? '، ' + ch : ghost ? '، کمک ' + A[i] : ''}`); }
       else if(g && r !== rev) t.setAttribute('aria-label', `${ch}، ${MEAN[f[i]]}`);
       line.append(t);
     }
@@ -96,7 +96,7 @@ function play(){
   if(!wr && dl.k !== s.word){ dl.k = s.word; wgResetRow(); dl.say = ''; }
   if(wr) dl.k = null;
   const msg = tag('msg', 'msg'); msg.setAttribute('role', 'status');
-  const row = h('div', 'row', wr ? tag('clock', 'clock') : tag('coins'), tag('turn'), !wr && !end && btn('', `راهنما · ${faNum(WORDS_HINT_PRICE)} سکه`, dailyHint, 'hint'));
+  const row = h('div', 'row', wr ? tag('clock', 'clock') : tag('coins'), tag('turn'), !wr && !end && btn('', `کمک · ${faNum(WORDS_HINT_PRICE)} سکه`, dailyHint, 'hint'));
   page('play' + (wr ? ' race' : '') + (end ? '' : ' write'), wr ? ofAll() : `کلمهٔ ${faNum(Math.max(1, dailyStats().played + (s.done ? 0 : 1)))}`, h('div', 'top', end && art(), row), wr && h('div', 'strip'), board(-1, joy), msg, end ? (wr ? waiting(s) : result(s)) : keys());
   M.style.setProperty('--n', dailyLetters(s.word).length);
   drawn = which(); texts(); live(); if(end) dl.celebrate = false; if(joy) bits();
@@ -177,7 +177,7 @@ function results(r){
 function ending(r){
   const { top, mine, won, winners, coins } = wrEnd(), first = wr.seen !== r.startAt; wr.seen = r.startAt;
   page('room fin', 'پایان مسابقه', art('opt'), h('div', 'fill', h('div', 'paper', h('b', '', !top ? 'هیچ‌کس کلمه‌ای پیدا نکرد!' : winners.length > 1 ? 'مساوی شد!' : winners[0] === me() ? 'تو بردی!' : `${wrName(winners[0])} برد!`), top > 0 && winners.length > 1 && h('div', '', winners.map(id => id === me() ? 'تو' : wrName(id)).join(' و ')), `${faNum(mine)} امتیاز · ${faNum(coins)} سکه پاداش`), table(r, false),
-    wrIsHost() ? btn('big gold', h('b', '', 'یه مسابقهٔ دیگه'), wrAgain, 'again') : h('p', 'wait', 'اگه میزبان مسابقهٔ دیگه‌ای بذاره، همین‌جا می‌بینی'), btn('', 'خروج از اتاق', () => ask(), 'out')));
+    wrIsHost() ? btn('big gold', h('b', '', 'یه مسابقهٔ دیگه'), wrAgain, 'again') : h('p', 'wait', 'اگه میزبان مسابقهٔ دیگه‌ای بذاره، همین‌جا می‌بینی'), btn('exit', 'خروج از اتاق', () => ask(), 'out')));
   if(first && won) bits();
 }
 // twice a second while in a room
@@ -191,23 +191,20 @@ function dvNet(){
 }
 
 // ---- questions and messages ----
-function shut(){ if(!veil) return false; veil.remove(); veil = null; M.inert = false; if(from) focusK(from); return true; }
-function dialog(label, body, list){
-  shut(); from = document.activeElement && M.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  const c = h('div', 'paper', h('b', '', label), body, list.map(([t, k, f]) => btn(k, t, f))); c.setAttribute('role', 'alertdialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', label);
-  veil = h('div', 'dlg', c); veil.dataset.room = wr ? '1' : ''; root.append(veil); M.inert = true; c.querySelector('button:last-child').focus();
-}
+const shut = () => { const on = !!(veil && veil.isConnected); veil = null; return on && nbUI.shut(); };
+// the page may have been drawn again under the window: the button that opened it is looked up by its name
+function dialog(o, room){ const a = document.activeElement, k = a && M.contains(a) ? a.dataset.k : null; veil = nbUI.open({ ...o, done:() => { veil = null; if(k && alive() && !M.contains(document.activeElement)) focusK(k); } }); veil.dataset.room = room ? '1' : ''; }
 function help(){
   const r = !!wr, leg = h('div', 'legend', ['g', 'y', 'x'].map(k => { const e = h('span', '', MEAN[k]); e.classList.add('is-' + k); return e; }));
-  dialog(r ? 'مسابقه با دوستان' : 'حدس کلمه', [h('div', '', `در ${faNum(DAILY_TRIES)} تلاش کلمه رو پیدا کن. هر حرف تکراری فقط به تعداد دفعاتی که در جواب هست رنگ می‌گیره.`), leg,
-    h('div', '', r ? `همه هم‌زمان یک کلمه رو حدس می‌زنن؛ ${faNum(WR_ROUNDS)} کلمه، هر کدوم حداکثر ۳ دقیقه. هر حدس کمتر ۱۰ امتیاز بیشتر؛ نفر اول ۲۰ و نفر دوم ۱۰ امتیاز جایزه.` : `برای ویرایش، روی خونه بزن. با ${faNum(WORDS_HINT_PRICE)} سکه جای یک حرف رو ببین.`)], [['فهمیدم', '', shut]]);
+  dialog({ kind:'help', title:'روش بازی · ' + (r ? 'مسابقه با دوستان' : 'حدس کلمه'), text:[`در ${faNum(DAILY_TRIES)} تلاش کلمه رو پیدا کن. هر حرف تکراری فقط به تعداد دفعاتی که در جواب هست رنگ می‌گیره.`, leg,
+    r ? `همه هم‌زمان یک کلمه رو حدس می‌زنن؛ ${faNum(WR_ROUNDS)} کلمه، هر کدوم حداکثر ۳ دقیقه. هر حدس کمتر ۱۰ امتیاز بیشتر؛ نفر اول ۲۰ و نفر دوم ۱۰ امتیاز جایزه.` : `برای ویرایش، روی خونه بزن. دکمهٔ «کمک» جای یک حرف رو نشون می‌ده و ${faNum(WORDS_HINT_PRICE)} سکه خرج داره.`] }, r);
 }
 // leaving a room is asked first; true when there was a room to ask about
 function ask(){
   if(!wr) return false;
   if(!wr.room){ wrLeaveRoom(); return true; }      // still on the way in: it is simply called off
   const p = wr.room.phase, t = wrPlayers().length < 2 ? 'کسی جز تو نیست؛ این اتاق بسته می‌شه.' : p === 'lobby' ? 'بقیه توی اتاق می‌مونن' + (wrIsHost() ? ' و میزبانی به یکی از اون‌ها می‌رسه.' : '.') : p === 'end' ? 'مسابقه تموم شده.' : 'وسط مسابقه نمی‌تونی با این کد برگردی.';
-  dialog('از مسابقه بیرون بری؟', h('div', '', t), [['خروج', 'red', () => { shut(); if(wr) wrLeaveRoom(); }], [p === 'play' ? 'ادامهٔ بازی' : 'می‌مونم', '', shut]]); return true;
+  dialog({ title:'از مسابقه بیرون بری؟', text:t, list:[[p === 'play' ? 'ادامهٔ بازی' : 'می‌مونم', 'gold'], ['خروج', 'out', () => { if(wr) wrLeaveRoom(); }]] }, true); return true;
 }
 // the button on the page and the phone's own; outside a game it is app.js that goes back to the modes
 function dvBack(){
@@ -230,7 +227,7 @@ function dvSay(t){
 const alive = () => !!(root && root.isConnected);
 const typing = () => alive() && innerWidth <= 600 && !!document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);      // the keyboard may make the window look wide
 // (an old stored js/wordrace.js knows nothing of these pages, and an old stored index.html does not bring js/keys.js: the former ones are used then)
-function dvOn(){ return state.screen === 'daily' && (MAP_PHONE.matches || typing()) && typeof wrCatchUp === 'function' && typeof nbKeys === 'function'; }
+function dvOn(){ return state.screen === 'daily' && (MAP_PHONE.matches || typing()) && typeof wrCatchUp === 'function' && typeof nbKeys === 'function' && !!self.nbUI; }
 // a redraw while a finger is on a button would swallow the tap, so it waits for the finger; the keys answer at once and need no wait
 addEventListener('pointerdown', e => { if(root && root.contains(e.target)) down = performance.now(); }, true);
 for(const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if(down) setTimeout(() => { down = 0; if(late){ late = false; if(alive() && dvOn()) paint(); } }, 40); }, true);
@@ -256,10 +253,6 @@ function dvBuild(){
 function dvMount(){ if(!dvOn() && root){ root = M = veil = null; cls = drawn = ''; if(state.screen !== 'daily') drew = false; } }
 // the code box stays in sight when the phone's keyboard comes up
 addEventListener('resize', () => { const a = document.activeElement; if(alive() && a && a.tagName === 'INPUT' && root.contains(a)) a.scrollIntoView({ block:'center' }); });
-addEventListener('keydown', e => {
-  if(!alive() || !veil) return; if(e.key === 'Escape') return void shut(); if(e.key !== 'Tab') return;
-  const f = [...veil.querySelectorAll('button')], i = f.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? f.at(-1) : null) : i === f.length - 1 ? f[0] : null; if(to){ e.preventDefault(); to.focus(); }
-});
 if(MAP_PHONE.addEventListener) MAP_PHONE.addEventListener('change', () => { if(state.screen === 'daily' && !typing()) render(); });
 Object.assign(self, { dvOn, dvBuild, dvSame, dvBack, dvSay, dvTick, dvNet, dvPaint, dvMount });
 })();

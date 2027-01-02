@@ -13,7 +13,7 @@ const orn = c => `<svg class="tv-or" viewBox="0 0 26 34" fill="none" stroke="${c
 const sprig = x => `<svg viewBox="0 0 40 18" aria-hidden="true" ${x || ''}><path d="M2 12c10 4 18-6 28-4" fill="none" stroke="#5d7a3c" stroke-width="1.6"/><path d="M10 13c1-5 5-5 7-5-1 4-3 5-7 5zM20 10c-1-4 2-6 4-7 1 4-1 6-4 7zM15 12c3 1 5 3 5 5-3 0-5-2-5-5z" fill="#6f8f45"/><path d="M29 8c0-5 3-6 5-6 3 1 5 4 3 8-3 3-7 2-8-2z" fill="#d0393f"/></svg>`;
 const I = {
   plus: S('<path d="M12 4v16M4 12h16"/>', 'style="stroke-width:3.6"'), x: S('<path d="M6 6l12 12M18 6L6 18"/>', 'style="stroke-width:3"'),
-  back: S('<path d="M20 12H5M11 5l-7 7 7 7"/>', 'style="stroke-width:3"'), find: S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/>'),
+  back: S('<path d="M4 12H19M13 5l7 7-7 7"/>', 'style="stroke-width:3"'), find: S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/>'),
   ok: S('<path d="M5 13l5 5L20 7"/>', 'style="stroke-width:4"'), pen: S('<path d="M4 20l1-5L16 4l4 4L9 19z"/>', 'class="tv-pen" style="stroke-width:2.2"'),
   mix: '<svg class="tv-ic" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 6H24C16 6 16 18 8 18H3M31 18H24C21 18 19 16.5 17.6 14.6M3 6h5c3 0 5 1.5 6.4 3.4M27 2l4.5 4-4.5 4M27 14l4.5 4-4.5 4"/></svg>',
   go: '<svg class="tv-ic" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M31 12H4M12 4l-9 8 9 8"/></svg>',
@@ -332,7 +332,7 @@ function listen(me){
     if(d.t){ if(d.t === sel) teamSheet(d.t); else pick(d.t); } else if(d.p) playerSheet(d.p); else if(d.all) teamSheet(d.all); else if(d.add) guestSheet(d.add);
     else if(d.f){ if(teamOf(d.f)) playerSheet(d.f); else put(d.f, sel); }
     else if(is('tv-fadd')) guestSheet(sel); else if(is('tv-newt')) addTeam(); else if(is('tv-sbtn')) findSheet(); else if(is('tv-rnd')) split(); else if(is('tv-undo')) stepBack();
-    else if(is('tv-back')) goBack();
+    else if(is('tv-back')) goBack(); else if(is('tv-help')) groupHelp();
     else if(is('tv-go')){
       const x = st.teams.find(t => t.m.length < MINM);
       if(x){ if(x.id !== sel) pick(x.id); toast(`تیم «${x.name}» حداقل ${faNum(MINM)} بازیکن می‌خواهد`); } else if(state.screen === 'setup' && me === root) setupGoStep(2);
@@ -363,7 +363,7 @@ function tvBuild(){
   if(!st || base !== sig()) load(); else syncFriends();
   g = null; busy = false; veil = was = null;
   root = el(`<div class="tv"><div class="tv-bg" aria-hidden="true"><i class="tv-floor"></i><i class="tv-top"></i><i class="tv-bl"></i><i class="tv-br"></i><i class="tv-glow tv-g1"></i><i class="tv-glow tv-g2"></i></div>
-<header class="tv-head"><img src="assets/logo.webp" alt="نخ بده" draggable="false"><button type="button" class="tv-round tv-back" aria-label="برگشت">${I.back}</button></header>
+<header class="tv-head"><img src="assets/logo.webp" alt="نخ بده" draggable="false"><button type="button" class="tv-round tv-back" aria-label="برگشت">${I.back}</button><button type="button" class="tv-round tv-help" aria-label="روش بازی">؟</button></header>
 <h1 class="tv-title">${I.flo}<span>تیم‌ها و بازیکن‌ها</span>${I.flo}</h1>
 <nav class="tv-tabs" aria-label="تیم‌ها"><div class="tv-row"></div><button type="button" class="tv-round tv-newt" aria-label="افزودن تیم">${I.plus}</button></nav>
 <main class="tv-scene"><div class="tv-pool" aria-hidden="true"><i class="tv-p0"></i><span class="tv-w"><i></i><i></i></span><i class="tv-rip"></i><i class="tv-rip"></i></div><section class="tv-side"></section><section class="tv-side"></section></main>

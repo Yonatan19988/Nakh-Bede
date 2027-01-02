@@ -84,7 +84,7 @@ let dl = { row: null, at: 0, say: '', shake: false, pop: -1, revealing: false, c
 
 function wgIcon(name){
   const I = {
-    back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6 L8 12 L14 18"/></svg>',
+    back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12H21M13 4l8 8-8 8"/></svg>',
     coin: '<svg viewBox="0 0 30 30" width="28" height="28" aria-hidden="true"><circle cx="15" cy="15" r="12.5" fill="#F7A81B" stroke="#4a1a06" stroke-width="2.5"/><circle cx="15" cy="15" r="8.5" fill="#FFD447" stroke="#C4650C" stroke-width="1.5"/><path d="M15 9.6l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#F08A12"/></svg>',
     flame: '<svg viewBox="0 0 24 26" width="16" height="18" aria-hidden="true"><path d="M12 1.5c1.2 4.3 6.5 6.6 6.5 13.2a6.5 6.5 0 0 1-13 0c0-3.3 1.7-5.3 3.2-6.7.3 2.3 1.4 3.6 2.9 4-.8-4.1-.2-7.6.4-10.5z" fill="#FFE27A" stroke="#4a1a06" stroke-width="2" stroke-linejoin="round"/></svg>',
     check: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -93,11 +93,11 @@ function wgIcon(name){
   };
   return I[name] || '';
 }
-// the banner on top: «کلمه‌ی ۲۴»
-function wgRibbon(num){ return wgRibbonText(`کلمه‌ی ${faNum(num)}`); }
-function wgRibbonText(txt){
-  const t = String(txt).replace(/[<>&"]/g, '');
-  return `<svg class="wg-rib" viewBox="0 0 176 50" width="176" height="50" role="img" aria-label="${t}"><defs><linearGradient id="wgRibG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB040"/><stop offset="1" stop-color="#E5600F"/></linearGradient></defs><path d="M4 16h30v28H4l9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M172 16h-30v28h30l-9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M24 38l10 6V38zM152 38l-10 6V38z" fill="#4a1a06"/><rect x="22" y="4" width="132" height="35" rx="7" fill="url(#wgRibG)" stroke="#4a1a06" stroke-width="3"/><rect x="28" y="8" width="120" height="7" rx="3.5" fill="#fff" opacity=".3"/><text x="88" y="31" text-anchor="middle" font-family="Lalezar, Vazirmatn, sans-serif" font-size="21" fill="#fff" stroke="#4a1a06" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${t}</text></svg>`;
+// the bar of these pages (js/ui.js): back on the right, the title with the coins under it, «؟» on the left
+function wgHud(title, back, help){
+  const hud = nbUI.bar(title, back, help), t = hud.querySelector('h1'), mid = el('<div class="wg-mid"></div>'), c = el(`<span class="wg-coin">${wgIcon('coin')}<b></b></span>`);
+  hud.classList.add('wg-hud'); t.replaceWith(mid); mid.append(t, c); c.querySelector('b').textContent = faNum(loadProfile().coins);
+  return hud;
 }
 
 // what Nakhi says over the board
@@ -292,13 +292,10 @@ function wgTries(){
     box.appendChild(el(`<span class="wg-left">رکورد ${faNum(st.best)}</span>`));
   } else {
     // «یه حرف» lives here, away from the letters, so coins are not spent by a stray tap
-    const hint = el(`<button type="button" class="wg-hint" aria-label="یه حرف رو لو بده، ${faNum(WORDS_HINT_PRICE)} سکه"><span class="wg-nkh"></span><b>یه حرف</b><span class="wg-hint__p">${wgIcon('coin')}${faNum(WORDS_HINT_PRICE)}</span></button>`);
+    const hint = el(`<button type="button" class="wg-hint" aria-label="یه حرف رو لو بده، ${faNum(WORDS_HINT_PRICE)} سکه"><span class="wg-nkh"></span><b>کمک</b><span class="wg-hint__p">${wgIcon('coin')}${faNum(WORDS_HINT_PRICE)}</span></button>`);
     hint.addEventListener('click', dailyHint);
     box.appendChild(hint);
   }
-  const q = el(`<button type="button" class="wg-q" aria-label="راهنمای بازی">؟</button>`);
-  q.addEventListener('click', () => { dl.help = true; render(); });
-  box.appendChild(q);
   return box;
 }
 // redraw the board, Nakhi's words and the tries (a full render would restart every animation)
@@ -435,20 +432,9 @@ function wgConfetti(root){
 }
 
 function wgHelp(){
-  const back = el(`<div class="wg-help" role="dialog" aria-modal="true" aria-label="راهنمای حدس کلمه"><div class="wg-help__card">
-    <h2>چطور بازی کنیم؟</h2>
-    <p>کلمه‌ی پنهان رو در ${faNum(DAILY_TRIES)} حدس پیدا کن. هر حدس باید هم‌اندازه‌ی کلمه باشه.</p>
-    <div class="wg-help__ex"><span class="wg-t is-g"><b>گ</b></span><span>حرف درسته و سر جاشه.</span></div>
-    <div class="wg-help__ex"><span class="wg-t is-y"><b>س</b></span><span>تو کلمه هست، ولی جای دیگه.</span></div>
-    <div class="wg-help__ex"><span class="wg-t is-x"><b>م</b></span><span>تو کلمه نیست.</span></div>
-    <p>روی هر خونه‌ی ردیفت بزنی، اون خونه انتخاب می‌شه؛ مثلاً می‌تونی اول حرف آخر رو بنویسی و بعد بقیه رو پر کنی.</p>
-    <p>گیر کردی؟ با دکمه‌ی «یه حرف»، نخی در ازای ${faNum(WORDS_HINT_PRICE)} سکه یکی از حرف‌ها رو لو می‌ده. هر کلمه‌ای که پیدا کنی سکه داره؛ هر چی زودتر، بیشتر.</p>
-    <button type="button" class="wg-btn wg-btn--next"><b>فهمیدم</b></button>
-  </div></div>`);
-  const close = () => { dl.help = false; render(); };
-  back.querySelector('button').addEventListener('click', close);
-  back.addEventListener('click', (e) => { if(e.target === back) close(); });
-  return back;
+  const race = typeof wr !== 'undefined' && wr, ex = ['g', 'y', 'x'].map((k, i) => el(`<div class="wg-help__ex"><span class="wg-t is-${k}"><b>${'گسم'[i]}</b></span><span>${['حرف درسته و سر جاشه.', 'تو کلمه هست، ولی جای دیگه.', 'تو کلمه نیست.'][i]}</span></div>`));
+  nbUI.help(race ? 'مسابقه با دوستان' : 'حدس کلمه', [`کلمه‌ی پنهان رو در ${faNum(DAILY_TRIES)} حدس پیدا کن. هر حدس باید هم‌اندازه‌ی کلمه باشه.`, ...ex, 'روی هر خونه‌ی ردیفت بزنی، اون خونه انتخاب می‌شه؛ مثلاً می‌تونی اول حرف آخر رو بنویسی و بعد بقیه رو پر کنی.',
+    race ? `همه هم‌زمان یک کلمه رو حدس می‌زنن؛ ${faNum(WR_ROUNDS)} کلمه، هر کدوم حداکثر ۳ دقیقه. هر حدس کمتر ۱۰ امتیاز بیشتر؛ نفر اول ۲۰ و نفر دوم ۱۰ امتیاز جایزه.` : `گیر کردی؟ با دکمهٔ «کمک»، نخی در ازای ${faNum(WORDS_HINT_PRICE)} سکه یکی از حرف‌ها رو لو می‌ده. هر کلمه‌ای که پیدا کنی سکه داره؛ هر چی زودتر، بیشتر.`]);
 }
 
 function renderDaily(){
@@ -463,10 +449,7 @@ function renderDaily(){
   const celebrate = dl.celebrate;
   const wrap = el(`<div class="wg${race ? ' wg--race' : ''}" style="--n:${n}"><div class="wg-bg" aria-hidden="true"></div></div>`);
   // top: coins, the banner, back
-  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${race ? wgRibbonText(`کلمه‌ی ${faNum(wr.room.r + 1)} از ${faNum(wr.room.rounds)}`) : wgRibbon(Math.max(1, num))}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
-  hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
-  hud.querySelector('.wg-back').addEventListener('click', () => { if(race){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); } else { dl.choose = true; render(); } });
-  wrap.appendChild(hud);
+  wrap.appendChild(wgHud(race ? `کلمهٔ ${faNum(wr.room.r + 1)} از ${faNum(wr.room.rounds)}` : `کلمهٔ ${faNum(Math.max(1, num))}`, () => { if(race) wrAskLeave(); else { dl.choose = true; render(); } }, wgHelp));
   if(race) wrap.appendChild(wrStrip());
   // middle: Nakhi peeking over the board
   const stage = el(`<div class="wg-stage"><div class="wg-plate-w">
@@ -480,7 +463,6 @@ function renderDaily(){
   stage.appendChild(wgTries());
   wrap.appendChild(stage);
   wrap.appendChild(wgKeyboard());
-  if(dl.help) wrap.appendChild(wgHelp());
   if(celebrate){
     dl.celebrate = false;
     if(s.won) setTimeout(() => { const w = document.querySelector('.wg'); if(w) wgConfetti(w); }, 60);
@@ -498,10 +480,7 @@ function openDaily(){
 // ---- first: alone or a race with friends ----
 function renderDailyChoose(){
   const wrap = el(`<div class="wg hm"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${wgRibbonText('حدس کلمه')}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
-  hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
-  hud.querySelector('.wg-back').addEventListener('click', goBack);
-  wrap.appendChild(hud);
+  wrap.appendChild(wgHud('حدس کلمه', goBack, wgHelp));
   const st = dailyStats();
   const box = el(`<div class="hm-choose">
     <div class="hm-say"><img src="assets/mascot.webp" alt="" aria-hidden="true"><div class="wg-bub">کلمه‌ی پنهان رو در شش حدس پیدا کن!</div></div>

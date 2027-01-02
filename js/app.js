@@ -82,6 +82,7 @@ if(!self.qvOn) self.qvOn = self.qvShut = self.qvMount = self.qvSame = self.qvBac
 if(!self.nvOn) self.nvOn = self.nvSame = self.nvBack = self.nvMount = () => false;      // and for js/nakhchinview.js
 if(!self.dvOn) self.dvOn = self.dvBuild = self.dvSame = self.dvBack = self.dvSay = self.dvTick = self.dvNet = self.dvPaint = self.dvMount = () => false;      // and for js/dailyview.js
 if(!self.emOn) self.emOn = self.emSame = self.emBack = self.emOpen = self.emBuild = () => false;      // and for js/extramodes.js
+if(!self.nbUI){ const u = document.createElement('script'); u.src = 'js/ui.js'; document.head.append(u); }      // and for js/ui.js, the windows and bars of every page
 if(!self.tvOn) self.tvOn = self.tvShut = self.tvDropToast = self.tvMount = self.tvStart = () => false;      // the same for js/teamsview.js
 // the board in use; chosen on the setup screen (or by the host online) and saved with the game
 let activeMapId = LS.get('mapId', 'iran');
@@ -642,6 +643,7 @@ function render(){
   if(state.screen === 'home' && state.ncPending) state.screen = 'nakhchin';
   if(state.screen === 'home' && state.wrPending){ state.screen = 'daily'; dl.choose = true; }
   if(window.__needsReload && state.screen === 'home'){ window.__needsReload = false; location.reload(); return; }
+  if(self.nbUI) nbUI.moved(state.screen);      // a question belongs to the page it was asked on
   // the wheel owns the screen for the length of its spin — but never block
   // a navigation away from the board, or the UI would freeze for 4s
   if(state.wheelTimer && (state.screen === 'board' || state.screen === 'online-board')) return;
@@ -3260,6 +3262,7 @@ function renderOnlineBoard(){
   const header = el(`<div class="play-head"></div>`);
   header.appendChild(el(`<div class="play-turn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg><span>نوبت ${escHtml(t.name)}</span></div>`));
   header.appendChild(el(`<div class="play-brand play-brand--logo">${brandBadge()}<img class="brand-logo" src="assets/logo.webp" alt="نخ بده" decoding="async"></div>`));
+  header.classList.add('play-head--nb'); header.prepend(nbUI.round('back', 'برگشت', goBack)); header.append(nbUI.round('help', 'روش بازی', groupHelp));
   wrap.appendChild(header);
 
   const status = el(`<div class="play-status"></div>`);
@@ -3357,8 +3360,8 @@ function renderOnlineBoard(){
     callBtn.href = callUrl;
     wrap.appendChild(callBtn);
   }
-  const leaveBtn = el(`<button class="play-leave">خروج از اتاق</button>`);
-  leaveBtn.addEventListener('click', onlineLeaveRoom);
+  const leaveBtn = el(`<button class="play-leave">خروج از بازی</button>`);
+  leaveBtn.classList.add('play-out'); leaveBtn.addEventListener('click', askLeaveOnline);
   wrap.appendChild(leaveBtn);
   return wrap;
 }
@@ -3368,7 +3371,7 @@ function renderOnlineBoard(){
 function savedLiteMap(){ const v = LS.get('liteMap', null); return v === null || v === undefined ? weakDevice() : v === true; }
 function savedMapFx(){ const v = LS.get('mapFx', null); return v === null || v === undefined ? !savedLiteMap() : v === true; }
 const BOOT_MAP_FX_PREF = savedMapFx();
-const ST2_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4a1a06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const ST2_BACK = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#4a1a06" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12H21M13 4l8 8-8 8"/></svg>';
 
 const ST2B_I = (d, extra) => `<svg class="b-only st2b-i" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="url(#st2bGold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra || ''}>${d}</svg>`;
 const ST2B_ICO = {
@@ -3395,7 +3398,7 @@ const st2bI = (emoji, key) => `<span class="b-no">${emoji}</span>${ST2B_ICO[key]
 // a heading or button label: the old text exactly as before (desktop), icon + text on the phone
 const st2bT = (emoji, key, text) => `<span class="b-no">${emoji} ${text}</span><span class="b-only st2b-l">${ST2B_ICO[key]}<span>${text}</span></span>`;
 function st2Hud(title, left){
-  const hud = el(`<div class="st2-hud">${left || '<div class="st2-sp"></div>'}<div class="st2-rib"></div><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK.replace('<svg ', '<svg class="b-no" ')}<svg class="b-only" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff3d0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>`);
+  const hud = el(`<div class="st2-hud"><button class="st2-bk" type="button" aria-label="برگشت">${ST2_BACK.replace('<svg ', '<svg class="b-no" ')}<svg class="b-only" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff3d0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12H21M13 4l8 8-8 8"/></svg></button><div class="st2-rib"></div>${left || '<div class="st2-sp"></div>'}</div>`);
   hud.querySelector('.st2-rib').textContent = title;
   hud.querySelector('.st2-bk').addEventListener('click', goBack);
   return hud;
@@ -3596,9 +3599,10 @@ function renderShop(){
       btn.addEventListener('click', () => {
         const q = loadProfile();
         if(q.coins < it.price){ toastHome(`برای «${it.name}» ${faNum(it.price - q.coins)} سکه‌ی دیگر لازم داری`); return; }
-        if(!confirm(`«${it.name}» را با ${it.price} سکه می‌خری؟`)) return;
-        if(shopBuy(it) === 'full'){ toastHome('حافظه‌ی گوشی اجازه‌ی ذخیره نداد؛ خرید انجام نشد'); return; }
-        sfxWin(); render();
+        nbUI.open({ title:`خرید «${it.name}»`, text:`${faNum(it.price)} سکه از سکه‌هات کم می‌شه.`, list:[['خرید', 'gold', () => {
+          if(shopBuy(it) === 'full'){ toastHome('حافظه‌ی گوشی اجازه‌ی ذخیره نداد؛ خرید انجام نشد'); return; }
+          sfxWin(); render();
+        }], ['انصراف', 'cream']] });
       });
     } else if(it.kind === 'pack'){
       btn.textContent = it.free ? 'رایگان' : 'در اختیار توست ✓';
@@ -3638,11 +3642,11 @@ function buildAvatarEditor(work){
   const lockedLabel = (kind, i, p) => { const pr = partPrice(kind, i); return pr && !p.parts.includes(kind + ':' + i) ? pr : 0; };
 
   // buy a locked piece, or just pick an owned one; returns true if the pick went through
-  function pick(kind, i){
+  function pick(kind, i, sure){
     const q = work.p, pr = lockedLabel(kind, i, q);
     if(pr){
       if(q.coins < pr){ toastHome(`برای این گزینه ${faNum(pr - q.coins)} سکه‌ی دیگر لازم داری`); return false; }
-      if(!confirm(`این گزینه را با ${pr} سکه می‌خری؟`)) return false;
+      if(!sure){ nbUI.open({ title:'خرید این گزینه', text:`${faNum(pr)} سکه از سکه‌هات کم می‌شه.`, list:[['خرید', 'gold', () => { if(pick(kind, i, true)) refresh(); }], ['انصراف', 'cream']] }); return false; }
       q.coins -= pr; q.parts.push(kind + ':' + i); sfxWin();
     } else sfxTap();
     if(kind === 'cover' || kind === 'ring') q[kind] = i; else { q.look[kind] = i; q.photo = ''; }
@@ -3757,8 +3761,7 @@ function buildAvatarEditor(work){
     sfxTap(); refresh();
   });
   card.querySelector('[data-a="rst"]').addEventListener('click', () => {
-    if(!confirm('چهره به حالت اول برگردد؟ چیزهایی که خریده‌ای می‌ماند.')) return;
-    const q = work.p; q.look = Object.assign({}, A.DEFAULT_LOOK); q.avatar = ''; q.photo = ''; sfxTap(); refresh();
+    nbUI.open({ title:'چهره به حالت اول برگرده؟', text:'چیزهایی که خریدی می‌مونه.', list:[['برگردون', 'gold', () => { const q = work.p; q.look = Object.assign({}, A.DEFAULT_LOOK); q.avatar = ''; q.photo = ''; sfxTap(); refresh(); }], ['انصراف', 'cream']] });
   });
   tabs(); refresh();
   return card;
@@ -3815,8 +3818,8 @@ function openAvatarModal(base, onSave){
   sheet.querySelector('.pm-body').appendChild(buildAvatarEditor(work));
   const close = () => { back.remove(); document.body.classList.remove('pm-open'); };
   const cancel = () => {
-    if(JSON.stringify(work.p) !== before && !confirm('تغییرات ذخیره نشده از بین می‌رود. بسته شود؟')) return;
-    close();
+    if(JSON.stringify(work.p) === before) return close();
+    nbUI.leave('بدون ذخیره می‌بندی؟', 'تغییرهایی که ذخیره نکردی از بین می‌ره.', close, 'ادامهٔ ویرایش', 'بستن بدون ذخیره');
   };
   sheet.querySelector('.pm-x').addEventListener('click', cancel);
   sheet.querySelector('.pm-btn--ghost').addEventListener('click', cancel);
@@ -4135,12 +4138,13 @@ const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'onlin
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn() || qvOn()) return;      // the page of the teams and the page of modes and board have their own
   if(state.foulPending || state.actionPickActive || state.roundEnded || state.animating) return;
-  const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6 L8 12 L14 18"/></svg></button>`);
+  const btn = el(`<button class="app-back" aria-label="بازگشت"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12H21M13 4l8 8-8 8"/></svg></button>`);
   btn.addEventListener('click', goBack);
   app.appendChild(btn);
 }
 function handleAppBack(){
   if(state.screen === 'splash' || state.screen === 'welcome') return true;
+  if(self.nbUI && nbUI.shut()) return true;      // an open question or message folds first
   if(state.screen === 'onboard'){
     if(state.obStep === 'email'){ acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }
     else if(state.obStep === 'login' && state.obReturn) obLeave();
@@ -4149,14 +4153,13 @@ function handleAppBack(){
   if(state.homeSheet){ state.homeSheet = false; render(); return true; }
   if(emBack()) return true;                // the three solo modes: an open sheet, then the round
   if(dvBack()) return true;                // portrait phones: «حدس کلمه» closes its question, or asks it
-  if(state.screen === 'daily' && dl.help){ dl.help = false; render(); return true; }
-  if(state.screen === 'daily' && wr){ if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); return true; }
+  if(state.screen === 'daily' && wr){ wrAskLeave(); return true; }
   if(state.screen === 'daily' && !dl.choose){ dl.choose = true; render(); return true; }
   // inside «کدوم درسته؟», back steps out of a round or a duel to the choice first
   if(nvBack()) return true;                // portrait phones: «نخ‌چین» closes its question, or asks it
-  if(state.screen === 'nakhchin' && ncOn){ if(confirm('از اتاق بیرون بری؟')) ncLeaveRoom(); return true; }
+  if(state.screen === 'nakhchin' && ncOn){ ncAskLeave(); return true; }
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
-  if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
+  if(state.screen === 'homo' && (ho || hd)){ homoAskLeave(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
   if(svShut() || fvShut() || rvShut() || qvShut()) return true;    // and of the shop, the friends and the rooms
@@ -4189,6 +4192,18 @@ function installBackHandler(){
   });
 }
 
+function askLeaveBoard(){
+  nbUI.leave('از بازی بیرون می‌ری؟', 'امتیازها و جای مهره‌ها تا اول این نوبت ذخیره است. وقتی برگردی، همین نوبت از اول شروع می‌شه.', goBack, 'ادامهٔ بازی', 'خروج به خانه');
+}
+function askLeaveOnline(){
+  if(!online.room || state.winner) return onlineLeaveRoom();
+  nbUI.leave('از بازی بیرون بری؟', 'بازی برای بقیه هم ادامه پیدا می‌کنه ولی تو دیگه توش نیستی.', onlineLeaveRoom, 'ادامهٔ بازی', 'خروج از بازی');
+}
+// how the group game is played, in short; the whole of it is on the page of the tutorial
+function groupHelp(){
+  nbUI.help('بازی گروهی', ['هر نوبت یک نفر از تیم کلمه رو می‌بینه و بدون گفتن خودش توضیح می‌ده؛ هم‌تیمی‌ها حدس می‌زنن.', `هر راند ${faNum(state.roundDuration)} ثانیه‌ست. هر جواب درست یک امتیاز داره؛ هر «رد شد» و هر راهنمایی غیرمجاز یک امتیاز کم می‌کنه.`,
+    'آخر راند مهره به همون تعداد جلو یا عقب می‌ره. خانه‌های ویژه گردونه و کارت فرمان دارن.', 'تیمی که زودتر به خانهٔ آخر برسه برنده‌ست. توضیح کامل در «آموزش بازی» هست.']);
+}
 function goBack(){
   const s = state.screen;
   if(s === 'online-create' || s === 'online-join'){
@@ -4208,9 +4223,7 @@ function goBack(){
   } else if(s === 'online-lobby'){
     if(!rvAskLeave()) onlineLeaveRoom();      // the page of portrait phones asks the host first
   } else if(s === 'online-board'){
-    if(confirm('با خروج، بازی برای بقیه هم ادامه پیدا می‌کنه ولی تو دیگه توش نیستی. مطمئنی؟')){
-      onlineLeaveRoom();
-    }
+    askLeaveOnline();
   } else if(s === 'board'){
     stopPrep(); stopTimerInterval();
     state.screen = 'home';
@@ -4731,6 +4744,10 @@ function renderBoard(){
 
   wrap.appendChild(buildPlayScore());
   if(skinOn()) dressBoard(wrap, header, timerView, { ok: correctBtn, skip: skipBtn, start: startBtn, blocked, roleLabel, select });
+  if(self.nbUI){                            // wide screens: the same two round buttons as everywhere (css hides them where the painted scene has its own)
+    const back = nbUI.round('back', 'برگشت', askLeaveBoard, 'pb-r'); back.disabled = !!state.foulPending;
+    header.classList.add('play-head--nb'); header.prepend(back); header.append(nbUI.round('help', 'روش بازی', groupHelp, 'pb-r'));
+  }
 
   return wrap;
 }
@@ -4851,7 +4868,7 @@ function dressBoard(wrap, header, timerView, x){
   wrap.classList.add('sk', 'sk-' + SKINS[sceneValue()], state.foulPending ? 'is-foul' : state.timerRunning ? 'is-run' : 'is-idle');
   const own = cardArt(); if(own){ wrap.classList.add('sk-pic'); if(own.light) wrap.classList.add('sk-lt'); if(own.narrow) wrap.classList.add('sk-nar'); wrap.style.setProperty('--pic', `url("${new URL(own.big, document.baseURI)}")`); }
   header.appendChild(el(`<button class="sk-ico sk-info" aria-label="تیم‌ها، امتیازها و انتخاب بازیکن"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM9 13c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm7.5.5c-.7 0-1.4.1-2 .3 1.2 1 2 2.3 2 3.7V19H22v-1.8c0-2-2.4-3.7-5.5-3.7Z"/></svg></button>`));
-  header.appendChild(el(`<button class="sk-ico sk-exit" aria-label="بازگشت به خانه"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.5 4.5 12 11 18.5"/></svg></button>`));
+  header.appendChild(el(`<button class="sk-ico sk-exit" aria-label="بازگشت به خانه"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12H19M13 5.5 19.5 12 13 18.5"/></svg></button>`));
   header.querySelector('.sk-info').addEventListener('click', () => { stopPrep(); state.skSheet = 'info'; render(); });
   header.querySelector('.sk-exit').addEventListener('click', () => { stopPrep(); state.skSheet = 'exit'; render(); });
   header.querySelector('.sk-exit').disabled = !!state.foulPending;      // the same moments in which the phone's back key does nothing
@@ -4868,7 +4885,7 @@ function buildSkinSheet(x){
   if(exit){
     box.appendChild(el(`<h2 id="skT">از بازی بیرون می‌ری؟</h2>`));
     box.appendChild(el(`<p>امتیازها و جای مهره‌ها تا اول این نوبت ذخیره است. وقتی برگردی، همین نوبت از اول شروع می‌شه.</p>`));
-    const stay = el(`<button class="sk-btn sk-btn--main">ادامه‌ی بازی</button>`), out = el(`<button class="sk-btn">خروج به خانه</button>`);
+    const stay = el(`<button class="sk-btn sk-btn--main">ادامه‌ی بازی</button>`), out = el(`<button class="sk-btn sk-btn--out">خروج به خانه</button>`);
     stay.addEventListener('click', close); out.addEventListener('click', () => { state.skSheet = null; goBack(); });
     box.append(stay, out);
   } else {
@@ -4877,6 +4894,7 @@ function buildSkinSheet(x){
     box.appendChild(buildPlayScore());
     const l = el(`<label class="sk-sheet__sel"><span>دیدن صفحه به‌عنوان</span></label>`); l.appendChild(x.select); box.appendChild(l);
     const ok = el(`<button class="sk-btn sk-btn--main">برگشت به بازی</button>`); ok.addEventListener('click', close); box.appendChild(ok);
+    const how = el(`<button class="sk-btn sk-btn--how">روش بازی</button>`); how.addEventListener('click', groupHelp); box.appendChild(how);
   }
   back.addEventListener('click', e => { if(e.target === back) close(); });
   back.addEventListener('keydown', e => { if(e.key === 'Escape') close(); });

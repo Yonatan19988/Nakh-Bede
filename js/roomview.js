@@ -40,12 +40,12 @@ function sheet(title, ...k){
 }
 
 // ---- the first page ----
-const backB = () => B('rv-back', goBack, { 'aria-label':'بازگشت' });
-const hero = t => E('header', 'rv-hero', {}, pic('hero-room', 'rv-bg'), E('h1', '', { text:t }), backB());
+const backB = () => B('rv-back', goBack, { 'aria-label':'برگشت' }), helpB = () => nbUI.round('help', 'روش بازی', groupHelp, 'rv-help');
+const hero = t => E('header', 'rv-hero', {}, pic('hero-room', 'rv-bg'), E('h1', '', { text:t }), backB(), helpB());
 const go = s => { state.screen = s; render(); };
 function home(){
   const pick = (c, t, img, to) => B('rv-pick rv-rope ' + c, () => go(to), {}, pic(img), E('span', '', { text:t }), E('i', '', { html:NEXT })), sr = savedRoom();
-  return [E('div', 'rv-scene', {}, pic('hero-home', 'rv-bg'), E('h1', '', { text:'آنلاین با دوستان' }), pic('nakhi', 'rv-nk')), backB(),
+  return [E('div', 'rv-scene', {}, pic('hero-home', 'rv-bg'), E('h1', '', { text:'آنلاین با دوستان' }), pic('nakhi', 'rv-nk')), backB(), helpB(),
     pick('rv-gold', 'ساخت اتاق', 'door', 'online-create'), pick('', 'ورود به اتاق', 'ticket', 'online-join'),
     E('div', 'rv-two', {}, sr && G('بازگشت به اتاق ' + sr.code, '', () => rejoinSavedRoom(toast)), G('بازی سریع', 'sv-cream', openQuick)), E('div', 'rv-vines', { 'aria-hidden':'true' }, E('i'), E('i'))];
 }
@@ -191,7 +191,7 @@ function lobby(){
 function rvAskLeave(){
   if(!rvOn() || state.screen !== 'online-lobby' || !online.room || !online.isHost || !root) return false;
   const others = Object.keys(online.room.players || {}).some(id => id !== online.playerId);
-  sheet('از اتاق بیرون می‌ری؟', E('p', '', { text:others ? 'تو میزبانی. اگه بری، اتاق می‌مونه و چند ثانیه بعد یکی دیگه از بازیکن‌ها میزبان می‌شه.' : 'تو میزبانی و کس دیگه‌ای توی اتاق نیست. اگه بری، اتاق بسته می‌شه.' }), row(G('خروج', 'fv-red', () => { shut(); onlineLeaveRoom(); }), G('انصراف', 'sv-cream', shut)));
+  nbUI.leave('از اتاق بیرون می‌ری؟', others ? 'تو میزبانی. اگه بری، اتاق می‌مونه و چند ثانیه بعد یکی دیگه از بازیکن‌ها میزبان می‌شه.' : 'تو میزبانی و کس دیگه‌ای توی اتاق نیست. اگه بری، اتاق بسته می‌شه.', onlineLeaveRoom, 'می‌مونم');
   return true;
 }
 // the bar follows the state of the live connection itself (.info/connected, see armPresence in app.js)
