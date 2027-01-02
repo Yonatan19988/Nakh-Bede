@@ -1,6 +1,6 @@
 // نخ بده — «واژه‌باف»: twelve small crosswords in three levels, with Nakhi and Dehkhoda. Opened by js/extramodes.js.
 nbExtra('vajebaf', K => {
-const { h, bt, lab, img, icon, fa, every, later, page, enter, helpBt, backBt, BACK, NEXT } = K;
+const { P, h, bt, lab, img, icon, fa, every, later, page, enter, helpBt, backBt, BACK, NEXT } = K;
 const CSS = `/* a morning newspaper beside the samovar; a solved word is woven in */
 #p{--ink:#22262b;--red:#a3262c}:focus-visible{outline-color:#1d6fb8}#p{color:var(--ink);background:linear-gradient(#fffdf4aa,#fffdf488),url(assets/persian/vajebaf/paper.webp) 0 0/512px;padding:6px 12px 10px;gap:clamp(5px,1.1svh,11px)}
 .ic{width:44px;height:44px;display:grid;place-items:center;flex:none}.ic:active,.go:active,.key:active{transform:translateY(1px)}
