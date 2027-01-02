@@ -101,11 +101,21 @@ function homoHelp(){
     homoStartTimer(HOMO_SECS * 1000 - used); render();
   });
 }
+// this mode keeps its own orange ribbon and coin pill; only the places of «برگشت» and «؟» are the shared ones
+function wgRibbonText(txt){
+  const t = String(txt).replace(/[<>&"]/g, '');
+  return `<svg class="wg-rib" viewBox="0 0 176 50" width="176" height="50" role="img" aria-label="${t}"><defs><linearGradient id="wgRibG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB040"/><stop offset="1" stop-color="#E5600F"/></linearGradient></defs><path d="M4 16h30v28H4l9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M172 16h-30v28h30l-9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M24 38l10 6V38zM152 38l-10 6V38z" fill="#4a1a06"/><rect x="22" y="4" width="132" height="35" rx="7" fill="url(#wgRibG)" stroke="#4a1a06" stroke-width="3"/><rect x="28" y="8" width="120" height="7" rx="3.5" fill="#fff" opacity=".3"/><text x="88" y="31" text-anchor="middle" font-family="Lalezar, Vazirmatn, sans-serif" font-size="21" fill="#fff" stroke="#4a1a06" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${t}</text></svg>`;
+}
+function homoHud(back){
+  const hud = wgHud('کدوم درسته؟', back, homoHelp);
+  hud.querySelector('h1').innerHTML = wgRibbonText('کدوم درسته؟');
+  return hud;
+}
 function renderHomo(){
   if(hd) return renderHomoDuel();
   if(!ho) return renderHomoChoose();
-  const wrap = el(`<div class="wg hm"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  wrap.appendChild(wgHud('کدوم درسته؟', () => { homoStopTimer(); ho = null; render(); }, homoHelp));
+  const wrap = el(`<div class="wg hm hq"><div class="wg-bg" aria-hidden="true"></div></div>`);
+  wrap.appendChild(homoHud(() => { homoStopTimer(); ho = null; render(); }));
   if(ho.done){ wrap.appendChild(homoResult()); return wrap; }
 
   const { p, ans } = homoQ();
@@ -137,6 +147,7 @@ function renderHomo(){
   order.forEach(k => {
     const b = el(`<button type="button" class="hm-opt"><b></b><small></small></button>`);
     b.querySelector('b').textContent = p[k * 2];
+    if(p[k * 2].length > 4) b.classList.add('is-long');
     if(answered){
       b.disabled = true;
       b.querySelector('small').textContent = p[k * 2 + 1];
@@ -218,8 +229,8 @@ function openHomo(){
 
 // ---- first: alone, or a duel on one phone ----
 function renderHomoChoose(){
-  const wrap = el(`<div class="wg hm"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  wrap.appendChild(wgHud('کدوم درسته؟', goBack, homoHelp));
+  const wrap = el(`<div class="wg hm hq"><div class="wg-bg" aria-hidden="true"></div></div>`);
+  wrap.appendChild(homoHud(goBack));
   const st = homoStats();
   const box = el(`<div class="hm-choose">
     <div class="hm-say"><img src="assets/mascot.webp" alt="" aria-hidden="true" decoding="async"><div class="wg-bub">حیاط یا حیات؟ صد یا سد؟ چطوری بازی کنیم؟</div></div>
@@ -299,6 +310,7 @@ function homoDuelHalf(who){
   (hd.flip ? [1, 0] : [0, 1]).forEach(k => {
     const b = el(`<button type="button" class="hm-opt"><b></b></button>`);
     b.querySelector('b').textContent = pair[k * 2];
+    if(pair[k * 2].length > 4) b.classList.add('is-long');
     if(hd.res && k === ans) b.classList.add('is-ok');
     else if(hd.lock[who] === k + 1) b.classList.add('is-bad');
     if(hd.res || hd.lock[who]) b.disabled = true;
@@ -310,9 +322,9 @@ function homoDuelHalf(who){
   return half;
 }
 function renderHomoDuel(){
-  const wrap = el(`<div class="wg hd${hd.done ? ' is-done' : ''}"><div class="wg-bg" aria-hidden="true"></div></div>`);
+  const wrap = el(`<div class="wg hd hq${hd.done ? ' is-done' : ''}"><div class="wg-bg" aria-hidden="true"></div></div>`);
   wrap.appendChild(homoDuelHalf(1));
-  const mid = el(`<div class="hd-mid"><span class="hd-to"></span></div>`);
+  const mid = el(`<div class="hd-mid"><span class="hd-to"></span><img src="assets/mascot.webp" alt="" aria-hidden="true"></div>`);
   mid.querySelector('.hd-to').textContent = hd.done ? 'تموم شد!' : `تا ${faNum(HOMO_DUEL_TO)}`;
   mid.prepend(nbUI.round('back', 'برگشت', () => { clearTimeout(hdT); hd = null; render(); })); mid.append(nbUI.round('help', 'روش بازی', homoHelp));
   wrap.appendChild(mid);

@@ -5415,7 +5415,6 @@ body.em-mode .hm-bg{display:none}
 .wg-btn--next::before,.wg-btn--share::before,.hm-pick::before{border-color:#a7702266}.wg-btn--next:disabled{filter:none}
 .nc-code .nc-mini{height:44px}.wg-hint{height:44px;border-radius:13px;background:#fff5de;color:#073f40;border:1px solid #a77022;box-shadow:0 2px #c59b59;text-shadow:none}
 .nbq .wg-help__ex{--tile:38px;margin-bottom:8px;gap:10px}.nbq .wg-t{--ink:#4a1a06;width:38px;height:38px;flex:none}
-.hd-mid{display:flex;align-items:center;justify-content:space-between;padding:0 12px}.hd-mid .nb-r{position:relative;z-index:2}.hd-mid .hd-to{position:static;height:30px}
 /* windows and pages with pictures */
 .app-back{left:auto;right:12px;width:44px;height:44px;background:#fff5de;color:#073f40;border:1px solid #a77022;box-shadow:0 2px #c59b59}
 body.stpb-mode .app-back{background:#fff5de;color:#073f40;border:1px solid #a77022;box-shadow:0 2px #c59b59}
@@ -5441,7 +5440,6 @@ body.stpb-mode .app-back{background:#fff5de;color:#073f40;border:1px solid #a770
 .tut-toggle{height:44px}.foul-btn,.foul-confirm,.foul-undo{min-height:44px}
 .play-head--nb{justify-content:space-between}.play-head--nb .play-brand{position:static;transform:none;margin-inline:auto}
 .wg.hm .wg-hud{margin:-8px -6px 0;width:auto;align-self:stretch;padding-inline:0;max-width:none}
-.hd-half .hd-score{padding-inline:min(34px,8vw);gap:6px}.hd-half .hd-score>*{flex:none;white-space:nowrap}
 @media (max-height:620px){
   .hm-stage{padding-top:30px;gap:10px}
   .play-out{display:none} /* the round button above does the same */
@@ -5451,3 +5449,33 @@ body.stpb-mode .app-back{background:#fff5de;color:#073f40;border:1px solid #a770
 .wg.hm .wg-hud{position:relative;z-index:3}.hm .hm-stage{justify-content:safe center}
 @media (max-height:480px){ .wg.hm{height:auto;min-height:100%;padding-bottom:16px}.hm .hm-stage{flex:none;gap:14px;padding-top:24px}.hm-sent~.hm-say{display:none}.hm-stage .hm-opt{height:92px} }
 .wg.hm{padding-top:0}
+/* «کدوم درسته؟» keeps its own look: orange ribbon, coin pill, green and orange cards, brown outlines */
+.wg.hm.hq .wg-hud{margin-top:0;padding-top:calc(12px + env(safe-area-inset-top,0px));align-items:start;height:auto}
+.wg.hm.hq .wg-mid h1{font-size:0;line-height:0}.wg.hm.hq .wg-rib{width:min(176px,50vw)}
+.wg.hm.hq .wg-mid .wg-coin{height:30px;margin-top:2px;padding:0 4px 0 11px;gap:5px;background:#05222f;border:2.5px solid var(--ink);border-radius:16px;box-shadow:0 3px 0 var(--ink);font-size:17px;line-height:25px}.wg.hm.hq .wg-mid .wg-coin svg{width:19px;height:19px}
+.wg.hq .nb-r{width:46px;height:46px;min-width:46px;border:3px solid var(--ink);background:linear-gradient(#FFFDF4,#F0DAA5);color:var(--ink);box-shadow:0 4px 0 var(--ink)}.wg.hq .nb-r:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.wg.hm.hq .wg-hud{grid-template-columns:46px minmax(0,1fr) 46px}
+.wg.hq .wg-btn--next,.wg.hm.hq .hm-pick--solo{background:linear-gradient(#93EE84,#2DAA43);color:#fff;border-color:#1d5e22;box-shadow:0 5px 0 #1d5e22;text-shadow:0 2px 0 #1d5e22}
+.wg.hm.hq .hm-pick--duel{background:linear-gradient(#FFB766,#EE7418);color:#fff;border-color:#7a3306;box-shadow:0 6px 0 #7a3306;text-shadow:0 1px 0 #7a3306}
+.wg.hm.hq .wg-btn--share{background:linear-gradient(#6FD6F0,#1B86B3);color:#fff;border-color:#0b4a66;box-shadow:0 5px 0 #0b4a66}
+.wg.hq .wg-btn::before,.wg.hm.hq .hm-pick::before{border-color:#ffffff90}
+.wg.hm.hq .hm-pick:active,.wg.hq .wg-btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.hd-mid .nb-r{position:absolute;top:-25px;z-index:2}.hd-mid .nb-r:first-child{right:10px}.hd-mid .nb-r:last-child{left:10px}.hd-mid .hd-to{right:66px}
+/* every state fits the height: what is too long scrolls by itself, never under the button below it */
+.wg.hm.hq{padding-bottom:0}
+.hq :is(.hm-stage,.hm-res,.hm-choose){min-height:0;overflow:hidden auto;scrollbar-width:none;justify-content:safe center}.hq :is(.hm-stage,.hm-res,.hm-choose)>*{flex:none}.hq :is(.hm-stage,.hm-res,.hm-choose)::-webkit-scrollbar{display:none}
+@media (max-height:740px){
+  .hq .hm-stage{gap:12px;padding-top:24px}.hq .hm-stage:has(.hm-mean) .hm-say{display:none}.hq .hm-sent p{line-height:1.85}
+  .hq .hm-foot{min-height:0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .hq .hm-choose{padding-block:12px 16px;gap:14px}
+}
+@media (max-height:620px){
+  .wg.hm.hq .wg-hud{padding-top:calc(8px + env(safe-area-inset-top,0px))}.hq .hm-top{margin-top:6px}.hq .hm-stage{gap:10px}.hq .hm-mean{padding:7px 12px;line-height:1.7}.hq .hm-foot .wg-btn{height:50px}
+  .hq .hm-res{gap:12px;padding-block:8px 14px}.hq .hm-res__nk{width:78px;margin-bottom:-26px}.hq .hm-res__card{padding:28px 10px 12px;gap:5px}.hq .hm-res__card .wg-res__t{font-size:22px}.hq .hm-res__big{font-size:28px}
+  .hq .hd-half{padding-block:8px 24px;gap:5px}.hq .hd-half--bot{padding-block:26px calc(8px + env(safe-area-inset-bottom,0px))}.hq .hd-mid img{width:36px;top:-27px}.hq .hd-opts .hm-opt{height:64px}.hq .hd-sent{padding-block:8px}.hq .hd-dots{gap:3px}.hq .hd-dots i{width:13px;height:13px}.hq .hd-end{padding-top:12px}.hq .hd-end img{width:72px}
+}
+.hq .hm-stage .hm-opt{height:auto;min-height:116px;padding:8px 4px}.hq .hm-opt b{max-width:100%;text-align:center}.hq .hm-opt.is-long b{font-size:clamp(22px,7.4vw,32px)}
+@media (max-height:740px){ .hq .hm-stage .hm-opt{min-height:98px}.hq .hd-half{padding-bottom:22px}.hq .hd-half--bot{padding-block:22px calc(10px + env(safe-area-inset-bottom,0px))} }
+@media (max-height:620px){ .hq .hm-stage{gap:8px;padding:20px 14px 6px}.hq .hm-stage .hm-opt{min-height:82px;padding-block:4px}.hq .hm-stage .hm-opt b{line-height:1.1}.hq .hm-sent{padding-block:20px 12px}.hq .hd-sent{padding-block:8px}.hq .hm-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))} }
+@media (max-height:740px){ .hq .hm-opt small:empty{display:none} }
+@media (max-height:620px){ .hq .hm-stage .hm-opt{padding-block:3px 9px}.hq .hm-opt small{line-height:1.35;min-height:0}.hq .hm-stage .hm-opt::before{inset:3px} }
