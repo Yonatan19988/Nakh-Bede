@@ -50,6 +50,8 @@ function accountRestore(cloud){
   location.reload();
   return true;
 }
+// true: the account's, false: this phone's, null: not answered
+function accountAsk(o){ return new Promise(ok => nbUI.open({ ...o, kind:'warn', list:[['پروفایل حساب', 'gold', () => ok(true)], ['همین گوشی', 'cream', () => ok(false)]], done:() => ok(null) })); }
 // decide between this phone's data and the account's
 async function accountSync(askFirst){
   if(!accountIsGoogle()) return;
@@ -60,9 +62,10 @@ async function accountSync(askFirst){
   if(!cloud || typeof cloud.p !== 'string'){ await accountPush(); return; }
   if(!hasLocal){ accountRestore(cloud); return; }
   if((cloud.at || 0) > localAt + 1000 && (cloud.at || 0) !== LS.get('cloudAt', 0)){
-    const useCloud = confirm(askFirst
-      ? 'روی حساب گوگل‌ت یه پروفایل ذخیره شده. به‌جای پروفایل همین گوشی بارگذاری بشه؟\n\nباشه = پروفایل حساب  ·  لغو = پروفایل همین گوشی (جایگزین نسخه‌ی حساب می‌شه)'
-      : 'روی حساب گوگل‌ت یه نسخه‌ی تازه‌تر ذخیره شده. بارگذاری بشه؟\n\nباشه = بارگذاری  ·  لغو = نگه داشتن همین گوشی');
+    const useCloud = await accountAsk(askFirst
+      ? { title:'کدوم پروفایل؟', text:['روی حساب گوگل‌ت یه پروفایل ذخیره شده. به‌جای پروفایل همین گوشی بارگذاری بشه؟', 'اگه پروفایل همین گوشی رو نگه داری، جایگزین نسخهٔ حساب می‌شه.'] }
+      : { title:'نسخهٔ تازه‌تر پیدا شد', text:['روی حساب گوگل‌ت یه نسخه‌ی تازه‌تر ذخیره شده. بارگذاری بشه؟', 'اگه همین گوشی رو نگه داری، جایگزین نسخهٔ حساب می‌شه.'] });
+    if(useCloud === null) return;      // closed without choosing: neither side is changed
     if(useCloud){ accountRestore(cloud); return; }
   }
   await accountPush();
@@ -119,9 +122,12 @@ async function accountEmailSignIn(addr, pass){
   acc.busy = false; render();
   return false;
 }
-async function accountSignOut(){
+function accountSignOut(){
   if(acc.busy || !accountReady()) return;
-  if(!confirm('از حسابت خارج بشی؟ پروفایل روی همین گوشی می‌ماند ولی دیگر ذخیره‌ی ابری نمی‌شود.')) return;
+  nbUI.leave('از حسابت خارج بشی؟', 'پروفایلت روی همین گوشی می‌مونه ولی دیگه روی حساب ذخیره نمی‌شه.', accountSignOutNow, 'می‌مونم', 'خروج از حساب');
+}
+async function accountSignOutNow(){
+  if(acc.busy || !accountReady()) return;
   acc.busy = true; render();
   try{
     // save the latest changes, unless the account already holds a newer copy from another phone

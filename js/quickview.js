@@ -53,7 +53,7 @@ function sheet(title, of, draw){
 }
 
 // ---- the pages ----
-const head = t => E('header', 'qv-bar', {}, E('h1', '', { text:t }), B('qv-back', goBack, { 'aria-label':'برگشت' }), page === 'online-lobby' && online.room && B('qv-menu rv-rope', () => menu(), { id:'qv-menu', 'aria-haspopup':'dialog', html:MENU }, E('span', '', { text:'اتاق' })));
+const head = t => E('header', 'qv-bar', {}, E('h1', '', { text:t }), B('qv-back', goBack, { 'aria-label':'برگشت' }), page === 'online-lobby' && online.room && B('qv-menu rv-rope', () => menu(), { id:'qv-menu', 'aria-haspopup':'dialog', html:MENU }, E('span', '', { text:'اتاق' })), !(page === 'online-lobby' && online.room) && nbUI.round('help', 'روش بازی', groupHelp, 'qv-help'));
 const art = () => E('div', 'qv-art', {}, E('img', '', { src:DIR + 'sky.webp', alt:'نخی با تلسکوپ، کنار آرامگاه خیام' }));
 const lost = () => page === 'online-quick' ? linked === false : off();
 function form(){

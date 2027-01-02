@@ -57,7 +57,8 @@ function buildSetupSplit(){
   const root = el('<div class="su stpb"></div>');
   const up = el(`<section class="su-half su-up" aria-label="مود بازی">${suImg('corner-1', 'su-k su-k1')}${suImg('corner-2', 'su-k su-k2')}<h1>مود بازی</h1>
     <button type="button" class="su-sp su-mn" aria-label="گزینه‌های مود" aria-expanded="false">${suImg('btn-menu')}${SU_LINES}</button>
-    <button type="button" class="su-sp su-bk" aria-label="برگشت به تیم‌ها">${suImg('btn-back')}</button>
+    <button type="button" class="su-sp su-bk" aria-label="برگشت به تیم‌ها"></button>
+    <button type="button" class="su-sp su-help" aria-label="روش بازی"></button>
     <div class="su-track"><div class="su-rail"></div></div><div class="su-dots" aria-hidden="true"></div></section>`);
   const lo = el(`<section class="su-half su-lo" aria-label="نقشه بازی">${[3, 4, 5, 6].map(k => suImg('corner-' + k, 'su-k su-k' + k)).join('')}<div class="su-rope">${suImg('star')}</div><h2>نقشه بازی</h2>
     <button type="button" class="su-sp su-mn" aria-label="گزینه‌های نقشه" aria-expanded="false">${suImg('btn-menu')}${SU_LINES}</button>
@@ -89,6 +90,8 @@ function buildSetupSplit(){
   for(const [e, v] of [['touchstart', 1], ['touchend', 0], ['touchcancel', 0]]) track.addEventListener(e, () => { me.held = v; if(!v) suRest(); }, { passive: true });
   track.addEventListener('scroll', () => { if(me !== su) return; if(!me.raf) me.raf = requestAnimationFrame(() => { me.raf = 0; if(me === su) suLean(); }); suRest(); }, { passive: true });
   up.querySelector('.su-bk').addEventListener('click', goBack);
+  up.querySelector('.su-help').addEventListener('click', groupHelp);
+  if(self.nbUI){ up.querySelector('.su-bk').innerHTML = nbUI.ICON.back; up.querySelector('.su-help').innerHTML = nbUI.ICON.help; }
   up.querySelector('.su-mn').addEventListener('click', () => suMenu(up));
   lo.querySelector('.su-mn').addEventListener('click', () => suMenu(lo));
   me.st.querySelectorAll('img').forEach(i => i.addEventListener('error', () => { const m = MAPS.find(x => x.id === i.dataset.m), h = m && (m.hero || m.preview || m.lite); if(h && !i.src.endsWith(h)) i.src = h; }));

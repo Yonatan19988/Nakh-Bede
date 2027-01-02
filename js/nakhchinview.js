@@ -3,7 +3,7 @@
 // Loaded before nakhchin.js and app.js; their helpers are used at call time. Every class of these pages gets «nv-» in h().
 (function(){
 const ART = 'assets/persian/mode-cards/card-nakhchin-rumi.webp';
-let root = null, M = null, veil = null, from = null, cls = '', down = 0, late = false, drew = false;
+let root = null, M = null, veil = null, cls = '', down = 0, late = false, drew = false;
 const S = { err:'', code:'' };
 const $ = (s, r = root) => r && r.querySelector(s);
 const names = c => c.split(' ').filter(Boolean).map(x => 'nv-' + x).join(' ');
@@ -17,9 +17,8 @@ const focusK = k => { const b = $(`[data-k="${CSS.escape(k)}"]:not(:disabled)`, 
 // ---- the page ----
 function page(title, c, ...kids){
   const act = document.activeElement && M.contains(document.activeElement) ? document.activeElement.dataset.k : null, old = $('.nv-grid,.nv-scroll', M), top = old ? old.scrollTop : 0, was = cls;
-  const back = btn('', '‹', () => { if(!ask()) goBack(); }, 'back'); back.setAttribute('aria-label', 'برگشت');
   cls = c; M.className = 'nv ' + names(c === 'home' ? 'home' : 'app ' + c);
-  M.replaceChildren(h('header', '', h('span', '', title), back), ...(c === 'home' ? [art()] : []), h('section', '', ...kids));
+  M.replaceChildren(nbUI.bar(title, () => { if(!ask()) goBack(); }, help), ...(c === 'home' ? [art()] : []), h('section', '', ...kids));
   const now = $('.nv-grid,.nv-scroll', M); if(now && was === c) now.scrollTop = top;
   if(act) focusK(act);
 }
@@ -29,7 +28,7 @@ function home(){
   if(again && cls === 'home') S.code = again.value;
   const solo = btn('gold', h('b', '', 'تک‌نفره'), () => { S.err = ''; ncNewGame(); }, 'solo');
   solo.append(h('small', '', `نخی نخ می‌چینه، تو حدس بزن · ${faNum(NC_ROUNDS)} دور${st.best ? ` · رکورد ${faNum(st.best)}` : ''}`));
-  const friends = btn('green', h('b', '', 'آنلاین با دوستان'), () => { S.err = ''; ncCreateRoom(); }, 'friends');
+  const friends = btn('', h('b', '', 'آنلاین با دوستان'), () => { S.err = ''; ncCreateRoom(); }, 'friends');
   friends.append(h('small', '', 'اتاق بساز و با دوستات بازی کن'));
   const inp = h('input', ''), er = h('small', 'err', S.err);
   Object.assign(inp, { placeholder:'کد اتاق دوستت', maxLength:5, dir:'ltr', autocomplete:'off', autocapitalize:'characters', spellcheck:false, value:S.code }); inp.dataset.k = 'code';
@@ -37,7 +36,7 @@ function home(){
   inp.addEventListener('input', () => { S.code = inp.value; S.err = er.textContent = ''; });
   const f = h('form', '', inp, h('button', '', 'ورود'));
   f.addEventListener('submit', e => { e.preventDefault(); S.code = inp.value; S.err = er.textContent = ''; ncJoinRoom(inp.value); });
-  page('✧ نخ‌چین ✧', 'home', h('p', '', 'هر نخ، یه سرنخ برای حدس کلمه‌ست!'), solo, friends, f, er);
+  page('نخ‌چین', 'home', h('p', '', 'هر نخ، یه سرنخ برای حدس کلمه‌ست!'), solo, friends, f, er);
 }
 
 // ---- pieces ----
@@ -118,7 +117,7 @@ function friends(){
 function lobby(r, me){
   ncOn.bits = null;
   const copy = btn('', 'کپی کد', () => { if(navigator.clipboard) navigator.clipboard.writeText(ncOn.code).then(() => { copy.textContent = 'کپی شد ✓'; }).catch(() => {}); }, 'copy');
-  const call = btn('green', 'دعوت دوستان', () => {
+  const call = btn('', 'دعوت دوستان', () => {
     const link = gameLink() + '?nc=' + ncOn.code, text = `بیا «نخ‌چین» بازی کنیم! کد اتاق: ${ncOn.code}`;
     if(navigator.share) navigator.share({ title:'نخ بده', text, url:link }).catch(() => {});
     else if(navigator.clipboard) navigator.clipboard.writeText(text + '\n' + link).then(() => { call.textContent = 'لینک کپی شد ✓'; }).catch(() => {});
@@ -157,7 +156,7 @@ function waiting(t, mine){ page('نخ‌چین', 'w', wait(`${ncName(t.picker)} 
 function ending(){
   const { sc, teams, myTeam, winners, won, coins } = ncResult(), first = ncOn.bits !== 'end';
   page('پایان بازی', 'e', art(), h('div', 'scroll', h('div', 'card end', h('h2', '', teams.length < 2 ? 'آفرین به تیمتون!' : winners.length > 1 ? 'مساوی شد!' : `${NC_TEAMS[winners[0]].name} برد!`), h('div', 'sum', `${faNum(sc[myTeam] || 0)} امتیاز`), h('div', 'co', `${NC_TEAMS[myTeam].name} · +${faNum(coins)} سکه`)), scores()),
-    ncIsHost() ? btn('gold big', 'یه بازی دیگه', ncAgain, 'again') : h('p', 'hint', 'میزبان می‌تونه یه بازی دیگه شروع کنه.'), btn('big', 'خروج از اتاق', () => ask(), 'out'));
+    ncIsHost() ? btn('gold big', 'یه بازی دیگه', ncAgain, 'again') : h('p', 'hint', 'میزبان می‌تونه یه بازی دیگه شروع کنه.'), btn('big exit', 'خروج از اتاق', () => ask(), 'out'));
   ncOn.bits = 'end'; if(first && won) bits();
 }
 // four times a second while in a room: the minute and the clues that turn up
@@ -180,17 +179,15 @@ function nvNet(){
 }
 
 // ---- questions and messages ----
-function shut(){ if(!veil) return false; veil.remove(); veil = null; M.inert = false; if(from) focusK(from); return true; }
-function dialog(q, list){
-  shut(); from = document.activeElement && M.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  const c = h('div', 'card', h('p', '', q), list.map(([t, k, f]) => btn(k, t, f))); c.setAttribute('role', 'alertdialog'); c.setAttribute('aria-modal', 'true'); c.setAttribute('aria-label', q);
-  veil = h('div', 'dlg', c); root.append(veil); M.inert = true; c.querySelector('button:last-child').focus();
-}
+const shut = () => { const on = !!(veil && veil.isConnected); veil = null; return on && nbUI.shut(); };
+function dialog(o, room){ const a = document.activeElement, k = a && M.contains(a) ? a.dataset.k : null, end = o.done; veil = nbUI.open({ ...o, done:() => { veil = null; if(end) end(); if(k && alive() && !M.contains(document.activeElement)) focusK(k); } }); veil.dataset.room = room ? '1' : ''; }
+// alone, the clues wait while the rules are read; in a room the others are playing and nothing waits
+function help(){ dialog({ kind:'help', title:'روش بازی · نخ‌چین', text:ncRules(), done:ncHold() }, !!ncOn); }
 // leaving a room is asked first; true when there was a room to ask about
 function ask(){
   if(!ncOn) return false;
   if(!ncOn.room){ ncLeaveRoom(); return true; }      // still on the way in: it is simply called off
-  dialog('از اتاق بیرون بری؟', [['آره، می‌رم', 'gold', () => { shut(); if(ncOn) ncLeaveRoom(); }], ['می‌مونم', '', shut]]); return true;
+  dialog({ title:'از اتاق بیرون بری؟', text:ncLeaveText(), list:[['lobby', 'end'].includes(ncOn.room.phase) ? ['می‌مونم', 'gold'] : ['ادامهٔ بازی', 'gold'], ['خروج', 'out', () => { if(ncOn) ncLeaveRoom(); }]] }, true); return true;
 }
 // the button on the page and the phone's own; outside a game it is app.js that goes back to the modes
 function nvBack(){
@@ -212,7 +209,7 @@ function nvSay(t){
 // ---- in the game ----
 const alive = () => !!(root && root.isConnected);
 const typing = () => alive() && innerWidth <= 600 && !!document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);      // the keyboard may make the window look wide
-function nvOn(){ return state.screen === 'nakhchin' && (MAP_PHONE.matches || typing()); }
+function nvOn(){ return state.screen === 'nakhchin' && (MAP_PHONE.matches || typing()) && !!self.nbUI; }
 // a redraw while a finger is on the page would swallow the tap, so it waits for the finger
 addEventListener('pointerdown', e => { if(root && root.contains(e.target)) down = performance.now(); }, true);
 for(const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if(down) setTimeout(() => { down = 0; if(late){ late = false; if(alive() && nvOn()) paint(); } }, 40); }, true);
@@ -221,7 +218,7 @@ function paint(){
   if(held && ncOn && ncOn.room && cls !== 'w'){ late = true; return; }
   late = false;
   for(const b of root.querySelectorAll('.nv-bit')) b.remove();
-  if(veil && !(ncOn && ncOn.room)) shut();
+  if(veil && veil.dataset.room && !(ncOn && ncOn.room)) shut();
   if(ncOn){ S.err = ''; friends(); } else if(nc) solo(); else home();
   nvNet();
 }
@@ -235,10 +232,6 @@ function nvBuild(){
 function nvMount(){ if(!nvOn() && root){ root = M = veil = null; cls = ''; if(state.screen !== 'nakhchin') drew = false; } }
 // the code box stays in sight when the phone's keyboard comes up
 addEventListener('resize', () => { const a = document.activeElement; if(alive() && a && a.tagName === 'INPUT' && root.contains(a)) a.scrollIntoView({ block:'center' }); });
-addEventListener('keydown', e => {
-  if(!alive() || !veil) return; if(e.key === 'Escape') return void shut(); if(e.key !== 'Tab') return;
-  const f = [...veil.querySelectorAll('button')], i = f.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? f.at(-1) : null) : i === f.length - 1 ? f[0] : null; if(to){ e.preventDefault(); to.focus(); }
-});
 if(MAP_PHONE.addEventListener) MAP_PHONE.addEventListener('change', () => { if(state.screen === 'nakhchin' && !typing()) render(); });
 Object.assign(self, { nvOn, nvBuild, nvSame, nvBack, nvSay, nvTick, nvNet, nvPaint, nvMount });
 })();

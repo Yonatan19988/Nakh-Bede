@@ -49,10 +49,10 @@ function paint(){
 // saveFriends does not say whether the phone kept it, so the list is read again
 function keep(f){ saveFriends(f); const ok = loadFriends().length === f.length; if(!ok) toast('حافظه‌ی گوشی اجازه‌ی ذخیره نداد'); return ok; }
 function askDel(name, i){
-  sheet('حذف دوست', E('p', '', { text:`«${name}» از فهرست دوستانت حذف شود؟` }), row(G('حذف', 'fv-red', () => {
+  nbUI.open({ title:'حذف دوست', text:`«${name}» از فهرست دوستانت حذف بشه؟`, list:[['نگهش دار', 'gold'], ['حذف', 'out', () => {
     const f = loadFriends(), at = f[i] && f[i].name === name ? i : f.findIndex(x => x.name === name);      // the list may have changed behind the sheet
-    shut(); if(at >= 0){ f.splice(at, 1); if(keep(f)) toast(`«${name}» حذف شد`); } paint();
-  }), G('انصراف', 'sv-cream', shut)));
+    if(at >= 0){ f.splice(at, 1); if(keep(f)) toast(`«${name}» حذف شد`); } paint();
+  }]] });
 }
 function add(){
   const inp = $('#fv-name'), name = inp.value.trim().slice(0, LEN), f = loadFriends();

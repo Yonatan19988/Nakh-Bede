@@ -118,11 +118,26 @@ function ncThreads(){
   return box;
 }
 
+// the rules, for the «؟» of every page of this mode
+const ncRules = () => [ncOn ? `هر دور یکی از تیم تا یک دقیقه وقت داره از بین ۵۰ کلمه حداکثر ${faNum(NC_MAX)} نخ (سرنخ) بچینه و هم‌تیمی‌هاش کلمهٔ پنهان رو حدس می‌زنن.` : `نخی چند کلمهٔ مربوط به کلمهٔ پنهان می‌چینه و یکی‌یکی رو می‌کنه؛ ${faNum(NC_ROUNDS)} دور، هر دور یک حدس.`,
+  'نخ‌ها که رو می‌شن، جواب رو از بین گزینه‌ها انتخاب کن.', `با نخ اول ۱۰۰ امتیاز؛ هر نخ تازه که رو بشه ۱۰ امتیاز کم می‌شه. هر نخ کمتر از ${faNum(NC_MAX)} تا هم ۱۰ امتیاز اضافه داره.`];
+// what leaving the room really does
+function ncLeaveText(){
+  const r = ncOn.room, p = r.phase;
+  return Object.keys(r.players || {}).length < 2 ? 'کسی جز تو نیست؛ این اتاق بسته می‌شه.' : p === 'lobby' ? 'بقیه توی اتاق می‌مونن' + (ncIsHost() ? ' و میزبانی به یکی از اون‌ها می‌رسه.' : '.') : p === 'end' ? 'این بازی تموم شده.' : 'بازی برای بقیه ادامه داره و وسط بازی نمی‌تونی با این کد برگردی.';
+}
+function ncAskLeave(){
+  if(!ncOn.room) return ncLeaveRoom();      // still on the way in: it is simply called off
+  nbUI.leave('از اتاق بیرون بری؟', ncLeaveText(), () => { if(ncOn) ncLeaveRoom(); }, ['lobby', 'end'].includes(ncOn.room.phase) ? 'می‌مونم' : 'ادامهٔ بازی');
+}
+// alone: the clues stop while the rules are open; gives back what lets them go on
+function ncHold(){
+  const g = nc, on = !ncOn && g && !g.done && ncT; if(!on) return null;
+  ncStop();
+  return () => { if(nc !== g || ncT) return; ncT = setTimeout(() => { if(nc !== g) return; if(g.phase === 'pick') g.phase = 'reveal'; ncReveal(); }, g.phase === 'pick' ? 1700 : NC_REVEAL_MS); };
+}
 function ncHud(title, back){
-  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${wgRibbonText(title)}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
-  hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
-  hud.querySelector('.wg-back').addEventListener('click', back);
-  return hud;
+  return wgHud(title, back, () => nbUI.help('نخ‌چین', ncRules(), ncHold()));
 }
 function renderNakhchin(){
   if(nvOn()) return nvBuild();
@@ -521,7 +536,7 @@ function renderNcOnline(){
   const r = ncOn.room;
   const wrap = el(`<div class="wg nc nc-on"><div class="wg-bg" aria-hidden="true"></div></div>`);
   const titles = { lobby: 'اتاق نخ‌چین', pick: r && r.turn && r.turn.picker === ncMe() ? 'نوبت تو' : 'نخ‌چین', guess: 'حدس بزن!', res: 'نتیجه‌ی دور', end: 'پایان بازی' };
-  wrap.appendChild(ncHud(r ? (titles[r.phase] || 'نخ‌چین') : 'نخ‌چین', () => { if(confirm('از اتاق بیرون بری؟')) ncLeaveRoom(); }));
+  wrap.appendChild(ncHud(r ? (titles[r.phase] || 'نخ‌چین') : 'نخ‌چین', ncAskLeave));
   if(!r){ wrap.appendChild(el(`<div class="nc-wait"><img src="assets/mascot.webp" alt=""><h2>در حال اتصال…</h2></div>`)); return wrap; }
   const t = r.turn || {};
   if(r.phase === 'lobby') wrap.appendChild(ncLobby());

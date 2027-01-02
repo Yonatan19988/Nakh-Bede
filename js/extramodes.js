@@ -9,13 +9,12 @@
 
   const BASE = `*{box-sizing:border-box;margin:0}[hidden]{display:none!important}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
 #p{width:min(100%,460px);height:100vh;height:100svh;min-height:540px;margin:auto;position:relative;overflow:hidden;display:flex;flex-direction:column}
-b,h1{font-weight:900}.fill{flex:1;min-height:0}:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.dlg{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:16px}.dlg>div{width:min(100%,370px);max-height:100%;overflow:auto;display:grid;gap:12px;padding:18px}.dlg h2{font-size:22px;font-weight:900;line-height:1.5}.dlg p{text-align:right;line-height:1.95}
-.cover{min-height:0;flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden}.cover img{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px}.coverTitle{font-size:clamp(30px,5.3vh,44px);font-weight:900;line-height:1.35}.coverBy{font-size:16px;font-weight:800;line-height:1.7}
-.pal{display:flex;align-items:center;gap:10px;text-align:right;flex:none}.pal img{width:58px;height:58px;border-radius:50%;flex:none;border:2.5px solid currentColor}.pal div{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.55}.pal b{display:block;font-size:13px;line-height:1.4}.dlg .pal img{width:64px;height:64px}
+b{font-weight:900}.fill{flex:1;min-height:0}:focus-visible{outline:3px solid #3484ff;outline-offset:2px}
+.dlg{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:#021919bc}.dlg>div{position:relative;width:min(100%,360px);max-height:100%;overflow:auto;display:grid;gap:10px;padding:20px;text-align:center;color:#073f40;background:#fff5de;border:3px solid #cca14d;outline:2px solid #704f28;border-radius:24px}.dlg h2{font:400 26px/1.45 Lalezar,'Vazirmatn Var',sans-serif;padding:0 34px}.dlg p{text-align:right;font-size:15px;line-height:1.85}.dlg .go{position:sticky;bottom:0}.dlg .x{position:absolute;left:8px;top:8px;z-index:1;border-color:transparent;background:none;box-shadow:none}
+.go{flex:none}.pal{display:flex;align-items:center;gap:10px;text-align:right;flex:none}.pal img{width:58px;height:58px;border-radius:50%;flex:none;border:2.5px solid currentColor}.pal div{flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.55}.pal b{display:block;font-size:13px;line-height:1.4}.dlg .pal img{width:64px;height:64px}
 `;
   const SHORT = `
-@media(max-height:600px){.dlg>div{padding:12px 16px!important;gap:8px!important}.dlg h2{font-size:19px!important;line-height:1.3!important}.dlg p{line-height:1.65!important;font-size:14px}.pal img,.dlg .pal img{width:50px;height:50px}}
+@media(max-height:600px){.dlg>div{padding:12px 14px!important;gap:7px!important}.dlg h2{font-size:21px;line-height:1.35}.dlg p{line-height:1.65!important;font-size:14px}.pal img,.dlg .pal img{width:50px;height:50px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}`;
 
   // what every mode draws with
@@ -40,20 +39,36 @@ b,h1{font-weight:900}.fill{flex:1;min-height:0}:focus-visible{outline:3px solid 
     // a round is one step deeper than the first page of its mode
     K.enter = () => { K.deep = true; };
     K.back = () => { if(K.deep){ K.deep = false; K.entry(); } else goBack(); };
-    K.helpBt = () => K.lab(K.bt('ic', K.help, K.icon(K.QM)), 'راهنما');
-    K.backBt = () => K.lab(K.bt('ic', K.back, K.icon(K.BACK)), 'بازگشت');
+    K.helpBt = () => nbUI.round('help', 'روش بازی', K.help);
+    K.backBt = () => nbUI.round('back', 'برگشت', K.back);
+    // the same bar on every page: back on the right, the title (or what stands for it) in the middle, «؟» on the left
+    K.head = (c, mid, ...left) => K.h('header', 'nb-hd ' + c, K.backBt(), typeof mid === 'string' ? K.h('h1', '', mid) : mid, left.length ? left : K.helpBt());
+    K.go = (c, f, ...k) => K.bt('go nb-b nb-b--' + (c || 'gold'), f, ...k);
+    // the first page of a mode: its picture, one sentence, and the real choices at the bottom
+    K.front = (f, ...pick) => K.page('nb-front ' + (f.c || ''), K.head('', K.NAME), K.h('div', 'nb-pic' + (f.low ? ' nb-pic--low' : ''), K.img(f.art, '', f.alt)), K.h('div', 'nb-rug'), K.h('p', 'nb-say', f.say),
+      K.h('div', 'nb-bub', K.img('assets/persian/characters/nakhi-b-front.webp'), K.h('span', '', f.ask)), K.h('div', 'nb-cut'), K.h('div', 'nb-pick', ...pick));
+    // a sheet over the page; it is closed with its button, the ×, a tap beside it, Escape or the phone's back key
+    K.sheet = (c, title, end, shut, ...k) => {
+      const was = root.activeElement, rest = [...P.children], box = K.h('div', c, K.h('h2', '', title), ...k), d = K.h('div', 'dlg', box);
+      const close = () => { if(!d.isConnected) return; d.remove(); rest.forEach(e => { e.inert = false; }); shut(); if(was && was.isConnected) was.focus({ preventScroll: true }); };
+      const x = nbUI.round('close', 'بستن', close, 'x'), go = K.go('', close, end);
+      box.prepend(x); box.append(go);
+      d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', title);
+      let down = false; d.onpointerdown = e => { down = e.target === d; }; d.onclick = e => { if(e.target === d && down) close(); }; d.onkeydown = e => { if(e.key === 'Escape'){ e.stopPropagation(); close(); } };
+      rest.forEach(e => { e.inert = true; }); P.append(d); go.focus({ preventScroll: true });
+      return close;
+    };
     K.help = () => {
       if(P.querySelector('.dlg')) return;
       K.paused = true;
-      const d = K.h('div', 'dlg', K.h('div', '', K.h('h2', '', 'راهنما'), K.pal(K.tip), K.HELP.map(x => K.h('p', '', x)), K.bt('go', () => { K.paused = false; d.remove(); }, 'فهمیدم')));
-      d.setAttribute('role', 'dialog'); P.append(d);
+      K.sheet('', 'روش بازی · ' + K.NAME, 'فهمیدم', () => { K.paused = false; }, K.pal(K.tip), K.HELP.map(x => K.h('p', '', x)));
     };
     return K;
   }
 
   function mount(m, id){
     const mode = makers[id](m.K);      // gives its styles and its first page; the rest stays inside
-    m.root.querySelector('style').textContent = BASE + mode.css + SHORT;
+    m.root.querySelector('style').textContent = nbUI.CSS + BASE + mode.css + SHORT;
     m.K.entry = mode.entry;
     m.ready = true;
   }
@@ -66,7 +81,7 @@ b,h1{font-weight:900}.fill{flex:1;min-height:0}:focus-visible{outline:3px solid 
       if(m.ready) return;            // opened twice while it was loading: the first one is already on
       if(makers[id]){ mount(m, id); if(cur === m) show(m); return; }
       s.remove();
-      if(cur === m) K.page('wait', K.h('div', 'msg', 'این بازی باز نشد. اینترنتت رو یه نگاه بنداز.'), K.bt('go', () => wait(m, id), 'دوباره'), K.bt('go', goBack, 'بازگشت'));
+      if(cur === m) K.page('wait', K.h('div', 'msg', 'این بازی باز نشد. اینترنتت رو یه نگاه بنداز.'), K.go('', () => wait(m, id), 'دوباره'), K.go('cream', goBack, 'بازگشت'));
     };
     s.onload = s.onerror = done;
     document.head.append(s);
@@ -92,7 +107,7 @@ b,h1{font-weight:900}.fill{flex:1;min-height:0}:focus-visible{outline:3px solid 
       const root = host.attachShadow({ mode: 'open' }), P = document.createElement('div');
       P.id = 'p';
       const css = document.createElement('style');
-      css.textContent = BASE + '.wait{justify-content:center;align-items:center;gap:14px;color:#fff;padding:24px}.wait .msg{font-size:17px;font-weight:800}.wait .go{min-height:48px;padding:0 26px;border-radius:14px;background:#f3c851;color:#3a1f04;font-weight:900}';
+      css.textContent = nbUI.CSS + BASE + '.wait{justify-content:center;align-items:center;gap:14px;color:#fff;padding:24px}.wait .msg{font-size:17px;font-weight:800}.wait .go{padding:4px 26px}';
       root.append(css, P);
       m = open[id] = { id, host, root, K: kit(root, P), ready: false };
     }

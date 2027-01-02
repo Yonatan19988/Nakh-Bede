@@ -29,7 +29,7 @@ const wrSay = t => { if(!dvSay(t)) toastHome(t); };
 function wrFail(err){
   const code = String((err && (err.code || err.message)) || '').toLowerCase();
   const t = code.includes('permission') ? 'ساخت یا ورود به اتاق ممکن نشد: دسترسی سرور به این بخش هنوز فعال نشده.' : fbErrorText(err);
-  if(!dvSay(t)) alert(t);
+  if(!dvSay(t)) nbUI.open({ kind:'err', title:'نشد!', text:t });
 }
 function wrReady(){
   if(!fbReadyOrWarn(dvOn() ? dvSay : undefined)) return false;
@@ -357,11 +357,14 @@ function wrWaitPanel(){
   box.querySelector('.wg-res__sub').textContent = left ? `منتظر ${faNum(left)} نفر دیگه… (${wrLeftText()})` : 'الان نتیجه میاد…';
   return box;
 }
+// what leaving the room really does, as on the page of portrait phones
+function wrAskLeave(){
+  if(!wr.room) return wrLeaveRoom();
+  const p = wr.room.phase, t = wrPlayers().length < 2 ? 'کسی جز تو نیست؛ این اتاق بسته می‌شه.' : p === 'lobby' ? 'بقیه توی اتاق می‌مونن' + (wrIsHost() ? ' و میزبانی به یکی از اون‌ها می‌رسه.' : '.') : p === 'end' ? 'مسابقه تموم شده.' : 'وسط مسابقه نمی‌تونی با این کد برگردی.';
+  nbUI.leave('از مسابقه بیرون بری؟', t, () => { if(wr) wrLeaveRoom(); }, p === 'play' ? 'ادامهٔ بازی' : 'می‌مونم');
+}
 function wrHud(title){
-  const hud = el(`<div class="wg-hud"><span class="wg-coin">${wgIcon('coin')}<b></b></span>${wgRibbonText(title)}<button type="button" class="wg-back" aria-label="بازگشت">${wgIcon('back')}</button></div>`);
-  hud.querySelector('.wg-coin b').textContent = faNum(loadProfile().coins);
-  hud.querySelector('.wg-back').addEventListener('click', () => { if(confirm('از مسابقه بیرون بری؟')) wrLeaveRoom(); });
-  return hud;
+  return wgHud(title, wrAskLeave, wgHelp);
 }
 function wrTable(withRound){
   const r = wr.room, res = r.res || {};
