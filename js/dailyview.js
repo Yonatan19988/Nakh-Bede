@@ -3,8 +3,7 @@
 // Loaded before daily.js, wordrace.js and app.js; their helpers are used at call time. Every class of these pages gets «dv-» in h().
 (function(){
 const ART = 'assets/persian/mode-cards/card-daily-ferdowsi.webp';
-const KEYS = ['ضصثقفغعهخحجچ', 'شسیبلاتنمکگ', 'ظطژزرذدپو'];
-let root = null, M = null, veil = null, from = null, cls = '', drawn = '', down = 0, late = false, drew = false;
+let root = null, M = null, veil = null, from = null, cls = '', drawn = '', down = 0, late = false, drew = false, sent = -1e4;
 const S = { err:'', code:'' };
 const $ = (s, r = root) => r && r.querySelector(s);
 const names = c => c.split(' ').filter(Boolean).map(x => 'dv-' + x).join(' ');
@@ -77,11 +76,11 @@ function board(rev = -1, joy){
   b.addEventListener('pointerdown', e => { const t = e.target.closest('[data-i]'); if(t){ e.preventDefault(); wgMoveCaret(+t.dataset.i); } });
   return b;
 }
+// «ثبت حدس» and, under it, the keyboard of js/keys.js. A double tap sends one guess, and does not skip the result that comes up under it.
 function keys(){
-  const best = wgKeyColours(), box = h('div', 'keys');
-  const key = (c, t, fn, label) => { const b = btn(c, t); b.setAttribute('aria-label', label || t); b.addEventListener('pointerdown', e => { if(e.button) return; e.preventDefault(); fn(); }); b.addEventListener('click', e => { if(!e.detail) fn(); }); return b; };
-  KEYS.forEach((r, i) => box.append(h('div', 'kr', i === 2 && key('wide gold', 'ثبت', dailySubmitGuess), Array.from(r).map(ch => { const b = key('', ch, () => dailyAddLetter(ch)); if(best[ch]) b.classList.add('is-' + best[ch]); return b; }), i === 2 && key('wide', '⌫', dailyBackspace, 'پاک کردن'))));
-  return box;
+  const box = nbKeys(dailyAddLetter, dailyBackspace), send = btn('gold send', 'ثبت حدس', e => { if(e.detail < 2){ box.flush(); sent = performance.now(); dailySubmitGuess(); } }, 'send');
+  box.classList.add('dv-keys'); box.tint(wgKeyColours());
+  return [send, box];
 }
 const put = (k, t) => { const e = $(`[data-p="${k}"]`, M); if(e && e.textContent !== t) e.textContent = t; };
 const tag = (k, c) => { const e = h('span', c || ''); e.dataset.p = k; return e; };
@@ -98,12 +97,12 @@ function play(){
   if(wr) dl.k = null;
   const msg = tag('msg', 'msg'); msg.setAttribute('role', 'status');
   const row = h('div', 'row', wr ? tag('clock', 'clock') : tag('coins'), tag('turn'), !wr && !end && btn('', `راهنما · ${faNum(WORDS_HINT_PRICE)} سکه`, dailyHint, 'hint'));
-  page(wr ? 'play race' : 'play', wr ? ofAll() : `کلمهٔ ${faNum(Math.max(1, dailyStats().played + (s.done ? 0 : 1)))}`, h('div', 'top', art(), row), wr && h('div', 'strip'), board(-1, joy), msg, end ? (wr ? waiting(s) : result(s)) : keys());
+  page('play' + (wr ? ' race' : '') + (end ? '' : ' write'), wr ? ofAll() : `کلمهٔ ${faNum(Math.max(1, dailyStats().played + (s.done ? 0 : 1)))}`, h('div', 'top', end && art(), row), wr && h('div', 'strip'), board(-1, joy), msg, end ? (wr ? waiting(s) : result(s)) : keys());
   M.style.setProperty('--n', dailyLetters(s.word).length);
   drawn = which(); texts(); live(); if(end) dl.celebrate = false; if(joy) bits();
 }
 function result(s){
-  const st = dailyStats(), next = btn('gold', 'کلمهٔ بعدی', () => { dailyNewWord(); wgResetRow(); dl.say = ''; render(); }, 'next');
+  const st = dailyStats(), next = btn('gold', 'کلمهٔ بعدی', () => { if(performance.now() - sent < 500) return; dailyNewWord(); wgResetRow(); dl.say = ''; render(); }, 'next');
   const share = btn('', 'اشتراک نتیجه', () => {
     const text = dailyShareText(dailyLoad());
     if(navigator.share) navigator.share({ text }).catch(() => {});
@@ -117,11 +116,9 @@ function dvPaint(rev = -1){
   if(!dvOn() || !alive() || (wr ? !playing() : dl.choose)) return false;
   if(drawn !== which()){ play(); return true; }
   const b = $('.dv-board', M); if(b) b.replaceWith(board(rev)); texts(rev);
-  const k = $('.dv-keys', M); if(k && rev < 0 && !dl.revealing) tint(k);
+  const k = $('.dv-keys', M); if(k && rev < 0 && !dl.revealing) k.tint(wgKeyColours());
   return true;
 }
-// the keys stay where they are under the thumbs; only their colours change
-function tint(box){ const best = wgKeyColours(); for(const b of box.querySelectorAll('button:not(.dv-wide)')) b.className = best[b.textContent] ? 'is-' + best[b.textContent] : ''; }
 function bits(){
   if(!root || wgReduced()) return;
   const C = ['#ffd681', '#28834d', '#187974', '#af3e42', '#fff0cc'], b = h('div', 'bits');
@@ -232,8 +229,8 @@ function dvSay(t){
 // ---- in the game ----
 const alive = () => !!(root && root.isConnected);
 const typing = () => alive() && innerWidth <= 600 && !!document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);      // the keyboard may make the window look wide
-// (an old stored js/wordrace.js knows nothing of these pages: the former ones are used then)
-function dvOn(){ return state.screen === 'daily' && (MAP_PHONE.matches || typing()) && typeof wrCatchUp === 'function'; }
+// (an old stored js/wordrace.js knows nothing of these pages, and an old stored index.html does not bring js/keys.js: the former ones are used then)
+function dvOn(){ return state.screen === 'daily' && (MAP_PHONE.matches || typing()) && typeof wrCatchUp === 'function' && typeof nbKeys === 'function'; }
 // a redraw while a finger is on a button would swallow the tap, so it waits for the finger; the keys answer at once and need no wait
 addEventListener('pointerdown', e => { if(root && root.contains(e.target)) down = performance.now(); }, true);
 for(const e of ['pointerup', 'pointercancel']) addEventListener(e, () => { if(down) setTimeout(() => { down = 0; if(late){ late = false; if(alive() && dvOn()) paint(); } }, 40); }, true);
