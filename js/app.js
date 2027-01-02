@@ -4159,7 +4159,7 @@ function handleAppBack(){
   if(nvBack()) return true;                // portrait phones: «نخ‌چین» closes its question, or asks it
   if(state.screen === 'nakhchin' && ncOn){ ncAskLeave(); return true; }
   if(state.screen === 'nakhchin' && nc){ ncStop(); nc = null; render(); return true; }
-  if(state.screen === 'homo' && (ho || hd)){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); return true; }
+  if(state.screen === 'homo' && (ho || hd)){ homoAskLeave(); return true; }
   if(suOn() && suShut()) return true;      // an open menu of the modes or the board folds first
   if(tvShut()) return true;                // so does an open sheet of the teams
   if(svShut() || fvShut() || rvShut() || qvShut()) return true;    // and of the shop, the friends and the rooms

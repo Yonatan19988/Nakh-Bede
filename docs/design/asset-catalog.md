@@ -11,7 +11,7 @@ The code and the service worker load these by path, so they stay where they are.
 
 | File | What | Size | Used in |
 |---|---|---|---|
-| `assets/mascot.webp` | Nakhi, arms open (455×688) | 91 KB | css/styles.css, js/app.js, js/daily.js, js/homophones.js, js/nakhchin.js, js/wordrace.js, sw.js |
+| `assets/mascot.webp` | Nakhi, arms open (455×688) | 91 KB | css/styles.css, js/app.js, js/daily.js, js/nakhchin.js, js/wordrace.js, sw.js |
 | `assets/mascot-laugh.webp` | Nakhi laughing, for wins | 88 KB | js/app.js, sw.js |
 | `assets/logo.webp` | The «نخ بده» logo | 76 KB | index.html, js/app.js, sw.js |
 | `assets/splash-full.webp` | Splash logo, complete | 139 KB | css/styles.css, js/app.js, sw.js |
@@ -95,7 +95,7 @@ Add a row below for every file you put there.
 | `assets/persian/mode-cards/card-nakhchin-rumi.webp` | «نخ‌چین» card art: Rumi with a basket of yarn and whirling threads, Nakhi (760×608) | 132 KB | js/app.js, js/nakhchinview.js, css/styles.css, sw.js |
 | `assets/persian/mode-cards/card-homo-parvin.webp` | «کدوم درسته؟» card art: Parvin Etesami choosing between two picture cards, Nakhi B (760×608) | 116 KB | js/app.js, sw.js |
 | `assets/persian/mode-cards/card-daily-ferdowsi.webp` | «حدس کلمه» card art: Ferdowsi placing the fifth tile in a row of coloured tiles, Nakhi B (760×608) | 89 KB | js/app.js, js/dailyview.js, sw.js |
-| `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), sw.js |
+| `assets/persian/characters/nakhi-b-front.webp` | Nakhi from sheet B, front view, transparent (350×412) | 50 KB | js/app.js (loading screen), js/homophones.js / css (.kd), sw.js |
 | `assets/persian/characters/nakhi-emblem-512.webp` | The Nakhi emblem: Nakhi's face with «نخ بده», transparent (512×517; CL-0091, v199) | 79 KB | js/app.js (loading screen L3, login O2, end of the opening motion M2), sw.js |
 | `assets/persian/characters/nakhi-head-badge-128.webp` | Nakhi's head badge beside the wordmark, transparent (128×128; CL-0091, v199) | 8 KB | js/app.js (home and setup/room/play headers, H2), sw.js |
 | `assets/persian/intro/curtain-left-closed.webp` | Opening motion: left knitted curtain, closed (753×2089, WebP q82; CL-0078) | 330 KB | js/app.js (opening motion; stored by sw.js the first time it is used) |
@@ -503,11 +503,12 @@ All cut from the owner's picture of the approved page (CL-0211); the ten cushion
 | `assets/persian/room/vine-r.webp` | «آنلاین با دوستان» and the waiting room, piece «vine-r», CL-0228, v222 (184×104) | 9 KB | js/roomview.js, css/styles.css, sw.js |
 | `assets/persian/quick/navy.webp` | «بازی سریع» and the public waiting room, night cloth, CL-0230, v223 | 18 KB | css/styles.css, sw.js |
 | `assets/persian/quick/sky.webp` | «بازی سریع» and the public waiting room, Nakhi with the telescope in the Khayyam garden, CL-0230, v223 | 214 KB | js/quickview.js, sw.js |
+| `assets/persian/homo/cover.webp` | «کدوم درسته؟», first page, Nakhi and Mir Emad in the calligraphy workshop, v229 (1320×880) | 308 KB | js/homophones.js, sw.js |
 | `assets/persian/vajebaf/cover.webp` | «واژه‌باف», first page, Nakhi and Dehkhoda at the loom, v226 (1120×896) | 274 KB | js/modes/vajebaf.js, sw.js |
 | `assets/persian/vajebaf/dehkhoda.webp` | «واژه‌باف», Dehkhoda on the first page, the help and the result, v226 (220×220) | 15 KB | js/modes/vajebaf.js, sw.js |
-| `assets/persian/vajebaf/paper.webp` | «واژه‌باف», paper of the clue and the result, v226 (512×512) | 3 KB | js/modes/vajebaf.js, sw.js |
-| `assets/persian/vajebaf/weave.webp` | «واژه‌باف», cloth behind the puzzle, v226 (360×360) | 33 KB | js/modes/vajebaf.js, sw.js |
-| `assets/persian/gooyesh/band.webp` | «گویش‌گرد», band of the travel book, v226 (720×96) | 11 KB | js/modes/gooyesh.js, sw.js |
+| `assets/persian/vajebaf/paper.webp` | «واژه‌باف», paper of the clue and the result, v226 (512×512) | 3 KB | js/modes/vajebaf.js, js/homophones.js / css (.kd), sw.js |
+| `assets/persian/vajebaf/weave.webp` | «واژه‌باف», cloth behind the puzzle, v226 (360×360) | 33 KB | js/modes/vajebaf.js, js/homophones.js / css (.kd), sw.js |
+| `assets/persian/gooyesh/band.webp` | «گویش‌گرد», band of the travel book, v226 (720×96) | 11 KB | js/modes/gooyesh.js, js/homophones.js / css (.kd), sw.js |
 | `assets/persian/gooyesh/bushehr.webp` | «گویش‌گرد», picture of the city or region «bushehr», v226 (760×478) | 36 KB | js/modes/gooyesh.js, sw.js |
 | `assets/persian/gooyesh/cover.webp` | «گویش‌گرد», first page, Nakhi and Naser Khosrow on the road, v226 (1120×896) | 313 KB | js/modes/gooyesh.js, sw.js |
 | `assets/persian/gooyesh/dashtestan.webp` | «گویش‌گرد», picture of the city or region «dashtestan», v226 (690×690) | 153 KB | js/modes/gooyesh.js, sw.js |

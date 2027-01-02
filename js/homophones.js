@@ -1,8 +1,8 @@
 // «کدوم درسته؟» — words that sound the same but are spelt differently (هم‌آواها), like حیاط and حیات.
 // A sentence with a gap comes up with the two spellings under it; pick the right one before the time runs out.
-// After every answer Nakhi says what both words mean. Ten sentences a round.
+// After every answer a note says what both words mean. Ten sentences a round.
 // Needs: homodata.js (HOMO_PAIRS, HOMO_TYPOS), app.js (el, LS, faNum, state, render, loadProfile, saveProfile, sfx*, goBack, accountTouch)
-// and daily.js (wgIcon, wgRibbonText, wgConfetti, wgReduced).
+// daily.js (wgConfetti) and ui.js (nbUI).
 
 // Every question, built from js/homodata.js. Each is [word 0, its meaning, word 1, its meaning, sentence, sentence]
 // (the sentence twice, so item[4 + ans] is it), with .ans the right word and .typo for a misspelling.
@@ -41,21 +41,47 @@ function homoNewRound(){
 }
 function homoQ(){ const [p, ans] = HOMO_QS[ho.qs[ho.i]]; return { p: HOMO_ITEMS[p], ans }; }
 
+// the seconds left come from the clock, so a redraw never gives them back; they stand still (hold) under an open window
 let homoTimer = null;
-function homoStopTimer(){ clearTimeout(homoTimer); homoTimer = null; }
+function homoStopTimer(){ clearInterval(homoTimer); homoTimer = null; }
+function homoLeft(){ return ho.hold != null ? ho.hold : ho.t0 ? Math.max(0, HOMO_SECS * 1000 - (Date.now() - ho.t0)) : HOMO_SECS * 1000; }
 function homoStartTimer(ms = HOMO_SECS * 1000){
   homoStopTimer();
+  ho.hold = null;
   ho.t0 = Date.now() - (HOMO_SECS * 1000 - ms);
-  homoTimer = setTimeout(() => { if(state.screen === 'homo' && ho && ho.picked < 0) homoPick(-2); }, ms);
+  homoTimer = setInterval(homoTick, 100);
+}
+function homoTick(){
+  if(state.screen !== 'homo' || !ho || ho.picked !== -1){ homoStopTimer(); return; }
+  const left = homoLeft();
+  if(!left){ homoPick(-2); return; }
+  homoShowTime(document.querySelector('.kd'), left);
+}
+function homoShowTime(root, left){
+  const b = root && root.querySelector('.kd-sec b'), bar = root && root.querySelector('.kd-bar i');
+  if(!b) return;
+  const t = faNum(Math.ceil(left / 1000));
+  if(b.textContent !== t) b.textContent = t;
+  bar.style.width = (left / HOMO_SECS / 10) + '%';
+}
+// what runs (the seconds of a question, the pause of a duel) stops, and goes on from there when the function it gives is called
+function homoHold(){
+  const g = ho, d = hd;
+  if(g && !g.done && g.picked === -1 && homoTimer){ g.hold = homoLeft(); homoStopTimer(); }
+  if(d && d.due){ d.wait = Math.max(0, d.due - Date.now()); d.due = 0; clearTimeout(hdT); }
+  return () => {
+    if(state.screen !== 'homo') return;
+    if(g && ho === g && g.hold != null && g.picked === -1) homoStartTimer(g.hold);
+    if(d && hd === d && d.wait != null) homoDuelWait(d.wait);
+  };
 }
 // -2: the time ran out
 function homoPick(k){
   if(!ho || ho.picked !== -1 || ho.done) return;
+  const { ans } = homoQ(), left = homoLeft() / 1000;
   homoStopTimer();
-  const { ans } = homoQ();
-  ho.picked = k;
+  ho.picked = k; ho.hold = null; ho.leftAt = left * 1000;
   if(k === ans){
-    const left = Math.max(0, HOMO_SECS - (Date.now() - ho.t0) / 1000);
     ho.right++; ho.run++; ho.bestRun = Math.max(ho.bestRun, ho.run);
     ho.points += 10 + Math.ceil(left);
     sfxWin();
@@ -66,7 +92,7 @@ function homoPick(k){
   render();
 }
 function homoNext(){
-  if(!ho) return;
+  if(!ho || ho.done || ho.picked === -1) return;      // the prize of a round is given once
   if(ho.i + 1 >= HOMO_ROUND){
     ho.done = true;
     ho.coins = ho.right * 2 + (ho.right === HOMO_ROUND ? 10 : 0);
@@ -77,147 +103,117 @@ function homoNext(){
     if(typeof accountTouch === 'function') accountTouch();
     ho.celebrate = true;
   } else {
-    ho.i++; ho.picked = -1; ho.flip = Math.random() < .5;
+    ho.i++; ho.picked = -1; ho.t0 = 0; ho.hold = null; ho.flip = Math.random() < .5;
   }
   render();
 }
 
-function homoSay(){
-  const { p, ans } = homoQ();
-  if(ho.picked === -1) return ho.i === 0 ? 'مواظب باش، شبیه همن!' : (ho.run >= 3 ? `${faNum(ho.run)} تا پشت‌هم! ادامه بده…` : 'کدومش درسته؟');
-  if(ho.picked === ans) return ['آفرین!', 'دقیقاً همینه!', 'ایول، درسته!', 'حرف نداری!'][ho.i % 4];
-  if(ho.picked === -2) return `وقت تموم شد! درستش «${p[ans * 2]}» بود.`;
-  return `اِی… درستش «${p[ans * 2]}» بود.`;
+// ---- the page (design approved by the owner, GPT-design-167): Nakhi and Mir Emad in the workshop of the calligrapher ----
+const KD_ICON = {
+  pen: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26l5-14L24 4l4 4-8 15-15 3Zm0 0 9-10M12 11l9 9"/><circle cx="15" cy="15" r="2"/></svg>',
+  two: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="10" cy="10" r="5"/><circle cx="23" cy="10" r="5"/><path d="M2 26q0-9 8-9t8 9M18 18q11-4 12 8"/></svg>',
+};
+const KD_NAKHI = '<img class="kd-nk" src="assets/persian/characters/nakhi-b-front.webp" width="350" height="412" alt="" aria-hidden="true">';
+let kdAt = 0;      // when this page came up: the second tap of a double tap on the last one is not meant for it
+const kdTap = (b, f) => { b.addEventListener('click', () => { if(performance.now() - kdAt > 260) f(); }); return b; };
+const kdBtn = (words, gold, f) => { const b = el(`<button type="button" class="kd-b${gold ? ' kd-gold' : ''}"></button>`); b.textContent = words; return kdTap(b, f); };
+const kdHelp = () => { const b = nbUI.round('help', 'روش بازی', homoHelp); b.innerHTML = '<b aria-hidden="true">؟</b>'; return b; };
+// the page, its bar (the logo on the first page, the name on the others) and what follows
+function kdPage(kind, back){
+  const pg = el(`<div class="kd-pg"><main class="kd kd--${kind}"></main></div>`), m = pg.firstElementChild;
+  if(back){
+    const bar = el(`<header class="kd-hd">${kind === 'home' ? '<img src="assets/logo.webp" width="640" height="324" alt="نخ بده">' : '<h1>کدوم درسته؟</h1>'}</header>`);
+    bar.prepend(nbUI.round('back', 'برگشت', back)); bar.append(kdHelp()); m.append(bar);
+  }
+  kdAt = performance.now();
+  return [pg, m];
+}
+const kdOrn = t => el(`<div class="kd-orn">${t}</div>`);
+
+const homoRules = () => ['جای خالی جمله رو با املای درست پر کن.',
+  `تک‌نفره: ${faNum(HOMO_ROUND)} جمله و برای هر کدوم ${faNum(HOMO_SECS)} ثانیه. هر جواب درست ۱۰ امتیاز داره، به‌اضافهٔ ثانیه‌های مونده.`,
+  `دوئل: گوشی رو بین دو نفر بذارید. اولین جواب درست ۱ امتیاز می‌گیره؛ جواب اشتباه ۱ امتیاز کم می‌کنه و نوبتت رو می‌سوزونه. امتیاز از صفر کمتر نمی‌شه. اول به ${faNum(HOMO_DUEL_TO)} برسی، بردی!`];
+// the shared window, on the paper of this page and with the whole Nakhi
+function kdWindow(d){ d.classList.add('kd-w'); d.querySelector('.nbq__nk img').src = 'assets/persian/characters/nakhi-b-front.webp'; }
+function homoHelp(){ const go = homoHold(); kdWindow(nbUI.help('کدوم درسته؟', homoRules(), go)); }
+function homoToChoice(){ homoStopTimer(); clearTimeout(hdT); ho = null; hd = null; render(); }
+// back, on the page or the phone: a round that is being played asks first
+function homoAskLeave(){
+  if((ho && ho.done) || (hd && hd.done) || (!ho && !hd)){ homoToChoice(); return; }
+  const go = homoHold();
+  kdWindow(nbUI.open({ title: hd ? 'از این دوئل بیرون می‌ری؟' : 'از این دور بیرون می‌ری؟', done: go,
+    text: hd ? 'با خروج، این دوئل تموم می‌شه و امتیازهاش پاک می‌شن.' : 'با خروج، این دور تموم می‌شه و امتیاز و سکه‌ای ازش ثبت نمی‌شه.',
+    list: [['ادامهٔ بازی', 'gold'], ['خروج', 'out', homoToChoice]] }));
 }
 
-const homoRules = () => ['دو کلمه شبیه هم خونده می‌شن ولی املاشون فرق داره؛ املای درستِ جای خالی رو انتخاب کن.', `تک‌نفره: ${faNum(HOMO_ROUND)} جمله و برای هر کدوم ${faNum(HOMO_SECS)} ثانیه. هر جواب درست ۱۰ امتیاز داره، به‌اضافهٔ ثانیه‌های مونده.`, `دوئل: گوشی وسط، هر کی زودتر درست بزنه ۱ امتیاز می‌گیره و هر جواب اشتباه ۱ امتیاز کم می‌کنه. اول به ${faNum(HOMO_DUEL_TO)} برسی، بردی!`];
-// the seconds of the question stand still while the rules are open
-function homoHelp(){
-  const g = ho, i = g && g.i, used = g && homoTimer && g.t0 ? Date.now() - g.t0 : -1;
-  if(used < 0) return nbUI.help('کدوم درسته؟', homoRules());
-  homoStopTimer(); const bar = document.querySelector('.hm-time i'); if(bar){ bar.style.width = getComputedStyle(bar).width; bar.style.transition = 'none'; }
-  nbUI.help('کدوم درسته؟', homoRules(), () => {
-    if(ho !== g || g.i !== i || g.picked !== -1 || state.screen !== 'homo') return;
-    homoStartTimer(HOMO_SECS * 1000 - used); render();
-  });
+// the sentence; the gap is filled with the right word once it is known
+function kdQuestion(p, ans, show){
+  const card = el('<p class="kd-paper kd-q"></p>'), [before, after] = p[4 + ans].split('___');
+  const gap = el('<span class="kd-gap"></span>');
+  if(show) gap.textContent = p[ans * 2]; else { gap.innerHTML = '&nbsp;'; gap.setAttribute('role', 'img'); gap.setAttribute('aria-label', 'جای خالی'); }
+  card.append(before, gap, after || '');
+  return card;
 }
-// this mode keeps its own orange ribbon and coin pill; only the places of «برگشت» and «؟» are the shared ones
-function wgRibbonText(txt){
-  const t = String(txt).replace(/[<>&"]/g, '');
-  return `<svg class="wg-rib" viewBox="0 0 176 50" width="176" height="50" role="img" aria-label="${t}"><defs><linearGradient id="wgRibG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB040"/><stop offset="1" stop-color="#E5600F"/></linearGradient></defs><path d="M4 16h30v28H4l9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M172 16h-30v28h30l-9-14z" fill="#B8500A" stroke="#4a1a06" stroke-width="3" stroke-linejoin="round"/><path d="M24 38l10 6V38zM152 38l-10 6V38z" fill="#4a1a06"/><rect x="22" y="4" width="132" height="35" rx="7" fill="url(#wgRibG)" stroke="#4a1a06" stroke-width="3"/><rect x="28" y="8" width="120" height="7" rx="3.5" fill="#fff" opacity=".3"/><text x="88" y="31" text-anchor="middle" font-family="Lalezar, Vazirmatn, sans-serif" font-size="21" fill="#fff" stroke="#4a1a06" stroke-width="4" paint-order="stroke" stroke-linejoin="round">${t}</text></svg>`;
+// one spelling; mark: '' not yet, 'ok' or 'bad'
+function kdOption(word, mark, off){
+  const b = el(`<button type="button" class="kd-o${word.length > 4 ? ' is-long' : ''}${mark ? ' is-' + mark : ''}"><b></b>${mark ? `<small>${mark === 'ok' ? '✓ درست' : '✕ نادرست'}</small>` : ''}</button>`);
+  b.querySelector('b').textContent = word; b.disabled = !!off;
+  return b;
 }
-function homoHud(back){
-  const hud = wgHud('کدوم درسته؟', back, homoHelp);
-  hud.querySelector('h1').innerHTML = wgRibbonText('کدوم درسته؟');
-  return hud;
-}
+
 function renderHomo(){
   if(hd) return renderHomoDuel();
   if(!ho) return renderHomoChoose();
-  const wrap = el(`<div class="wg hm hq"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  wrap.appendChild(homoHud(() => { homoStopTimer(); ho = null; render(); }));
-  if(ho.done){ wrap.appendChild(homoResult()); return wrap; }
+  if(ho.done) return homoResult();
+  const [pg, m] = kdPage('solo', homoAskLeave);
+  const { p, ans } = homoQ(), answered = ho.picked !== -1;
+  const top = el('<div class="kd-line"><span></span><span class="kd-sec"><b></b> ثانیه</span><span></span></div>');
+  top.firstChild.textContent = `سؤال ${faNum(ho.i + 1)} از ${faNum(HOMO_ROUND)}`;
+  top.lastChild.textContent = `${faNum(ho.points)} امتیاز`;
+  m.append(top, el('<div class="kd-bar" aria-hidden="true"><i></i></div>'));
 
-  const { p, ans } = homoQ();
-  const answered = ho.picked !== -1;
-  // progress, the time left, the run of right answers
-  const top = el(`<div class="hm-top"><span class="hm-n"></span><span class="hm-time"><i></i></span><span class="wg-streak">${wgIcon('flame')}<span></span></span></div>`);
-  top.querySelector('.hm-n').textContent = `${faNum(ho.i + 1)} از ${faNum(HOMO_ROUND)}`;
-  top.querySelector('.wg-streak span').textContent = faNum(ho.run);
-  wrap.appendChild(top);
-
-  const stage = el(`<div class="hm-stage"></div>`);
-  // the sentence, with the gap filled once answered
-  const card = el(`<div class="hm-sent"><span class="hm-lbl">جای خالی رو پر کن</span><p></p></div>`);
-  const [before, after] = p[4 + ans].split('___');
-  const pp = card.querySelector('p');
-  pp.append(before);
-  const gap = el(`<span class="hm-gap${answered ? ' is-fill' : ''}"></span>`);
-  if(answered) gap.textContent = p[ans * 2];
-  pp.append(gap, after || '');
-  stage.appendChild(card);
-
-  const say = el(`<div class="hm-say"><img src="assets/${answered && ho.picked === ans ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true" decoding="async"><div class="wg-bub hm-bub" role="status" aria-live="polite"></div></div>`);
-  say.querySelector('.hm-bub').textContent = homoSay();
-  stage.appendChild(say);
-
-  // the two spellings, in a random order
-  const opts = el(`<div class="hm-opts"></div>`);
-  const order = ho.flip ? [1, 0] : [0, 1];
-  order.forEach(k => {
-    const b = el(`<button type="button" class="hm-opt"><b></b><small></small></button>`);
-    b.querySelector('b').textContent = p[k * 2];
-    if(p[k * 2].length > 4) b.classList.add('is-long');
-    if(answered){
-      b.disabled = true;
-      b.querySelector('small').textContent = p[k * 2 + 1];
-      if(k === ans) b.classList.add('is-ok');
-      else if(k === ho.picked) b.classList.add('is-bad');
-    }
-    b.addEventListener('click', () => homoPick(k));
-    opts.appendChild(b);
-  });
-  stage.appendChild(opts);
-
-  if(answered){
-    const mean = el(`<div class="hm-mean"></div>`);
-    mean.innerHTML = '<b></b> <span></span>';
-    mean.querySelector('b').textContent = `«${p[0]}»`;
-    mean.querySelector('span').textContent = p.typo ? `درسته؛ «${p[2]}» غلط املاییه.` : `یعنی ${p[1]}؛ «${p[2]}» یعنی ${p[3]}.`;
-    stage.appendChild(mean);
-  }
-  wrap.appendChild(stage);
-
-  const foot = el(`<div class="hm-foot"></div>`);
-  if(answered){
-    const next = el(`<button type="button" class="wg-btn wg-btn--next"><b>${ho.i + 1 >= HOMO_ROUND ? 'نتیجه' : 'بعدی'}</b></button>`);
-    next.addEventListener('click', homoNext);
-    foot.appendChild(next);
-  }
-  wrap.appendChild(foot);
-
+  const body = el('<div class="kd-solo"></div>');
+  body.append(kdOrn('جای خالی رو پر کن'), kdQuestion(p, ans, answered));
   if(!answered){
-    // the bar empties over the seconds left; a redraw keeps the time already used
-    const used = ho.t0 ? (Date.now() - ho.t0) / 1000 : 0;
-    if(!ho.t0 || !homoTimer) homoStartTimer();
-    const bar = top.querySelector('.hm-time i');
-    const left = Math.max(0, HOMO_SECS - (ho.t0 && homoTimer ? used : 0));
-    bar.style.width = (left / HOMO_SECS * 100) + '%';
-    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${left}s linear`; bar.style.width = '0%'; }));
-  } else {
-    ho.t0 = 0;
-    top.querySelector('.hm-time i').style.width = '0%';
+    const say = el(`<div class="kd-say">${KD_NAKHI}<span></span></div>`);
+    say.lastChild.textContent = ho.run >= 3 ? `${faNum(ho.run)} تا پشت‌هم! ادامه بده…` : 'کدوم کلمه اینجا می‌شینه؟';
+    body.append(say);
   }
-  return wrap;
+  // the two spellings, in a random order
+  const opts = el('<div class="kd-opts"></div>');
+  (ho.flip ? [1, 0] : [0, 1]).forEach(k => opts.append(kdTap(kdOption(p[k * 2], answered ? (k === ans ? 'ok' : 'bad') : '', answered), () => homoPick(k))));
+  body.append(opts);
+  if(answered){
+    const w = 1 - ans, note = el('<div class="kd-note" role="status"><b></b></div>');
+    note.firstChild.textContent = ho.picked === ans ? 'آفرین!' : ho.picked === -2 ? 'وقت تموم شد!' : 'این یکی نشد!';
+    (p.typo ? [`«${p[0]}» درسته. «${p[2]}» غلط املاییه.`] : [`${p[ans * 2]} یعنی ${p[ans * 2 + 1]}`, `${p[w * 2]} یعنی ${p[w * 2 + 1]}`]).forEach(t => { const d = el('<div></div>'); d.textContent = t; note.append(d); });
+    body.append(note);
+  }
+  m.append(body);
+  if(answered) m.append(kdBtn(ho.i + 1 >= HOMO_ROUND ? 'نتیجه' : 'بعدی', true, homoNext));
+  else if(ho.hold == null && !homoTimer) homoStartTimer(homoLeft());
+  homoShowTime(m, answered ? (ho.picked === -2 ? 0 : ho.leftAt || 0) : homoLeft());
+  return pg;
 }
 
+function kdResult(title, big, lines, again){
+  const [pg, m] = kdPage('result', homoAskLeave);
+  const card = el(`<div class="kd-paper kd-res">${KD_NAKHI}<h2></h2><strong></strong></div>`);
+  card.querySelector('h2').textContent = title; card.querySelector('strong').textContent = big;
+  lines.forEach(t => { const d = el('<div></div>'); d.textContent = t; card.append(d); });
+  m.append(card, kdBtn('یک دور دیگه', true, again), kdBtn('انتخاب بازی', false, homoToChoice));
+  return pg;
+}
+function kdCheer(){ setTimeout(() => { const w = document.querySelector('.kd--result'); if(w) wgConfetti(w); }, 60); }
 function homoResult(){
   const st = homoStats();
-  const box = el(`<div class="hm-res">
-    <img class="hm-res__nk" src="assets/${ho.right >= 7 ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true" decoding="async">
-    <div class="hm-res__card">
-      <div class="wg-res__t"></div>
-      <div class="hm-res__big"></div>
-      <div class="wg-res__sub"><span class="wg-res__coin">${wgIcon('coin')}<b></b></span><span class="wg-res__st">${wgIcon('flame')}<span></span></span></div>
-      <div class="hm-res__best"></div>
-    </div>
-    <div class="wg-res__btns"></div>
-  </div>`);
-  box.querySelector('.wg-res__t').textContent = ho.right >= 9 ? 'استاد املا!' : ho.right >= 7 ? 'آفرین، خیلی خوب بود!' : ho.right >= 4 ? 'بد نبود!' : 'دفعه‌ی بعد بهتر می‌شه!';
-  box.querySelector('.hm-res__big').textContent = `${faNum(ho.right)} از ${faNum(HOMO_ROUND)} درست`;
-  box.querySelector('.wg-res__coin b').textContent = `+${faNum(ho.coins)} سکه`;
-  box.querySelector('.wg-res__st span').textContent = `${faNum(ho.bestRun)} پشت‌هم`;
-  box.querySelector('.hm-res__best').textContent = ho.newBest ? `رکورد تازه: ${faNum(ho.points)} امتیاز!` : `امتیاز ${faNum(ho.points)} · رکورد ${faNum(st.best)}`;
-  const again = el(`<button type="button" class="wg-btn wg-btn--next"><b>یه دور دیگه</b></button>`);
-  again.addEventListener('click', () => { homoNewRound(); render(); });
-  const home = el(`<button type="button" class="wg-btn wg-btn--share" aria-label="برگشت">${wgIcon('back')}</button>`);
-  home.addEventListener('click', () => { ho = null; render(); });
-  box.querySelector('.wg-res__btns').append(again, home);
-  if(ho.celebrate){
-    ho.celebrate = false;
-    if(ho.right >= 7) setTimeout(() => { const w = document.querySelector('.wg'); if(w) wgConfetti(w); }, 60);
-  }
-  return box;
+  const pg = kdResult(ho.right >= 9 ? 'استاد املا!' : 'پایان دور', `${faNum(ho.right)} از ${faNum(HOMO_ROUND)}`, [
+    `${faNum(ho.points)} امتیاز · ${faNum(ho.bestRun)} پاسخ درست پیاپی`,
+    ho.newBest ? 'رکورد تازه زدی!' : `رکورد: ${faNum(st.best)} امتیاز`,
+    `${faNum(ho.coins)} سکه گرفتی · موجودی: ${faNum(loadProfile().coins)}`,
+  ], () => { homoNewRound(); render(); });
+  if(ho.celebrate){ ho.celebrate = false; if(ho.right >= 7) kdCheer(); }
+  return pg;
 }
 
 function openHomo(){
@@ -229,19 +225,12 @@ function openHomo(){
 
 // ---- first: alone, or a duel on one phone ----
 function renderHomoChoose(){
-  const wrap = el(`<div class="wg hm hq"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  wrap.appendChild(homoHud(goBack));
-  const st = homoStats();
-  const box = el(`<div class="hm-choose">
-    <div class="hm-say"><img src="assets/mascot.webp" alt="" aria-hidden="true" decoding="async"><div class="wg-bub">حیاط یا حیات؟ صد یا سد؟ چطوری بازی کنیم؟</div></div>
-    <button type="button" class="hm-pick hm-pick--solo"><b>تک‌نفره</b><small></small></button>
-    <button type="button" class="hm-pick hm-pick--duel"><b>دوئل دونفره</b><small>گوشی رو بذارید وسط؛ هر کی زودتر املای درست رو بزنه امتیاز می‌گیره. اول به ${faNum(HOMO_DUEL_TO)} برسی، بردی!</small></button>
-  </div>`);
-  box.querySelector('.hm-pick--solo small').textContent = `${faNum(HOMO_ROUND)} جمله، ${faNum(HOMO_SECS)} ثانیه برای هر کدوم.${st.best ? ` رکوردت ${faNum(st.best)} امتیازه.` : ''}`;
-  box.querySelector('.hm-pick--solo').addEventListener('click', () => { homoNewRound(); render(); });
-  box.querySelector('.hm-pick--duel').addEventListener('click', () => { homoNewDuel(); render(); });
-  wrap.appendChild(box);
-  return wrap;
+  const [pg, m] = kdPage('home', goBack), best = homoStats().best;
+  m.append(el(`<div class="kd-hero"><img class="kd-scene" src="assets/persian/homo/cover.webp" width="1320" height="880" alt="نخی و میرعماد در کارگاه خوشنویسی"><div class="kd-rug"></div><div class="kd-cap"><h1>کدوم درسته؟</h1>با نخی و میرعماد، املای درست رو پیدا کن.</div></div>`), kdOrn('شیوهٔ بازی رو انتخاب کن'));
+  const pick = (c, icon, name, text, f) => { const b = el(`<button type="button" class="kd-pick kd-pick--${c}">${icon}<span><b></b><small></small></span></button>`); b.querySelector('b').textContent = name; b.querySelector('small').textContent = text; m.append(kdTap(b, f)); };
+  pick('solo', KD_ICON.pen, 'تک‌نفره', `${faNum(HOMO_ROUND)} جمله، هر کدوم ${faNum(HOMO_SECS)} ثانیه${best ? ` · رکورد ${faNum(best)}` : ''}`, () => { homoNewRound(); render(); });
+  pick('duel', KD_ICON.two, 'دوئل دونفره', `روی همین گوشی، تا ${faNum(HOMO_DUEL_TO)} امتیاز`, () => { homoNewDuel(); render(); });
+  return pg;
 }
 
 // ---- the duel: the phone lies between two players, the top half turned to face the one across ----
@@ -252,7 +241,8 @@ function homoNewDuel(){
   hd = { qs: homoNextQs(40), i: 0, sc: [0, 0], lock: [false, false], res: null, done: false, flip: Math.random() < .5 };
 }
 function hdQ(){ const [p, ans] = HOMO_QS[hd.qs[hd.i % hd.qs.length]]; return { p, ans: ans, pair: HOMO_ITEMS[p] }; }
-// player 0 is at the bottom, player 1 at the top
+function homoDuelWait(ms){ clearTimeout(hdT); hd.wait = null; hd.due = Date.now() + ms; hdT = setTimeout(homoDuelNext, ms); }
+// player 0 (turquoise) is at the bottom, player 1 (orange) at the top
 function homoDuelTap(who, k){
   if(!hd || hd.res || hd.done || hd.lock[who]) return;
   const { ans } = hdQ();
@@ -260,16 +250,17 @@ function homoDuelTap(who, k){
     hd.sc[who]++; hd.res = { who, k };
     sfxWin();
     render();
-    hdT = setTimeout(homoDuelNext, 1500);
+    homoDuelWait(1500);
   } else {
     hd.sc[who] = Math.max(0, hd.sc[who] - 1); hd.lock[who] = k + 1;
     sfxWrong();
-    if(hd.lock[0] && hd.lock[1]){ hd.res = { who: -1 }; render(); hdT = setTimeout(homoDuelNext, 1900); }
+    if(hd.lock[0] && hd.lock[1]){ hd.res = { who: -1 }; render(); homoDuelWait(1900); }
     else render();
   }
 }
 function homoDuelNext(){
-  if(!hd || state.screen !== 'homo') return;
+  if(!hd || hd.done || state.screen !== 'homo') return;
+  hd.due = 0; hd.wait = null;
   if(hd.sc[0] >= HOMO_DUEL_TO || hd.sc[1] >= HOMO_DUEL_TO){
     hd.done = true; hd.celebrate = true;
   } else {
@@ -279,61 +270,29 @@ function homoDuelNext(){
 }
 function homoDuelHalf(who){
   const { ans, pair } = hdQ();
-  const me = who === 0 ? 'آبی' : 'نارنجی';
-  const half = el(`<div class="hd-half hd-half--${who ? 'top' : 'bot'}"><div class="hd-score"><b></b><span class="hd-dots" aria-hidden="true"></span></div></div>`);
-  half.querySelector('.hd-score b').textContent = `${me} · ${faNum(hd.sc[who])}`;
-  for(let i = 0; i < HOMO_DUEL_TO; i++) half.querySelector('.hd-dots').appendChild(el(`<i class="${i < hd.sc[who] ? 'is-on' : ''}"></i>`));
-  if(hd.done){
-    const won = hd.sc[who] >= HOMO_DUEL_TO;
-    const end = el(`<div class="hd-end ${won ? 'is-won' : ''}"><img src="assets/${won ? 'mascot-laugh' : 'mascot'}.webp" alt="" aria-hidden="true"><b></b></div>`);
-    end.querySelector('b').textContent = won ? 'بردی!' : 'باختی! دفعه‌ی بعد…';
-    end.appendChild(el(`<small>${faNum(hd.sc[who])} — ${faNum(hd.sc[1 - who])}</small>`));
-    half.querySelector('.hd-score').remove();
-    half.appendChild(end);
-    return half;
-  }
-  const card = el(`<div class="hm-sent hd-sent"><p></p></div>`);
-  const [before, after] = pair[4 + ans].split('___');
-  const pp = card.querySelector('p');
-  const gap = el(`<span class="hm-gap${hd.res && hd.res.who >= 0 ? ' is-fill' : ''}"></span>`);
-  if(hd.res) gap.textContent = pair[ans * 2];
-  pp.append(before, gap, after || '');
-  half.appendChild(card);
-  const msg = el(`<div class="hd-msg"></div>`);
-  if(hd.res){
-    if(hd.res.who === who){ msg.textContent = 'امتیاز مال تو!'; msg.classList.add('is-ok'); }
-    else if(hd.res.who >= 0){ msg.textContent = 'حریفت زودتر زد!'; }
-    else { msg.textContent = `هیچ‌کدوم! درستش «${pair[ans * 2]}» بود.`; }
-  } else if(hd.lock[who]){ msg.textContent = 'اشتباه بود! −۱ — صبر کن تا سؤال بعد.'; msg.classList.add('is-bad'); }
-  half.appendChild(msg);
-  const opts = el(`<div class="hm-opts hd-opts"></div>`);
+  const half = el(`<section class="kd-half kd-half--${who ? 'top' : 'bot'}"><div class="kd-line kd-sc"><b>${who ? 'نارنجی' : 'فیروزه‌ای'}</b><span role="status"></span></div></section>`);
+  half.querySelector('span').textContent = hd.lock[who] && !hd.res ? 'نوبت حریف' : `${faNum(hd.sc[who])} از ${faNum(HOMO_DUEL_TO)}`;
+  const opts = el('<div class="kd-opts"></div>');
   (hd.flip ? [1, 0] : [0, 1]).forEach(k => {
-    const b = el(`<button type="button" class="hm-opt"><b></b></button>`);
-    b.querySelector('b').textContent = pair[k * 2];
-    if(pair[k * 2].length > 4) b.classList.add('is-long');
-    if(hd.res && k === ans) b.classList.add('is-ok');
-    else if(hd.lock[who] === k + 1) b.classList.add('is-bad');
-    if(hd.res || hd.lock[who]) b.disabled = true;
-    // pointerdown: both players can tap at the same moment
+    const mark = hd.res ? (k === ans ? 'ok' : 'bad') : hd.lock[who] === k + 1 ? 'bad' : '';
+    const b = kdOption(pair[k * 2], mark, hd.res || hd.lock[who]);
+    // pointerdown: both players can tap at the same moment; a click without a finger is the keyboard's
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); homoDuelTap(who, k); });
-    opts.appendChild(b);
+    b.addEventListener('click', (e) => { if(!e.detail) homoDuelTap(who, k); });
+    opts.append(b);
   });
-  half.appendChild(opts);
+  half.append(kdQuestion(pair, ans, !!hd.res), opts);
   return half;
 }
 function renderHomoDuel(){
-  const wrap = el(`<div class="wg hd hq${hd.done ? ' is-done' : ''}"><div class="wg-bg" aria-hidden="true"></div></div>`);
-  wrap.appendChild(homoDuelHalf(1));
-  const mid = el(`<div class="hd-mid"><span class="hd-to"></span><img src="assets/mascot.webp" alt="" aria-hidden="true"></div>`);
-  mid.querySelector('.hd-to').textContent = hd.done ? 'تموم شد!' : `تا ${faNum(HOMO_DUEL_TO)}`;
-  mid.prepend(nbUI.round('back', 'برگشت', () => { clearTimeout(hdT); hd = null; render(); })); mid.append(nbUI.round('help', 'روش بازی', homoHelp));
-  wrap.appendChild(mid);
-  wrap.appendChild(homoDuelHalf(0));
   if(hd.done){
-    const again = el(`<div class="hd-again"><button type="button" class="wg-btn wg-btn--next"><b>دوباره</b></button></div>`);
-    again.querySelector('button').addEventListener('click', () => { homoNewDuel(); render(); });
-    wrap.appendChild(again);
-    if(hd.celebrate){ hd.celebrate = false; setTimeout(() => { const w = document.querySelector('.wg'); if(w) wgConfetti(w); }, 60); }
+    const pg = kdResult(`${hd.sc[0] > hd.sc[1] ? 'فیروزه‌ای' : 'نارنجی'} برنده شد!`, `${faNum(Math.max(...hd.sc))} به ${faNum(Math.min(...hd.sc))}`, [], () => { homoNewDuel(); render(); });
+    if(hd.celebrate){ hd.celebrate = false; kdCheer(); }
+    return pg;
   }
-  return wrap;
+  const [pg, m] = kdPage('duel');
+  const mid = el(`<div class="kd-mid"><span>دوئل</span>${KD_NAKHI}<span>تا ${faNum(HOMO_DUEL_TO)}</span></div>`);
+  mid.prepend(nbUI.round('back', 'برگشت', homoAskLeave)); mid.append(kdHelp());
+  m.append(homoDuelHalf(1), mid, homoDuelHalf(0));
+  return pg;
 }
