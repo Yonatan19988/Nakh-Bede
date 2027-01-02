@@ -458,7 +458,7 @@ function onlineLeaveRoom(){
 }
 
 let state = {
-  screen: 'splash', // splash | welcome | home | setup | board | settings
+  screen: 'home', // home | setup | board | settings | … ; 'welcome': an invitation link waits for the connection
   hasActiveGame: false,
   gameId: '', turnNo: 1, turnPhase: 'play', due: [],      // the local game's saved turn, see saveLocalGame
   showAbout: false,
@@ -518,15 +518,16 @@ function musicSync(){
     }
     // menus: normal level; during a round: quiet so the timer and cards stay clear
     bgm.a.volume = (state.screen === 'board' || state.screen === 'online-board') ? 0.09 : 0.22;
-    // no music on the splash and the welcome screen: it starts once the player is in the game
-    const inIntro = state.screen === 'splash' || state.screen === 'welcome' || state.screen === 'onboard';
+    // no music on the loading poster and the sign-in page: it starts once the player is in the game
+    const inIntro = state.screen === 'welcome' || state.screen === 'onboard';
     if(prefs.music && bgm.started && !document.hidden && !bgm.ducked && !inIntro){ const p = bgm.a.play(); if(p && p.catch) p.catch(() => {}); }
     else bgm.a.pause();
   }catch(e){}
 }
 // load the track at launch so the first tap can start it at once
 try{ bgm.a = new Audio('assets/music/fun.mp3'); bgm.a.loop = true; bgm.a.preload = 'auto'; bgm.a.load(); }catch(e){}
-['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(!bgm.started){ bgm.started = true; musicSync(); } }, { passive: true }));
+// (a browser may refuse the start at the finger's touch and allow it only when the finger lifts: then that one starts it)
+['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(!bgm.started || (bgm.a && bgm.a.paused)){ bgm.started = true; musicSync(); } }, { passive: true }));
 document.addEventListener('visibilitychange', musicSync);
 
 // ---------------- SOUND EFFECTS (Web Audio, no external files) ----------------
@@ -634,11 +635,6 @@ function el(html){
 }
 
 function render(){
-  if(state.screen === 'splash'){ state.screen = 'welcome'; welcomeIntro = true; }
-  try {
-    if(state.screen === 'home') sessionStorage.setItem('nbIntro', 'home');
-    else if(state.screen === 'welcome' && sessionStorage.getItem('nbIntro') !== 'home') sessionStorage.setItem('nbIntro', 'welcome');
-  } catch(e){}
   // an invite link to a «نخ‌چین» room opens that mode once the player reaches home
   if(state.screen === 'home' && state.ncPending) state.screen = 'nakhchin';
   if(state.screen === 'home' && state.wrPending){ state.screen = 'daily'; dl.choose = true; }
@@ -653,8 +649,8 @@ function render(){
   const ae = document.activeElement;
   const keepKey = ae && ae.dataset && ae.dataset.keep ? ae.dataset.keep : null;
   const keepSel = keepKey ? [ae.selectionStart, ae.selectionEnd] : null;
-  document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
-  document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard' || state.screen === 'splash');
+  document.body.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard');
+  document.documentElement.classList.toggle('home-mode', state.screen === 'home' || state.screen === 'welcome' || state.screen === 'onboard');
   if(state.screen !== 'home' && state.screen !== 'settings' && state.screen !== 'profile' && state.screen !== 'setup') document.body.classList.remove('hm-bg-on', 'st2b-bg');
   document.body.classList.toggle('stpb-mode', state.screen === 'setup');
   document.body.classList.toggle('su-mode', suOn());
@@ -1334,311 +1330,13 @@ function stepHomeMap(dir){
   sfxTap(); render();
 }
 
-// ---------------- OPENING MOTION (4 s, silent; approved prototype CL-0078) ----------------
-// Knitted curtains open on the garden; Nakhi B walks to his place on one foot line with a contact shadow; one striped yarn strand
-// from his loose end winds once round him and settles into the loading ring's own groove. The logo is the unchanged original.
-// The motion starts only once the garden and the four curtain pictures are decoded: while they come, the loading screen shows its
-// logo and a small «در حال آماده‌سازی بازی…» line, for at most 6 s; then, or if a picture is broken, the plain loading screen.
-// The 9 s connection limit counts from the page's start and never waits for any of this.
-const INTRO_MS = 4000, INTRO_ARM_MS = 500, INTRO_SHIELD_MS = 350, INTRO_WAIT_MAX = 6000, LOAD_FAIL_MS = 9000;
+// ---------------- OPENING: the poster in index.html stays up while the game really loads, then home ----------------
+// Everyone goes straight to home; signing in is offered in the profile. Only an invitation link waits for the connection
+// (still under the poster), and if that does not come up the two real ways on are shown.
+const LOAD_FAIL_MS = 9000, BOOT_PICS_MS = 1200;
 const CONN_T0 = Date.now();   // the connection attempt starts with the page (firebase.js loads right after this script)
-const INTRO_GARDEN = 'assets/persian/backgrounds/home/base-v2-c.webp';
-const INTRO_IMG = { lc: 'assets/persian/intro/curtain-left-closed.webp', rc: 'assets/persian/intro/curtain-right-closed.webp',
-  lo: 'assets/persian/intro/curtain-left-open.webp', ro: 'assets/persian/intro/curtain-right-open.webp' };
-// measured on the pictures (closed 753×2089, open 724×2172): where the cloth starts and ends, the narrowest reach of a closed half
-// from its outer edge, and the curled header rows lifted above the screen. The pictures are never stretched.
-const INTRO_C = { w: 753, h: 2089, lIn: 28, rIn: 725, waist: 453, cut: .07 };
-const INTRO_O = { w: 724, h: 2172, lIn: 16, rIn: 708 };
-const introStat = { assets: 'idle' };   // what the opening did, for the tests: pictures, wait, motion start, how it ended
-let introImgs = null, introAssets = null, introAbort = null;   // the decoded pictures stay in memory for the session
-const introSrc = {};   // picture path -> the decoded copy's address
-const introUrl = (src) => introSrc[src] || src;
-function introReduced(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
-// started with the page, beside the connection attempt; never for reduced motion (nothing decorative is downloaded then)
-function introPreload(){
-  if(introAssets || introReduced()) return;
-  introStat.assets = 'loading'; introStat.assetsT0 = Math.round(performance.now());
-  // fetched, not loaded with <img>: a slow or stuck picture then never holds back the page's load event,
-  // so the service worker still registers on time. The motion draws these same decoded copies, never a half-loaded file.
-  introAbort = window.AbortController ? new AbortController() : null;
-  introAssets = introWorkerFree().then(() => Promise.all([INTRO_GARDEN, INTRO_IMG.lc, INTRO_IMG.rc, INTRO_IMG.lo, INTRO_IMG.ro].map(src =>
-    fetch(src, introAbort ? { signal: introAbort.signal } : {}).then(r => { if(!r.ok) throw new Error('http ' + r.status); return r.blob(); })
-      .then(bl => { const i = new Image(); i.decoding = 'async'; i.src = URL.createObjectURL(bl); introSrc[src] = i.src; return i.decode().then(() => i); })
-  ))).then(list => { introImgs = list; }).then(
-    () => { introStat.assets = 'ready'; introStat.assetsAt = Math.round(performance.now()); },
-    (e) => { introStat.assets = 'failed'; introStat.assetsAt = Math.round(performance.now()); introStat.assetsErr = String(e && e.name || e); });
-}
-// The first open after an update is still served by the older service worker, and a new one takes over only once the
-// old one has no request left open. So the pictures are not asked of an older worker: they wait (within the same 6 s)
-// for the new one to take over. With no worker, or the current one, they start at once.
-function introWorkerFree(){
-  const sw = navigator.serviceWorker, c = sw && sw.controller;
-  if(!c || !window.MessageChannel) return Promise.resolve();
-  return new Promise((ok, no) => {
-    const sig = introAbort && introAbort.signal;
-    let done = false;
-    const go = () => { if(done) return; done = true; sw.removeEventListener('controllerchange', go); ok(); };
-    if(sig) sig.addEventListener('abort', () => { if(done) return; done = true; sw.removeEventListener('controllerchange', go); introStat.oldWorker = true; no(new DOMException('', 'AbortError')); });
-    const ch = new MessageChannel(); const t = setTimeout(go, 400);   // an older worker that does not answer: go ahead
-    ch.port1.onmessage = (e) => {
-      clearTimeout(t);
-      if(e.data === window.NB_VERSION) return go();
-      introStat.oldWorker = true; sw.addEventListener('controllerchange', go);
-    };
-    try { c.postMessage('version', [ch.port2]); } catch(e){ go(); }
-  });
-}
-// after an overlay goes, a short invisible shield takes the rest of a burst of taps, so none lands on what comes next
-function introShield(){
-  const s = document.createElement('div'); s.className = 'io-shield'; s.setAttribute('aria-hidden', 'true');
-  const eat = (e) => { e.preventDefault(); e.stopPropagation(); introStat.shielded = (introStat.shielded || 0) + 1; };
-  ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend'].forEach(t => s.addEventListener(t, eat, true));
-  document.body.appendChild(s); setTimeout(() => s.remove(), INTRO_SHIELD_MS);
-}
-// a tap (not a drag) anywhere, the button, or Esc skips — but only after the first half second
-function introSkipInput(box, skipBtn, t0, skip){
-  const armed = () => performance.now() - t0 >= INTRO_ARM_MS;
-  let down = null;
-  box.addEventListener('pointerdown', (e) => { if(e.target === skipBtn) return; down = armed() ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
-  box.addEventListener('pointerup', (e) => {
-    if(e.target === skipBtn || !down) return;
-    const ok = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14 && performance.now() - down.t < 700; down = null;
-    if(ok) skip();
-  }, true);
-  box.addEventListener('pointercancel', () => { down = null; }, true);
-  box.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if(e.target === skipBtn && armed()) skip(); }, true);
-  const onKey = (e) => { if(e.key === 'Escape' && armed()){ e.preventDefault(); skip(); } };
-  document.addEventListener('keydown', onKey, true);
-  const arm = setTimeout(() => skipBtn.classList.add('is-on'), INTRO_ARM_MS);
-  return () => { clearTimeout(arm); document.removeEventListener('keydown', onKey, true); };
-}
-// how long the count waits when the welcome screen opens with the motion
-function introCountDelay(){ return introReduced() ? 220 : introStat.assets === 'ready' ? INTRO_MS : 864e5; }   // still waiting: set when the wait ends
-
-// until the motion starts the logo is not shown: a tiny blurred copy of the closed curtains (inlined in the CSS) stands in from the first frame
-let introPreEl = null, introPreWrap = null;
-function introPre(wrap){
-  introPreWrap = wrap; wrap.classList.add('wl--pre'); introStat.preAt = Math.round(performance.now());
-  const W = innerWidth, H = innerHeight, C = INTRO_C;
-  const sc = Math.max(H / (C.h * (1 - C.cut)), (W / 2 + 4) / (C.waist - C.lIn)), cw = C.w * sc, ch = C.h * sc;
-  const el = document.createElement('div'); el.className = 'io-pre'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<i class="l" style="left:${-C.lIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px"></i><i class="r" style="left:${W - C.rIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px"></i>`;
-  document.body.appendChild(el); introPreEl = el;
-}
-// how: 'motion' (the full motion is now on top: drop the stand-ins once it covers them), 'fade' (plain loading screen: they fade out, the logo fades in), 'now'
-function introPreOff(how){
-  const w = introPreWrap, el = introPreEl; introPreWrap = introPreEl = null;
-  if(!w && !el) return;
-  introStat.preOff = how;
-  if(how === 'motion'){ setTimeout(() => { w && w.classList.remove('wl--pre'); el && el.remove(); }, 260); return; }
-  if(w){ w.classList.remove('wl--pre'); const l = w.querySelector('.wl__logo img'); if(l && how === 'fade') l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); }
-  if(el){ if(how === 'fade'){ el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), 240); } else el.remove(); }
-}
-function introPlay(wrap, onEnd, manual){
-  if(introReduced() || introStat.assets === 'ready'){ const m = introMotion(wrap, onEnd, manual); introPreOff('motion'); return m; }
-  introPreload();
-  const q = (s) => wrap.querySelector(s);
-  const logo = q('.wl__logo img');
-  const hide = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip, .ld__nk, .ld__em'), q('.ld__ring')].filter(Boolean);
-  hide.forEach(e => e.style.opacity = '0');
-  wrap.classList.add('wl--intro2');
-  const t0 = performance.now(); introStat.waitAt = Math.round(t0);
-  const box = document.createElement('div');
-  box.className = 'io io--wait';
-  box.innerHTML = `<p class="io-wait" role="status"></p><button type="button" class="io-skip">رد کردن</button>`;
-  document.body.appendChild(box);
-  const msg = box.querySelector('.io-wait'), skipBtn = box.querySelector('.io-skip');
-  if(logo){ const r = logo.getBoundingClientRect(); msg.style.top = `${Math.round(r.bottom + 10)}px`; }
-  skipBtn.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: INTRO_ARM_MS + 200, fill: 'both' });
-  // the line comes after 0.7 s, so a short wait does not flash it; it is set once, so a screen reader reads it once
-  const msgT = setTimeout(() => { msg.textContent = 'در حال آماده‌سازی بازی…'; msg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'both' }); }, 700);
-  const capT = setTimeout(() => leave('cap'), INTRO_WAIT_MAX);
-  let over = false;
-  const run = { waiting: true, anims: [], sync(){}, stop(){ end(false); } };
-  const end = (restore, later) => {
-    if(over) return; over = true;
-    clearTimeout(msgT); clearTimeout(capT); unbind();
-    introPreOff(restore ? 'fade' : introStat.assets === 'ready' ? 'motion' : 'now');
-    // not shown after all: stop the downloads, so they neither use the connection nor keep an older service worker busy (and a new one waiting)
-    if(introStat.assets !== 'ready' && introAbort) introAbort.abort();
-    // after a tap the layer stays a moment longer, invisible but still hit by taps (opacity, not visibility), so the tap's
-    // own click lands on it; then the shield takes any further taps
-    if(later){ box.style.opacity = '0'; setTimeout(() => { box.remove(); introShield(); }, 220); } else box.remove();
-    // the motion is coming: what was hidden stays hidden until its layer fully covers the screen (no ghost through the fade)
-    const show = () => hide.forEach(e => { if(!restore && e.dataset.pm) return;   // M2: the motion keeps the emblem hidden until it ends
-      e.style.opacity = ''; if(restore) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); });
-    if(!restore && introStat.assets === 'ready') setTimeout(show, 260); else show();
-  };
-  // no motion after all: the plain loading screen, and the count starts now
-  const leave = (how) => {
-    if(over) return;
-    introStat.end = 'wait-' + how; introStat.endAt = Math.round(performance.now());
-    end(true, how === 'skip');
-    loadT0 = Date.now(); loadTipAt = loadT0 + 600;
-    onEnd && onEnd();
-  };
-  const unbind = introSkipInput(box, skipBtn, t0, () => leave('skip'));
-  introAssets.then(() => {
-    if(over) return;
-    if(introStat.assets !== 'ready'){ leave('asset-error'); return; }
-    end(false);
-    if(!wrap.isConnected) return;
-    loadT0 = Date.now() + INTRO_MS; loadTipAt = loadT0 + 600;
-    const m = introMotion(wrap, onEnd, manual, true);
-    Object.assign(run, { waiting: false, anims: m.anims, sync: m.sync, finish: m.finish, stop: m.stop });
-  });
-  return run;
-}
-
-function introMotion(wrap, onEnd, manual, fadeIn){
-  const q = (s) => wrap.querySelector(s);
-  const logo = q('.wl__logo img'), nk = q('.ld__nk img'), ring = q('.ld__ring'), em = q('.ld__em');
-  // M2: Nakhi turns into the emblem at the end; only when the emblem really loaded (else the motion ends on Nakhi, as in v198)
-  const m2 = !!(em && em.isConnected && em.complete && em.naturalWidth);
-  const fades = [...wrap.querySelectorAll('.ld__ring svg, .ld__orbit, .ld__pct, .ld__msg, .ld-tip')];
-  const anims = [], timers = [];
-  const A = (el, kf, o) => { if(!el) return null; const a = el.animate(kf, Object.assign({ fill: 'both', easing: 'ease-out' }, o)); anims.push(a); return a; };
-  wrap.classList.add('wl--intro2');
-  const t0 = performance.now(); introStat.motionAt = Math.round(t0);
-  if(introReduced() || !logo || !nk || !ring){
-    // no motion: the ring and the words fade in, nothing decorative is shown
-    fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 }));
-    timers.push(setTimeout(() => { introStat.end = 'reduced'; onEnd && onEnd(); }, 220));
-    return { anims, sync(){}, stop(){ timers.forEach(clearTimeout); } };
-  }
-  const W = innerWidth, H = innerHeight;
-  const R = (e) => e.getBoundingClientRect();
-  // L3: the wordmark keeps its size and sits as low as it can, just above the ring (not over the curtains' top band)
-  const sTop = parseFloat(getComputedStyle(wrap).paddingTop) - 20;
-  const LP = (l, gr) => wrap.classList.contains('wl--l3') ? { left: l.left, width: l.width, height: l.height, top: Math.max(sTop + 8, gr.top - l.height - 10) } : l;
-  const N = R(nk), G = R(ring), L = LP(R(logo), G), EM = em ? R(em) : null;
-  const cx = G.left + G.width / 2, cy = G.top + G.height / 2, sw = G.width / 220, r = 92 * sw;
-  const place = (b) => `left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;
-  // closed: tall enough to cover the screen and to meet in the middle with room to spare; open: as tall as the screen, outer edge on the screen edge
-  const C = INTRO_C, O = INTRO_O;
-  const sc = Math.max(H / (C.h * (1 - C.cut)), (W / 2 + 4) / (C.waist - C.lIn)), so = H / O.h;
-  const cw = C.w * sc, ch = C.h * sc, ow = O.w * so, oh = O.h * so;
-  const box = document.createElement('div');
-  box.className = 'io';
-  box.innerHTML = `<div class="io-bg" style="background-image:url('${introUrl(INTRO_GARDEN)}')"></div>
-    <img class="io-open" src="${introUrl(INTRO_IMG.lo)}" alt="" style="left:${-O.lIn * so}px;top:0;width:${ow}px;height:${oh}px">
-    <img class="io-open" src="${introUrl(INTRO_IMG.ro)}" alt="" style="left:${W - O.rIn * so}px;top:0;width:${ow}px;height:${oh}px">
-    <svg class="io-yarn" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>
-    <div class="io-shadow"></div>
-    <img class="io-logo" src="${logo.getAttribute('src')}" alt="" style="${place(L)}">
-    <img class="io-nk" src="${nk.getAttribute('src')}" alt="" style="${place(N)}">${m2 ? `
-    <div class="io-emw" style="${place(G)}"><img class="io-em ld__em" src="${em.getAttribute('src')}" alt="" style="opacity:0"></div>` : ''}
-    <img class="io-closed" src="${introUrl(INTRO_IMG.lc)}" alt="" style="left:${-C.lIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
-    <img class="io-closed" src="${introUrl(INTRO_IMG.rc)}" alt="" style="left:${W - C.rIn * sc}px;top:${-C.cut * ch}px;width:${cw}px;height:${ch}px">
-    <button type="button" class="io-skip">رد کردن</button>`;
-  document.body.appendChild(box);
-  if(fadeIn) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
-  const $ = (s) => box.querySelector(s), $$ = (s) => box.querySelectorAll(s);
-  const mEm = $('.io-em');
-  if(m2){ em.style.opacity = '0'; em.dataset.pm = 'm2'; }   // the real emblem waits under the motion's copy (it would show through as the garden fades)
-  const bg = $('.io-bg'), mLogo = $('.io-logo'), mNk = $('.io-nk'), yarn = $('.io-yarn'), skipBtn = $('.io-skip'), shadow = $('.io-shadow');
-  const [lc, rc] = $$('.io-closed'), [lo, ro] = $$('.io-open');
-
-  const E = 'cubic-bezier(.55,0,.25,1)';
-  // 0 – 1.2 s: the closed curtains draw aside (a little gathered), and the tied-back drapes are left at the edges; the logo comes up
-  lc.style.transformOrigin = '0 30%'; rc.style.transformOrigin = '100% 30%';
-  A(lc, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .08 }, { transform: 'translateX(-38%) scaleX(.9)', opacity: 1, offset: .62 }, { transform: 'translateX(-62%) scaleX(.86)', opacity: 0 }], { duration: 1200, easing: E });
-  A(rc, [{ transform: 'none', opacity: 1 }, { transform: 'none', opacity: 1, offset: .08 }, { transform: 'translateX(38%) scaleX(.9)', opacity: 1, offset: .62 }, { transform: 'translateX(62%) scaleX(.86)', opacity: 0 }], { duration: 1200, easing: E });
-  A(lo, [{ transform: 'translateX(-14%)' }, { transform: 'translateX(-14%)', offset: .35 }, { transform: 'none' }], { duration: 1200, easing: E });
-  A(ro, [{ transform: 'translateX(14%)' }, { transform: 'translateX(14%)', offset: .35 }, { transform: 'none' }], { duration: 1200, easing: E });
-  A(mLogo, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 0, transform: 'scale(.94)', offset: .4 }, { opacity: 1, transform: 'none' }], { duration: 1100, easing: 'ease-out' });
-  // 1.2 – 2.4 s: Nakhi steps out beside the right drape and walks to his place; his feet keep one line and a contact shadow stays under them
-  const feet = N.top + N.height * .985;
-  const startX = W - ow * .42 - N.width * .55 - N.left;
-  const steps = [0, .22, .4, .58, .76, .9, 1];
-  const sh = (dx, o) => ({ transform: `translate(${dx}px,0)`, opacity: o });
-  shadow.style.cssText = `left:${N.left + N.width * .14}px;top:${feet - N.height * .06}px;width:${N.width * .72}px;height:${N.height * .12}px`;
-  A(mNk, [
-    { opacity: 0, transform: `translate(${startX + N.width * .3}px,0) scale(.96)` },
-    { opacity: 1, transform: `translate(${startX}px,0) rotate(-6deg)` },
-    { opacity: 1, transform: `translate(${startX}px,0) rotate(-2deg)` },
-    { opacity: 1, transform: `translate(${startX * .62}px,-3px) rotate(2deg)` },
-    { opacity: 1, transform: `translate(${startX * .3}px,0) rotate(-2deg)` },
-    { opacity: 1, transform: `translate(${startX * .08}px,-2px) rotate(1deg)` },
-    { opacity: 1, transform: 'none' }].map((k, i) => Object.assign(k, { offset: steps[i] })), { duration: 1200, delay: 1200, easing: 'ease-in-out' });
-  A(shadow, [sh(startX + N.width * .3, 0), sh(startX, 1), sh(startX, 1), sh(startX * .62, .9), sh(startX * .3, 1), sh(startX * .08, .95), sh(0, 1)].map((k, i) => Object.assign(k, { offset: steps[i] })), { duration: 1200, delay: 1200, easing: 'ease-in-out' });
-  A(shadow, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 3500, fill: 'forwards' });
-  // 2.4 – 3.35 s: one striped strand leaves the loose yarn by his feet and winds once round him into the ring
-  const sx = N.left + N.width * .04, sy = N.top + N.height * .91;
-  const ex = cx - r * Math.cos(Math.PI / 4), ey = cy + r * Math.sin(Math.PI / 4);   // joins the circle at its lower left
-  const d = `M${sx} ${sy} C ${sx - 18} ${sy + 6}, ${ex - 16} ${ey + 14}, ${ex} ${ey} A ${r} ${r} 0 1 1 ${cx + r * Math.cos(Math.PI / 4)} ${cy - r * Math.sin(Math.PI / 4)} A ${r} ${r} 0 1 1 ${ex} ${ey}`;
-  const seg = 26 * sw;   // gold, teal and crimson lengths one after another, the real ring's colours
-  const stripe = (c, i) => `<path class="io-col" d="${d}" stroke="${c}" stroke-width="${(13 * sw).toFixed(2)}" stroke-dasharray="${seg.toFixed(1)} ${(seg * 2).toFixed(1)}" stroke-dashoffset="${(-seg * i).toFixed(1)}" stroke-linecap="butt"/>`;
-  const knit = (c, o, w, t) => `<path d="${d}" stroke="${c}" stroke-opacity="${o}" stroke-width="${(w * sw).toFixed(2)}" stroke-dasharray="${(2 * sw).toFixed(1)} ${(4 * sw).toFixed(1)}" stroke-linecap="butt"${t ? ` transform="translate(${(-1.4 * sw).toFixed(1)} ${(-1.4 * sw).toFixed(1)})"` : ''}/>`;
-  yarn.innerHTML = `<defs><mask id="ioMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path class="io-draw" d="${d}" stroke="#fff" stroke-width="${(26 * sw).toFixed(2)}"/></mask></defs>
-    <g class="io-g"><g class="io-strand" mask="url(#ioMask)"><path class="io-edge" d="${d}" stroke="#4a1a06" stroke-width="${(19 * sw).toFixed(2)}"/>
-    ${['#FFB12B', '#2bb3a3', '#C8325B'].map(stripe).join('')}${knit('#4a1a06', .3, 12)}${knit('#fff', .35, 3, 1)}</g>
-    <circle class="io-groove" style="opacity:0" cx="${cx}" cy="${cy}" r="${r}" stroke="rgba(255,255,255,.1)" stroke-width="${(16 * sw).toFixed(2)}"/></g>`;
-  yarn.querySelectorAll('path, circle').forEach(p => { p.setAttribute('fill', 'none'); if(!p.getAttribute('stroke-linecap')) p.setAttribute('stroke-linecap', 'round'); });
-  const g = yarn.querySelector('.io-g'), draw = yarn.querySelector('.io-draw');
-  { const len = draw.getTotalLength(); draw.style.strokeDasharray = `${len} ${len}`; A(draw, [{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 950, delay: 2400, easing: 'cubic-bezier(.4,0,.3,1)' }); }
-  // 3.5 – 4 s: the strand thins to the groove's width and fades into it while the real track and count appear;
-  // the drapes leave sideways and the garden fades; the logo and Nakhi stay exactly where the loading screen has them
-  A(yarn.querySelector('.io-groove'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 3500, fill: 'forwards' });
-  A(yarn.querySelector('.io-strand'), [{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 3500, easing: 'ease-in-out', fill: 'forwards' });
-  yarn.querySelectorAll('.io-edge, .io-col').forEach(p => A(p, [{ strokeWidth: p.getAttribute('stroke-width') }, { strokeWidth: (16 * sw * (p.classList.contains('io-edge') ? 1 : .7)).toFixed(2) }], { duration: 450, delay: 3500, easing: 'ease-in-out', fill: 'forwards' }));
-  A(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 3500, easing: 'ease-in-out', fill: 'forwards' });
-  A(lo, [{ transform: 'none' }, { transform: 'translateX(-105%)' }], { duration: 450, delay: 3500, easing: 'ease-in', fill: 'forwards' });
-  A(ro, [{ transform: 'none' }, { transform: 'translateX(105%)' }], { duration: 450, delay: 3500, easing: 'ease-in', fill: 'forwards' });
-  fades.forEach(f => A(f, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: 3500 }));
-  A(ring, [{ opacity: 0 }, { opacity: 0, offset: .875 }, { opacity: 1 }], { duration: 4000, pseudoElement: '::before' });
-  A(skipBtn, [{ opacity: 0 }, { opacity: 0, offset: .999 }, { opacity: 1 }], { duration: INTRO_ARM_MS + 200, easing: 'linear' });
-  A(skipBtn, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 3500, fill: 'forwards' });
-  if(m2){
-    // M2: the wordmark above fades, and Nakhi in the middle of the ring turns into the emblem (one Nakhi at a time, same centre, within the 4 s)
-    A(mLogo, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 3500, easing: 'ease-in', fill: 'forwards' });
-    A(mNk, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(1.08)' }], { duration: 240, delay: 3540, easing: 'ease-in', fill: 'forwards' });
-    A(mEm, [{ opacity: 0, scale: '.8' }, { opacity: 1, scale: '1.03', offset: .7 }, { opacity: 1, scale: '1' }], { duration: 420, delay: 3500, easing: 'ease-out' });
-  }
-
-  // the loading screen can still settle under the overlay (its fonts arrive): the copies and the strand follow it, on resize and when fonts are ready
-  let done = false;
-  const sync = () => {
-    if(done) return;
-    const l = R(logo), n = R(nk), gr = R(ring);
-    mLogo.style.cssText = place(LP(l, gr)); mNk.style.cssText = place(n);
-    if(mEm) mEm.parentNode.style.cssText = place(gr);
-    g.setAttribute('transform', `translate(${gr.left + gr.width / 2 - cx} ${gr.top + gr.height / 2 - cy})`);
-    shadow.style.left = `${n.left + n.width * .14}px`; shadow.style.top = `${n.top + n.height * .925}px`;
-  };
-  addEventListener('resize', sync);
-  if(document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
-  const cleanup = () => { if(m2){ em.style.opacity = ''; delete em.dataset.pm; } timers.forEach(clearTimeout); timers.length = 0; removeEventListener('resize', sync); unbind(); box.remove(); anims.forEach(a => a.cancel()); anims.length = 0; };
-  const finish = (how) => {
-    if(done) return; done = true;
-    introStat.end = how; introStat.endAt = Math.round(performance.now());
-    if(how === 'skip'){
-      if(loadT0 > Date.now()){ loadT0 = Date.now(); loadTipAt = loadT0 + 600; }   // the count starts now; the connection limit is not touched
-      anims.forEach(a => a.pause());
-      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in', fill: 'both' });
-      fades.forEach(f => f.animate([{ opacity: getComputedStyle(f).opacity }, { opacity: 1 }], { duration: 200, fill: 'none' }));
-      if(m2){ em.style.opacity = ''; delete em.dataset.pm; em.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
-      timers.push(setTimeout(() => { cleanup(); introShield(); onEnd && onEnd(); }, 220));
-    } else { cleanup(); onEnd && onEnd(); }
-  };
-  const unbind = introSkipInput(box, skipBtn, t0, () => finish('skip'));
-  if(!manual) timers.push(setTimeout(() => finish('end'), INTRO_MS));
-  return { anims, finish, sync, stop(){ if(!done){ done = true; cleanup(); } } };
-}
-let introRun = null;   // the opening motion while it plays: nothing re-renders the loading screen under it
-
-// ---------------- WELCOME = LOADING: the logo and Nakhi with a loading box, then home or the sign-in ----------------
-// A player with an account goes straight home; anyone else (new, or a guest from before) signs in first.
-const LOAD_TIPS = [
-  'با «راهنمایی غیرمجاز» حریف رو جریمه کن!',
-  'کارت‌های گردونه می‌تونن کل بازی رو عوض کنن.',
-  'هر کلمه‌ی درست ۲ سکه داره؛ با سکه نقشه و مود تازه بخر.',
-  'با «حدس کلمه» هر چند تا کلمه که بخوای حدس بزن.',
-  'تو بازی آنلاین، دوستاتو با یه لینک دعوت کن.',
-  'از پروفایلت چهره‌ات رو بساز یا عکس خودت رو بذار.'
-];
 const NAKHI_B = 'assets/persian/characters/nakhi-b-front.webp';   // Nakhi from sheet B, front view
-const NAKHI_EMB = 'assets/persian/characters/nakhi-emblem-512.webp';     // the emblem: Nakhi's face with the name (L3 loading, O2 login)
+const NAKHI_EMB = 'assets/persian/characters/nakhi-emblem-512.webp';     // the emblem: Nakhi's face with the name (O2 login)
 const NAKHI_BADGE = 'assets/persian/characters/nakhi-head-badge-128.webp';   // Nakhi's head beside the wordmark (H2 headers)
 // a new brand image that fails to load (404, broken file, missing from the cache) falls back to what v198 showed: never a broken picture, never a stuck screen
 // (one listener for all of them: 'error' does not bubble, but it reaches the document in the capture phase, however early it fires)
@@ -1646,110 +1344,71 @@ document.addEventListener('error', (e) => {
   const img = e.target;
   if(!(img instanceof HTMLImageElement)) return;
   if(img.classList.contains('p-badge')) img.remove();   // H2: the wordmark alone
-  else if(img.classList.contains('ld__em') && !img.classList.contains('io-em')){   // L3: the v198 loading screen (wordmark on top, Nakhi in the ring)
-    const w = img.closest('.wl'); img.remove(); if(w) w.classList.remove('wl--l3');
-  } else if(img.classList.contains('ob2-emb')){   // O2: the v198 login (wordmark, Nakhi beside the bubble)
+  else if(img.classList.contains('ob2-emb')){   // O2: the v198 login (wordmark, Nakhi beside the bubble)
     const w = img.closest('.ob'); if(w) w.classList.remove('ob--emb');
     img.classList.remove('ob2-emb'); img.width = 1024; img.height = 531; img.src = 'assets/splash-full.webp';
   }
 }, true);
-// L3: Nakhi stays in the ring until the emblem has really arrived (a slow first visit never shows an empty ring)
-document.addEventListener('load', (e) => {
-  const img = e.target;
-  if(img instanceof HTMLImageElement && img.classList.contains('ld__em') && !img.classList.contains('io-em')){ const w = img.closest('.wl'); if(w) w.classList.add('wl--em'); }
-}, true);
 const brandBadge = () => `<img class="p-badge" src="${NAKHI_BADGE}" width="128" height="128" alt="" aria-hidden="true" decoding="async">`;
-let loadT0 = 0, loadTimer = null, loadTip = 0, loadTipAt = 0, loadFailed = false;
-function loadingProgress(){
-  const t = Math.max(0, (Date.now() - loadT0) / 1000);   // loadT0 can sit in the future while the intro plays: never below 0%
-  const ready = accountReady();
-  // creeps toward 90% while waiting, runs to 100% once Firebase is ready and the bar has been seen a moment
-  return ready && t > 1.4 ? 1 : Math.min(.9, 1 - Math.exp(-t * 1.3));
-}
-function loadingTick(){
-  const box = document.querySelector('.ld');
-  if(state.screen !== 'welcome'){ clearInterval(loadTimer); loadTimer = null; return; }
-  // the connection limit counts from the page's start; neither the motion nor the wait for its pictures holds error C back
-  if(!loadFailed && Date.now() - CONN_T0 > LOAD_FAIL_MS && !accountReady()){
-    loadFailed = true;
-    if(introRun){ introRun.stop(); introRun = null; }
-    render(); return;
-  }
-  if(introRun) return;                                      // the opening motion (or the wait for its pictures) is still on
-  const k = loadingProgress();
-  if(box){
-    box.style.setProperty('--k', k.toFixed(3));
-    box.querySelector('.ld__pct').textContent = faNum(Math.round(k * 100)) + '٪';
-  }
-  // a new tip from Nakhi every few seconds
-  const tip = document.querySelector('.ld-tip');
-  if(tip && Date.now() - loadTipAt > 3800){
-    loadTipAt = Date.now(); loadTip = (loadTip + 1) % LOAD_TIPS.length;
-    tip.classList.remove('is-in'); void tip.offsetWidth;
-    tip.querySelector('span').textContent = '💡 ' + LOAD_TIPS[loadTip]; tip.classList.add('is-in');
-  }
-  if(k >= 1){ clearInterval(loadTimer); loadTimer = null; setTimeout(loadingDone, 250); return; }
-}
-function loadingDone(){
-  if(state.screen !== 'welcome') return;
-  if(accountIsGoogle()){ state.screen = profileNeedsSetup() ? 'onboard' : 'home'; state.obStep = 'profile'; }
-  else { state.screen = 'onboard'; state.obStep = 'login'; }
-  render();
-}
+let loadFailed = false;
+const bootLink = () => !!(state.joinCode || state.ncPending || state.wrPending);   // opened from an invitation
 function profileNeedsSetup(){ return !loadProfile().name; }
-let welcomeShown = false, welcomeIntro = false, introPending = false;   // pending: drawn, starts on the next frame
+// the first page is drawn under the poster; the poster goes as soon as its pictures are there, or after a moment without them
+function bootDone(){
+  if(!self.nbBoot || !nbBoot.on) return;
+  nbBoot.step(.95);
+  const pics = new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const on = document.querySelector('.hm2-mode.is-on img'), list = [...document.querySelectorAll('.hm-bg__base, .hm2-logo')].concat(on || []);
+    Promise.all(list.map(i => i.decode ? i.decode().catch(() => {}) : 0).concat(document.fonts ? document.fonts.ready : 0)).then(ok);
+  })));
+  Promise.race([pics, new Promise(ok => setTimeout(ok, BOOT_PICS_MS))]).then(() => nbBoot.done());
+}
+function bootStart(){
+  acc.at0 = LS.get('profileAt', 0) || 0;
+  if(bootLink() && !accountReady()){
+    state.screen = 'welcome'; render();
+    const t = setInterval(() => {
+      if(state.screen !== 'welcome' || loadFailed){ clearInterval(t); return; }
+      if(Date.now() - CONN_T0 > LOAD_FAIL_MS || navigator.onLine === false){ loadFailed = true; render(); bootDone(); }
+    }, 100);
+    return;
+  }
+  render(); bootDone();
+}
+// the connection is up (also when it comes back while the two ways on are shown)
+function bootConnected(){
+  let fresh = false; try{ fresh = sessionStorage.getItem('nbSetup') === '1'; sessionStorage.removeItem('nbSetup'); }catch(e){}
+  // the page was reloaded by a sign-in to an account without a name yet: its profile page comes, as before
+  if(fresh && accountIsGoogle() && profileNeedsSetup() && (state.screen === 'home' || state.screen === 'welcome')){ state.screen = 'onboard'; state.obStep = 'profile'; render(); bootDone(); return; }
+  if(state.screen === 'welcome'){ state.screen = 'home'; render(); bootDone(); return; }
+  // pages that say whether signing in is possible
+  const ae = document.activeElement, typing = ae && /INPUT|TEXTAREA/.test(ae.tagName);
+  if(state.screen === 'onboard' && state.obStep === 'email'){ const b = document.querySelector('.ob2-form button[type=submit]'); if(b) b.disabled = false; }
+  else if((state.screen === 'profile' || state.screen === 'onboard') && !typing && !document.querySelector('[role=dialog],dialog[open]')) render();
+  else if(state.screen === 'online-quick') loadQuickRooms();
+}
 function renderWelcome(){
-  if(introRun){ introRun.stop(); introRun = null; }
-  const intro = welcomeIntro && !loadFailed; welcomeIntro = false;
-  const again = welcomeShown && !intro; welcomeShown = true;
-  // while the opening motion plays (or waits for its pictures) the count waits; it starts as the ring appears
-  if(!loadT0){ loadT0 = Date.now() + (intro ? introCountDelay() : 0); loadTipAt = loadT0 + 600; loadTip = Math.floor(Math.random() * LOAD_TIPS.length); }
-  if(!loadTimer) loadTimer = setInterval(loadingTick, 60);
-  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}${again ? ' wl--static' : ''}"></div>`);
-  if(intro){
-    wrap.classList.add('wl--intro2');
-    if(!introReduced() && introStat.assets !== 'ready') introPre(wrap);
-    introPending = true;
-    requestAnimationFrame(() => { introPending = false; if(wrap.isConnected && !introRun) introRun = introPlay(wrap, () => { introRun = null; }); });
-  }
-  // the logo on top; under it a thick ring of yarn fills around Nakhi while the logo's three dots circle him
+  const wrap = el(`<div class="wl wl--load${loadFailed ? ' wl--fail' : ''}"></div>`);
+  if(!loadFailed) return wrap;      // the poster is over it
   wrap.appendChild(el(`<div class="wl__brand"><div class="wl__logo"><img src="assets/splash-full.webp" width="1024" height="531" alt="نخ بده" decoding="async"></div></div>`));
-  if(loadFailed){
-    // the connection did not come up: Nakhi says so above his head, the two real ways on sit in the wool tray below
-    const mid = el(`<div class="ld-fail" role="alert">
-      <p class="ld-bub"><b>نخم گره خورد!</b><small>اتصال برقرار نشد.</small></p>
-      <img class="ld__nk ld__nk--sad" src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true" decoding="async">
-    </div>`);
-    const tray = el(`<div class="ld__tray"></div>`);
-    const retry = el(`<button type="button" class="ld__btn">دوباره امتحان کن</button>`);
-    retry.addEventListener('click', () => location.reload());
-    const off = el(`<button type="button" class="ld__btn ld__btn--ghost">بازی بدون اینترنت</button>`);
-    off.addEventListener('click', () => { clearInterval(loadTimer); loadTimer = null; state.screen = 'home'; render(); });
-    tray.append(retry, off, el(`<p class="ld__note">بازی‌های روی همین گوشی بدون اینترنت هم در دسترس‌اند.</p>`));
-    wrap.append(mid, tray);
-    return wrap;
-  }
-  wrap.classList.add('wl--l3');
-  const k = loadingProgress();
-  const box = el(`<div class="ld" role="status" aria-live="polite" style="--k:${k.toFixed(3)}">
-    <div class="ld__ring">
-      <svg viewBox="0 0 220 220" aria-hidden="true">
-        <defs><linearGradient id="ldYarn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB12B"/><stop offset=".35" stop-color="#2bb3a3"/><stop offset=".68" stop-color="#C8325B"/><stop offset="1" stop-color="#FFB12B"/></linearGradient></defs>
-        <circle class="ld__track" cx="110" cy="110" r="92"/>
-        <circle class="ld__arc ld__arc--edge" cx="110" cy="110" r="92" pathLength="100"/>
-        <circle class="ld__arc ld__arc--yarn" cx="110" cy="110" r="92" pathLength="100"/>
-      </svg>
-      <div class="ld__orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="wl__mascot ld__nk" aria-hidden="true"><img src="${NAKHI_B}" width="350" height="412" alt="" decoding="async"></div>
-      <img class="ld__em" src="${NAKHI_EMB}" width="512" height="517" alt="نخ بده" decoding="async">
-    </div>
-    <b class="ld__pct">${faNum(Math.round(k * 100))}٪</b>
-    <span class="ld__msg">نخی داره بازی رو آماده می‌کنه…</span>
-    <p class="ld-tip"><span></span></p>
+  // the connection did not come up: Nakhi says so above his head, the two real ways on sit in the wool tray below
+  const mid = el(`<div class="ld-fail" role="alert">
+    <p class="ld-bub"><b>نخم گره خورد!</b><small>اتصال برقرار نشد.</small></p>
+    <img class="ld__nk ld__nk--sad" src="${NAKHI_B}" width="350" height="412" alt="" aria-hidden="true" decoding="async">
   </div>`);
-  box.querySelector('.ld-tip span').textContent = '💡 ' + LOAD_TIPS[loadTip];
-  wrap.appendChild(box);
+  const tray = el(`<div class="ld__tray"></div>`);
+  const retry = el(`<button type="button" class="ld__btn">دوباره امتحان کن</button>`);
+  retry.addEventListener('click', bootRetry);
+  const off = el(`<button type="button" class="ld__btn ld__btn--ghost">بازی بدون اینترنت</button>`);
+  off.addEventListener('click', () => { state.screen = 'home'; render(); });
+  tray.append(retry, off, el(`<p class="ld__note">بازی‌های روی همین گوشی بدون اینترنت هم در دسترس‌اند.</p>`));
+  wrap.append(mid, tray);
   return wrap;
+}
+// another try keeps the invitation: its code was taken off the address when the page opened
+function bootRetry(){
+  const c = state.joinCode ? 'room=' + state.joinCode : state.ncPending ? 'nc=' + state.ncPending : state.wrPending ? 'wg=' + state.wrPending : '';
+  if(c) location.href = location.pathname + '?' + c; else location.reload();
 }
 
 // ---------------- SIGN-IN AND PROFILE (first time on this phone) ----------------
@@ -4133,7 +3792,7 @@ function renderTutorial(){
 
 // Screens you may leave with a visible control. The board is deliberately
 // excluded: a round in progress should not be abandoned by a stray tap.
-const NO_BACK_SCREENS = ['splash', 'welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'vajebaf', 'gooyesh', 'nakhkeshi', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
+const NO_BACK_SCREENS = ['welcome', 'onboard', 'home', 'board', 'online-board', 'daily', 'homo', 'nakhchin', 'vajebaf', 'gooyesh', 'nakhkeshi', 'settings', 'profile'];   // «حدس کلمه» and «کدوم درسته؟» draw their own
 
 function attachBackButton(app){
   if(NO_BACK_SCREENS.includes(state.screen) || suOn() || tvOn() || svOn() || fvOn() || rvOn() || qvOn()) return;      // the page of the teams and the page of modes and board have their own
@@ -4143,7 +3802,7 @@ function attachBackButton(app){
   app.appendChild(btn);
 }
 function handleAppBack(){
-  if(state.screen === 'splash' || state.screen === 'welcome') return true;
+  if(state.screen === 'welcome') return true;
   if(self.nbUI && nbUI.shut()) return true;      // an open question or message folds first
   if(state.screen === 'onboard'){
     if(state.obStep === 'email'){ acc.err = ''; state.obInfo = ''; state.obStep = 'login'; render(); }
@@ -4237,7 +3896,7 @@ function goBack(){
 function renderBrand(){
   // these screens draw their own header (brand + back), so the global bar
   // would render a second logo and a second back button on top of them
-  const ownHeader = ['splash','welcome','onboard','home','online-home','online-create','online-join','setup','board','online-board','online-lobby','settings','profile','shop','friends','cards','tutorial','online-quick','daily','homo','nakhchin','vajebaf','gooyesh','nakhkeshi'];
+  const ownHeader = ['welcome','onboard','home','online-home','online-create','online-join','setup','board','online-board','online-lobby','settings','profile','shop','friends','cards','tutorial','online-quick','daily','homo','nakhchin','vajebaf','gooyesh','nakhkeshi'];
   if(ownHeader.includes(state.screen)){
     return el(`<div style="display:none;"></div>`);
   }
@@ -6209,15 +5868,7 @@ try {
     history.replaceState(null, '', location.pathname);
   }
 } catch(e){}
-// a reload within the same session (a new version, signing in) does not replay the opening scene
-try {
-  const seen = sessionStorage.getItem('nbIntro');
-  if(state.screen === 'splash' && seen) state.screen = 'welcome';
-} catch(e){}
-// the opening motion's pictures start downloading now, beside the connection attempt — only when the motion will play
-if(state.screen === 'splash') introPreload();
-// not while the opening runs or is about to start: a redraw then would drop it (a fast sign-in can land before its first frame)
-window.addEventListener('fb-ready', () => { if(state.screen === 'welcome' && !introRun && !introPending) render(); });
+window.addEventListener('fb-ready', bootConnected);
 
 // a soft tick on every button, except the ones that play their own game sound
 document.addEventListener('pointerdown', (e) => {
@@ -6237,7 +5888,7 @@ document.addEventListener('keydown', (e) => {
   if(e.key === 'Escape' && state.homeSheet){ state.homeSheet = false; render(); }
 });
 
-render();
+bootStart();
 installBackHandler();
 setTimeout(warmOwned, 6000);
 try {

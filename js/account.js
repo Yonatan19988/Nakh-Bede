@@ -5,7 +5,10 @@
 // the saved name and the block list. It lives at users/<uid> as one JSON string, readable only by its owner.
 
 const ACCOUNT_KEYS = ['profile', 'friends', 'wordsStats', 'homoStats', 'ncStats', 'name', 'blocked'];
-let acc = { busy: false, err: '', note: '', pushTimer: null, checked: false };
+let acc = { busy: false, err: '', note: '', pushTimer: null, checked: false, at0: 0, hold: false };
+// Home opens before the connection is up, so the player can change something before the account's copy is read.
+// at0 (set by bootStart): the time of this phone's data when the game opened; the first check goes by it.
+// hold: nothing is written to the account until that check is settled.
 
 function accountReady(){ return !!(window.FB && window.FB.account && window.FB.uid); }
 function accountIsGoogle(){ return accountReady() && window.FB.account.isGoogle(); }
@@ -27,7 +30,7 @@ function accountSnapshot(){
   return o;
 }
 function accountPush(){
-  if(!accountIsGoogle()) return Promise.resolve(false);
+  if(!accountIsGoogle() || acc.hold) return Promise.resolve(false);
   const at = LS.get('profileAt', 0) || srvNow();
   const p = JSON.stringify(accountSnapshot());
   if(p.length > 12000) return Promise.resolve(false);
@@ -52,29 +55,36 @@ function accountRestore(cloud){
 }
 // true: the account's, false: this phone's, null: not answered
 function accountAsk(o){ return new Promise(ok => nbUI.open({ ...o, kind:'warn', list:[['پروفایل حساب', 'gold', () => ok(true)], ['همین گوشی', 'cream', () => ok(false)]], done:() => ok(null) })); }
+// the question waits while a game or a form is on: it is asked at home
+function accountCalm(){
+  const ok = () => state.screen === 'home' && !state.homeSheet && !document.querySelector('dialog[open]');
+  return new Promise(go => { const t = setInterval(() => { if(ok()){ clearInterval(t); go(); } }, 500); if(ok()){ clearInterval(t); go(); } });
+}
 // decide between this phone's data and the account's
-async function accountSync(askFirst){
+async function accountSync(askFirst, at0){
   if(!accountIsGoogle()) return;
   let cloud = null;
   try{ cloud = (await window.FB.get(accountRef())).val(); }catch(e){ return; }
   const hasLocal = !!LS.get('profile', null);
-  const localAt = LS.get('profileAt', 0) || 0;
-  if(!cloud || typeof cloud.p !== 'string'){ await accountPush(); return; }
+  const localAt = at0 === undefined ? LS.get('profileAt', 0) || 0 : at0;
+  if(!cloud || typeof cloud.p !== 'string'){ acc.hold = false; await accountPush(); return; }
   if(!hasLocal){ accountRestore(cloud); return; }
   if((cloud.at || 0) > localAt + 1000 && (cloud.at || 0) !== LS.get('cloudAt', 0)){
+    if(!askFirst) await accountCalm();
     const useCloud = await accountAsk(askFirst
       ? { title:'کدوم پروفایل؟', text:['روی حساب گوگل‌ت یه پروفایل ذخیره شده. به‌جای پروفایل همین گوشی بارگذاری بشه؟', 'اگه پروفایل همین گوشی رو نگه داری، جایگزین نسخهٔ حساب می‌شه.'] }
       : { title:'نسخهٔ تازه‌تر پیدا شد', text:['روی حساب گوگل‌ت یه نسخه‌ی تازه‌تر ذخیره شده. بارگذاری بشه؟', 'اگه همین گوشی رو نگه داری، جایگزین نسخهٔ حساب می‌شه.'] });
     if(useCloud === null) return;      // closed without choosing: neither side is changed
     if(useCloud){ accountRestore(cloud); return; }
   }
+  acc.hold = false;
   await accountPush();
 }
 // once per launch: a returning Google player picks up newer data from another phone
 window.addEventListener('fb-ready', () => {
   if(acc.checked) return;
   acc.checked = true;
-  if(accountIsGoogle()) accountSync(false);
+  if(accountIsGoogle()){ acc.hold = true; accountSync(false, acc.at0).finally(() => { acc.hold = false; }); }
 });
 
 function accountErrorText(e){
@@ -98,6 +108,7 @@ async function accountSignIn(kind){
   acc.busy = true; acc.err = ''; acc.note = ''; render();
   try{
     const how = await (kind === 'apple' ? window.FB.account.apple() : window.FB.account.google());
+    if(how === 'switched') try{ sessionStorage.setItem('nbSetup', '1'); }catch(e){}      // after the reload: see bootConnected
     await accountSync(how === 'switched');
     acc.note = how === 'linked' ? 'حساب گوگل وصل شد؛ پروفایلت از الان ذخیره‌ی ابری می‌شود.' : 'وارد حساب گوگل شدی.';
     if(how === 'switched'){ location.reload(); return; }
@@ -112,6 +123,7 @@ async function accountEmailSignIn(addr, pass){
   acc.busy = true; acc.err = ''; acc.note = ''; render();
   try{
     const how = await window.FB.account.email(addr, pass);
+    if(how === 'switched') try{ sessionStorage.setItem('nbSetup', '1'); }catch(e){}      // after the reload: see bootConnected
     await accountSync(how === 'switched');
     if(how === 'switched'){ location.reload(); return true; }
     acc.busy = false; render();
