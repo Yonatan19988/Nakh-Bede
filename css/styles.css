@@ -5338,10 +5338,13 @@ body.dv-mode{background:#071f26}body.dv-mode .hm-bg{display:none}#app.screen-in 
 .dv .dv-tile.is-flip{animation:dv-flip .46s}@keyframes dv-flip{50%{transform:scaleY(.06)}}
 .dv .dv-shake{animation:dv-shake .32s}@keyframes dv-shake{25%{transform:translateX(6px)}50%{transform:translateX(-6px)}75%{transform:translateX(4px)}}
 .dv .dv-hop .dv-tile{animation:dv-hop .5s both}@keyframes dv-hop{45%{transform:translateY(-9px)}}
-/* the keys: a touch between two of them still reaches one */
-.dv .dv-keys{flex:none;display:grid;gap:5px}.dv .dv-kr{display:flex;gap:3px;direction:ltr;justify-content:center}
-.dv .dv-kr button{position:relative;font-size:18px;border:0;padding:0;flex:1;min-width:0;max-width:9%;min-height:clamp(40px,calc(var(--h)*5.5),52px);border-radius:7px;box-shadow:0 3px #603f2d}.dv .dv-kr button::after{content:"";position:absolute;inset:-2.5px -1.5px}
-.dv .dv-kr .dv-wide{max-width:22%;font-size:15px;flex:2}
+/* writing a guess: no picture, a larger board, «ثبت حدس» and the keyboard (js/keys.js) at the foot of the page */
+.dv.dv-write{--kh:clamp(41px,calc(var(--h)*7),60px);padding-bottom:0;gap:clamp(5px,var(--h),10px)}
+.dv.dv-write .dv-row{min-height:40px;padding-inline:8px}.dv.dv-write.dv-race .dv-row{min-height:24px}
+.dv.dv-write .dv-board{width:min(96%,calc(var(--n)*var(--h)*8));gap:clamp(4px,calc(var(--h)*.8),8px)}.dv.dv-write .dv-line{gap:clamp(4px,calc(var(--h)*.8),8px)}
+.dv.dv-write .dv-tile{font-size:clamp(19px,calc(var(--h)*3.8),32px)}
+.dv.dv-write .dv-send{flex:none;align-self:center;width:min(94%,360px);height:clamp(44px,calc(var(--h)*6.3),56px);padding:0;font-size:18px;font-weight:900;margin-bottom:6px;box-shadow:inset 0 1px #fff8,0 3px #a56519,0 6px 9px #0002}
+.dv .dv-keys{margin-inline:calc(-1*min(2vw,10px))}
 .dv .dv-pan{flex:none;align-self:stretch;padding:12px 14px;line-height:1.75;display:grid;gap:6px}.dv .dv-pan b{font-size:21px}.dv .dv-pan button{width:100%}
 .dv .dv-two{display:flex;gap:9px}.dv .dv-two button{flex:1;min-width:0;font-size:15px}
 .dv .dv-letters{display:flex;justify-content:center;gap:4px}.dv .dv-letters i{font-style:normal;font-size:20px;line-height:1;display:grid;place-items:center;width:36px;height:38px;border-radius:9px;background:#28834d;color:#fff}
@@ -5368,9 +5371,10 @@ body.dv-mode{background:#071f26}body.dv-mode .hm-bg{display:none}#app.screen-in 
 .dv-root .dv-legend{display:flex;justify-content:center;gap:8px;font-size:13px}.dv-root .dv-legend span{padding:2px 9px;border-radius:9px}
 .dv-root .dv-bits{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4}.dv-bits i{position:absolute;top:-14px;width:8px;height:13px;border-radius:3px;animation:dv-fall 2.2s linear both}@keyframes dv-fall{to{transform:translateY(106vh) rotate(560deg)}}
 @media(max-height:675px){.dv-root .dv-big{padding:7px}.dv small{font-size:12px}.dv b{font-size:19px}.dv.dv-play header{padding-top:4px}.dv .dv-row{font-size:12px}.dv .dv-tile{font-size:18px}.dv .dv-code{font-size:25px}.dv .dv-hint{font-size:12px;line-height:1.6}.dv .dv-pan{padding:8px 12px;gap:3px}.dv .dv-pan b{font-size:19px}.dv .dv-pl{min-height:38px;font-size:14px}.dv .dv-av{width:28px;height:28px}.dv .dv-fill .dv-paper{padding:7px 12px}
-.dv.dv-play .dv-art{height:min(28vw,128px)}.dv.dv-race .dv-top{flex:none;display:grid;grid-template-columns:61% 1fr;gap:6px;align-items:center}.dv.dv-race .dv-art{height:auto;aspect-ratio:3.05;border-radius:30px 30px 14px 14px}.dv.dv-race .dv-row{flex-direction:column;justify-content:center;gap:4px;font-size:13px}.dv .dv-clock{font-size:19px}}
+.dv.dv-play .dv-art{height:min(28vw,128px)}.dv.dv-race .dv-top{flex:none;display:grid;grid-template-columns:61% 1fr;gap:6px;align-items:center}.dv.dv-race .dv-art{height:auto;aspect-ratio:3.05;border-radius:30px 30px 14px 14px}.dv.dv-race .dv-row{flex-direction:column;justify-content:center;gap:4px;font-size:13px}.dv .dv-clock{font-size:19px}
+.dv.dv-write{--kh:clamp(40px,calc(var(--h)*7),60px);gap:4px}.dv.dv-write .dv-send{margin-bottom:4px}.dv.dv-write .dv-msg{min-height:21px;line-height:21px}.dv.dv-write.dv-race .dv-top{display:contents}.dv.dv-write.dv-race .dv-row{flex-direction:row;justify-content:space-between;line-height:24px}}
 @media(max-height:600px){.dv.dv-room{gap:calc(var(--h)*.9)}.dv.dv-room .dv-opt{display:none}}
-@media(max-width:340px){.dv.dv-play{padding-inline:4px}.dv .dv-kr{gap:2px}.dv .dv-kr .dv-wide{flex:1.55}.dv .dv-kr button::after{inset-inline:-1px}}
+@media(max-width:340px){.dv.dv-play{padding-inline:4px}.dv .dv-keys{margin-inline:-4px}}
 @media(prefers-reduced-motion:reduce){.dv-root *{animation:none!important;transition:none!important}.dv-root .dv-bits{display:none}}
 
 /* ---- «واژه‌باف», «گویش‌گرد» and «نخ‌کشی»: only the frame is here; the rest of their look is in js/modes/ and stays in their own shadow root ---- */
